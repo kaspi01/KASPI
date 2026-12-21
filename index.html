@@ -314,6 +314,101 @@
       min-width: 40px;
       padding: 0;
     }
+/* Kartu Profil di Sidebar Normal */
+.sidebar-profile-card {
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sidebar-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.sidebar-profile-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #10b981;
+  flex-shrink: 0;
+}
+.sidebar-profile-meta {
+  overflow: hidden;
+  line-height: 1.3;
+  min-width: 0;
+}
+.sidebar-profile-name {
+  font-weight: 600;
+  color: #ffffff;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-profile-status {
+  color: #34d399;
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sidebar-profile-guest-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f59e0b;
+  flex-shrink: 0;
+}
+.sidebar-profile-btn-out {
+  width: 100%;
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+.sidebar-profile-btn-link {
+  width: 100%;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* SAAT SIDEBAR DIKECILKAN (COMPACT) -> Hanya tampil avatar/ikon bulat rapi */
+#appShell.sidebar-compact .sidebar-profile-card {
+  padding: 6px;
+  background: transparent;
+  border: none;
+  align-items: center;
+  margin-bottom: 6px;
+}
+#appShell.sidebar-compact .sidebar-profile-row {
+  justify-content: center;
+}
+#appShell.sidebar-compact .sidebar-profile-meta,
+#appShell.sidebar-compact .sidebar-profile-btn-out,
+#appShell.sidebar-compact .sidebar-profile-btn-link,
+#appShell.sidebar-compact .sidebar-profile-guest-text {
+  display: none !important;
+}
+#appShell.sidebar-compact .sidebar-profile-avatar {
+  width: 34px;
+  height: 34px;
+}
     .main-wrap {
       margin-left: var(--sidebar-w);
       display: flex;
@@ -2542,10 +2637,10 @@
     function enterWorkspace() {
       document.getElementById('entryGate').style.display = 'none';
       document.getElementById('appShell').classList.add('active');
-      _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '1');
-      syncSidebarAccessibility();
-      loadDashboard();
-    }
+      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+  enterWorkspace();
+  terapkanModeTampilan();
+}
 function exitToEntryGate() {
   try {
     if (typeof toggleSidebar === 'function') toggleSidebar(false);
@@ -2626,14 +2721,16 @@ function exitToEntryGate() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const profile = await res.json();
         _simpanLokalAsli.call(localStorage, 'kaspi_google_user', JSON.stringify({
-          email: profile.email || '',
-          name: profile.name || '',
-          picture: profile.picture || ''
-        }));
-        await muatDataDariGoogleSheets(profile.email);
-        await simpanDataKeGoogleSheets();
-        alert('Berhasil menautkan akun Google: ' + (profile.email || ''));
-        location.reload();
+  email: profile.email || '',
+  name: profile.name || '',
+  picture: profile.picture || ''
+}));
+_simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
+await muatDataDariGoogleSheets(profile.email);
+await simpanDataKeGoogleSheets();
+enterWorkspace();
+terapkanModeTampilan();
+
       } catch (err) {
         alert('Gagal mengambil profil Google: ' + err.message);
       }
@@ -2663,45 +2760,48 @@ function exitToEntryGate() {
     });
 
     function terapkanModeTampilan() {
-      const gate = document.getElementById('entryGate');
-      if (gate && gate.style.display !== 'none') return;
-      const lama = document.getElementById('kaspi-sidebar-profile');
-      if (lama) lama.remove();
+  const gate = document.getElementById('entryGate');
+  if (gate && gate.style.display !== 'none') return;
+  const lama = document.getElementById('kaspi-sidebar-profile');
+  if (lama) lama.remove();
 
-      const tombolReset = Array.from(document.querySelectorAll('button')).find(
-        b => b.textContent.includes('Reset Data')
-      );
-      const wadahBawahSidebar = tombolReset ? tombolReset.parentElement : null;
-      if (!wadahBawahSidebar) return;
+  const tombolReset = Array.from(document.querySelectorAll('button')).find(
+    b => b.textContent.includes('Reset Data')
+  );
+  const wadahBawahSidebar = tombolReset ? tombolReset.parentElement : null;
+  if (!wadahBawahSidebar) return;
 
-      const userRaw = localStorage.getItem('kaspi_google_user');
-      const card = document.createElement('div');
-      card.id = 'kaspi-sidebar-profile';
-      card.style.cssText = 'margin-bottom: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column; gap: 8px; font-family: inherit;';
+  const activeMode = localStorage.getItem('kaspi_active_mode');
+  const userRaw = localStorage.getItem('kaspi_google_user');
+  const card = document.createElement('div');
+  card.id = 'kaspi-sidebar-profile';
+  card.className = 'sidebar-profile-card';
 
-      if (userRaw) {
-        const user = JSON.parse(userRaw);
-        card.innerHTML = `
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <img src="${user.picture}" alt="Profil" style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid #10b981; flex-shrink: 0;">
-            <div style="overflow: hidden; line-height: 1.3;">
-              <div style="font-weight: 600; color: #ffffff; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${user.name}</div>
-              <div style="color: #34d399; font-size: 10.5px; font-weight: 500;">● Akun Google Tertaut</div>
-            </div>
-          </div>
-          <button onclick="keluarDariAkun()" style="width: 100%; background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600;">Keluar Akun Google</button>
-        `;
-      } else {
-        card.innerHTML = `
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; flex-shrink: 0;"></span>
-            <span style="color: #fde68a; font-size: 12px; font-weight: 600;">Mode Tamu (Lokal)</span>
-          </div>
-          <button onclick="promptGoogleLink()" style="width: 100%; background: #2563eb; color: #ffffff; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 11.5px; font-weight: 600;">Tautkan Akun Google</button>
-        `;
-      }
-      wadahBawahSidebar.prepend(card);
-    }
+  if (activeMode === 'google' && userRaw) {
+    const user = JSON.parse(userRaw);
+    card.title = `${user.name} (${user.email})`;
+    card.innerHTML = `
+      <div class="sidebar-profile-row">
+        <img class="sidebar-profile-avatar" src="${user.picture}" alt="Profil">
+        <div class="sidebar-profile-meta">
+          <div class="sidebar-profile-name">${escapeHtml(user.name)}</div>
+          <div class="sidebar-profile-status">● Akun Google Tertaut</div>
+        </div>
+      </div>
+      <button type="button" class="sidebar-profile-btn-out" onclick="keluarDariAkun()">Keluar Akun Google</button>
+    `;
+  } else {
+    card.title = 'Mode Tamu (Lokal)';
+    card.innerHTML = `
+      <div class="sidebar-profile-row">
+        <span class="sidebar-profile-guest-dot"></span>
+        <span class="sidebar-profile-guest-text" style="color:#fde68a;font-size:12px;font-weight:600;white-space:nowrap;">Mode Tamu (Lokal)</span>
+      </div>
+      <button type="button" class="sidebar-profile-btn-link" onclick="promptGoogleLink()">Tautkan Akun Google</button>
+    `;
+  }
+  wadahBawahSidebar.prepend(card);
+}
 
     async function keluarDariAkun() {
   await simpanDataKeGoogleSheets();
@@ -2746,23 +2846,22 @@ async function putuskanAkunGoogle() {
     boxSaved.classList.add('hidden-section');
   }
 }
-
 async function masukAkunGoogleTersimpan() {
   const userRaw = localStorage.getItem('kaspi_google_user');
   if (!userRaw) return promptGoogleLink();
   try {
     const user = JSON.parse(userRaw);
+    _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
     enterWorkspace();
+    terapkanModeTampilan();
     if (user.email) {
       await muatDataDariGoogleSheets(user.email);
       loadDashboard();
     }
-    terapkanModeTampilan();
   } catch (e) {
     console.error('Gagal masuk akun tersimpan:', e);
   }
 }
-
 // Panggil saat halaman pertama kali dimuat
 window.addEventListener('DOMContentLoaded', () => {
   syncEntryGateUI();
