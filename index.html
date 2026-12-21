@@ -2535,6 +2535,57 @@ function exitToEntryGate() {
     gate.style.display = 'flex';
   }
 }
+   // Tempel URL Web App (/exec) dari Google Apps Script Anda di dalam tanda kutip di bawah ini:
+const GAS_CLOUD_URL = 'TEMPEL_URL_EXEC_APPS_SCRIPT_ANDA_DI_SINI';
+
+async function muatDataDariGoogleSheets(email) {
+  if (!GAS_CLOUD_URL.startsWith('http')) return;
+  try {
+    const res = await fetch(`${GAS_CLOUD_URL}?action=loadCloud&email=${encodeURIComponent(email)}`);
+    const hasil = await res.json();
+    if (hasil.status === 'ok' && hasil.data) {
+      Object.keys(hasil.data).forEach(k => {
+        localStorage.setItem(k, hasil.data[k]);
+      });
+    }
+  } catch (e) {
+    console.error('Gagal memuat data cloud:', e);
+  }
+}
+
+async function simpanDataKeGoogleSheets() {
+  const userRaw = localStorage.getItem('kaspi_google_user');
+  if (!userRaw || !GAS_CLOUD_URL.startsWith('http')) return;
+  const user = JSON.parse(userRaw);
+
+  const paketData = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key !== 'kaspi_google_user') {
+      paketData[key] = localStorage.getItem(key);
+    }
+  }
+
+  try {
+    await fetch(GAS_CLOUD_URL, {
+      method: 'POST',
+      body: JSON.stringify({ email: user.email, data: paketData })
+    });
+  } catch (e) {
+    console.error('Gagal sinkron ke cloud:', e);
+  }
+}
+
+// Otomatis sinkron ke Google Sheets setiap kali ada perubahan data di aplikasi
+const _simpanLokalAsli = localStorage.setItem;
+localStorage.setItem = function(key, value) {
+  _simpanLokalAsli.apply(this, arguments);
+  if (key !== 'kaspi_google_user') {
+    clearTimeout(window._kaspiCloudTimer);
+    window._kaspiCloudTimer = setTimeout(simpanDataKeGoogleSheets, 1200);
+  }
+};
+    
     function promptGoogleLink() {
   if (typeof google === 'undefined' || !google.accounts) {
     alert('Library Google belum siap. Tunggu 3 detik lalu klik lagi.');
@@ -2553,6 +2604,9 @@ function exitToEntryGate() {
           const profile = await res.json();
 
           localStorage.setItem('kaspi_google_user', JSON.stringify({
+            await muatDataDariGoogleSheets(profile.email);
+await simpanDataKeGoogleSheets();
+location.reload();
             email: profile.email,
             name: profile.name,
             picture: profile.picture
@@ -2658,7 +2712,26 @@ function keluarDariAkun() {
 
 window.addEventListener('load', terapkanModeTampilan);
 document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
+window.addEventListener('load', terapkanModeTampilan);
+document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
+// <--- TEMPELKAN KODE BARU DI SINI --->
+window.addEventListener('DOMContentLoaded', async () => {
+  const userRaw = localStorage.getItem('kaspi_google_user');
+  if (userRaw) {
+    const user = JSON.parse(userRaw);
+    const gate = document.getElementById('entryGate');
+    if (gate) gate.style.display = 'none';
+    await muatDataDariGoogleSheets(user.email);
+    const tombolMasuk = Array.from(document.querySelectorAll('button')).find(
+      b => b.textContent.includes('Masuk')
+    );
+    if (tombolMasuk) tombolMasuk.click();
+  }
+});
+
+function openResetConfirmModal() {
+    
     function openResetConfirmModal() {
       toggleSidebar(false);
       document.getElementById('modalContent').innerHTML = `
