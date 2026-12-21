@@ -2769,7 +2769,7 @@ function exitToEntryGate() {
       }
     }
 
-    function promptGoogleLink() {
+            function promptGoogleLink() {
       if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
         alert('Library Google belum siap. Tunggu 3 detik lalu klik lagi.');
         return;
@@ -2784,27 +2784,27 @@ function exitToEntryGate() {
           }
           showKaspiLoading('Menautkan Akun Google...', 'Mengambil profil & data dari Cloud');
           try {
-            const host = 'www' + '.googleapis.com';
-            const res = await fetch('https://' + host + '/oauth2/v3/userinfo', {
-              headers: {
-                Authorization: `Bearer ${tokenResponse.access_token}`
-              }
-            });
-
+            // Kirim access_token via query string agar tidak memicu preflight CORS
+            const res = await fetch(
+              `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${encodeURIComponent(tokenResponse.access_token)}`
+            );
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const profile = await res.json();
+
             _simpanLokalAsli.call(localStorage, 'kaspi_google_user', JSON.stringify({
               email: profile.email || '',
               name: profile.name || profile.email || 'Pengguna Google',
               picture: profile.picture || ''
             }));
             _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
+
             showKaspiLoading('Memuat Data Usaha...', 'Menarik data tersimpan dari Google Sheets');
             const adaDataCloud = await muatDataDariGoogleSheets(profile.email);
             if (!adaDataCloud) {
               showKaspiLoading('Menyimpan Data Awal...', 'Menyinkronkan data ke Google Sheets');
               await simpanDataKeGoogleSheets();
             }
+
             enterWorkspace();
             terapkanModeTampilan();
           } catch (err) {
