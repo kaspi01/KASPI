@@ -2521,6 +2521,7 @@
     function enterWorkspace() {
       document.getElementById('entryGate').style.display = 'none';
       document.getElementById('appShell').classList.add('active');
+      _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '1');
       syncSidebarAccessibility();
       loadDashboard();
     }
@@ -2687,12 +2688,19 @@ function exitToEntryGate() {
     }
 
     async function keluarDariAkun() {
-  if (confirm('Keluar dari akun Google? Data Anda sudah tersimpan di Cloud dan bisa dibuka lagi di perangkat mana pun.')) {
+  await simpanDataKeGoogleSheets();
+  _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
+  exitToEntryGate();
+  terapkanModeTampilan();
+}
+
+// Opsional: fungsi terpisah kalau suatu saat memang mau ganti akun / putus tautan
+async function putuskanAkunGoogle() {
+  if (confirm('Putuskan tautan akun Google dari perangkat ini?')) {
     await simpanDataKeGoogleSheets();
-    _simpanLokalAsli.call(localStorage, 'kaspi_google_user', '');
     localStorage.removeItem('kaspi_google_user');
-    terapkanModeTampilan();
-    exitToEntryGate();
+    _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
+    location.reload();
   }
 }
 
@@ -2701,17 +2709,27 @@ function exitToEntryGate() {
 
     window.addEventListener('DOMContentLoaded', async () => {
   const userRaw = localStorage.getItem('kaspi_google_user');
+  const sesiAktif = localStorage.getItem('kaspi_session_active');
+
   if (userRaw) {
     try {
       const user = JSON.parse(userRaw);
-      enterWorkspace();
-      if (user && user.email) {
-        await muatDataDariGoogleSheets(user.email);
-        loadDashboard();
+      // Ubah teks tombol di layar awal agar jelas
+      const entryBtn = document.querySelector('#entryGate .entry-btn');
+      if (entryBtn && user.name) {
+        entryBtn.textContent = `Masuk sebagai ${user.name.split(' ')[0]}`;
       }
-      terapkanModeTampilan();
+      // Kalau sesi masih aktif (misal habis refresh), langsung buka Dashboard
+      if (sesiAktif !== '0') {
+        enterWorkspace();
+        if (user.email) {
+          await muatDataDariGoogleSheets(user.email);
+          loadDashboard();
+        }
+        terapkanModeTampilan();
+      }
     } catch (e) {
-      console.error('Gagal auto-login Google:', e);
+      console.error('Gagal membaca akun tersimpan:', e);
     }
   }
 });
