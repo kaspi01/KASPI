@@ -1345,6 +1345,55 @@
         box-sizing: border-box;
       }
     }
+    /* ANIMASI LOADING OVERLAY */
+    .kaspi-loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+    .kaspi-loading-overlay.show {
+      display: flex;
+    }
+    .kaspi-loading-box {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 22px 26px;
+      box-shadow: 0 18px 38px rgba(2, 6, 23, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      max-width: 270px;
+      width: 100%;
+      text-align: center;
+    }
+    .kaspi-spinner {
+      width: 38px;
+      height: 38px;
+      border: 4px solid #e2e8f0;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: kaspiSpin 0.8s linear infinite;
+    }
+    .kaspi-loading-text {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .kaspi-loading-sub {
+      font-size: 11.5px;
+      color: #64748b;
+      margin-top: -6px;
+    }
+    @keyframes kaspiSpin {
+      to { transform: rotate(360deg); }
+    }
   </style>
 </head>
 <body>
@@ -2102,6 +2151,14 @@
       </div>
     </div>
   </div>
+  <!-- LOADING OVERLAY -->
+  <div id="kaspiLoadingOverlay" class="kaspi-loading-overlay" role="status" aria-live="polite">
+    <div class="kaspi-loading-box">
+      <div class="kaspi-spinner"></div>
+      <div id="kaspiLoadingText" class="kaspi-loading-text">Memproses...</div>
+      <div id="kaspiLoadingSub" class="kaspi-loading-sub">Mohon tunggu sebentar</div>
+    </div>
+  </div>
   <!-- MODAL -->
   <div id="appModal" class="modal-backdrop" onclick="if(event.target===this)closeModal()">
     <div id="modalContent" class="modal-card"></div>
@@ -2659,36 +2716,54 @@ function exitToEntryGate() {
   }
   if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
 }
-       // Konfigurasi Cloud & Google Login
+           function showKaspiLoading(judul = 'Memproses...', sub = 'Mohon tunggu sebentar') {
+      const overlay = document.getElementById('kaspiLoadingOverlay');
+      const titleEl = document.getElementById('kaspiLoadingText');
+      const subEl = document.getElementById('kaspiLoadingSub');
+      if (titleEl) titleEl.textContent = judul;
+      if (subEl) subEl.textContent = sub;
+      if (overlay) overlay.classList.add('show');
+    }
+
+    function hideKaspiLoading() {
+      const overlay = document.getElementById('kaspiLoadingOverlay');
+      if (overlay) overlay.classList.remove('show');
+    }
+
+    // Konfigurasi Cloud & Google Login
     const GAS_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzhT1So_hNX8GccNg7_GPW_PUk94a4MnW2Aj28aAodLsbZrJ_lTwsDKZSyDgORQptg/exec';
     const GOOGLE_CLIENT_ID = '72011625296-dndp77mp3toi1sl2unk0qh42mdq8rufs.apps.googleusercontent.com';
 
     async function muatDataDariGoogleSheets(email) {
-  if (!GAS_CLOUD_URL.startsWith('http') || !email) return false;
-  try {
-    const cleanEmail = String(email).trim().toLowerCase();
-    const res = await fetch(`${GAS_CLOUD_URL}?action=loadCloud&email=${encodeURIComponent(cleanEmail)}`, {
-      cache: 'no-store'
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const hasil = await res.json();
-    if (hasil && hasil.status === 'ok' && hasil.data && typeof hasil.data === 'object') {
-      Object.keys(hasil.data).forEach(k => {
-        if (k !== 'kaspi_google_user' && hasil.data[k] != null) {
-          _simpanLokalAsli.call(localStorage, k, String(hasil.data[k]));
+      if (!GAS_CLOUD_URL.startsWith('http') || !email) return false;
+      try {
+        const cleanEmail = String(email).trim().toLowerCase();
+        const res = await fetch(`${GAS_CLOUD_URL}?action=loadCloud&email=${encodeURIComponent(cleanEmail)}`, {
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const hasil = await res.json();
+        if (hasil && hasil.status === 'ok' && hasil.data && typeof hasil.data === 'object') {
+          Object.keys(hasil.data).forEach(k => {
+            if (k !== 'kaspi_google_user' && hasil.data[k] != null) {
+              _simpanLokalAsli.call(localStorage, k, String(hasil.data[k]));
+            }
+          });
+          return true;
         }
-      });
-      return true;
+        return false;
+      } catch (e) {
+        console.error('Gagal memuat data cloud:', e);
+        return false;
+      }
     }
-    return false;
-  } catch (e) {
-    console.error('Gagal memuat data cloud:', e);
-    return false;
-  }
-}
+
     async function simpanDataKeGoogleSheets() {
       const userRaw = localStorage.getItem('kaspi_google_user');
       if (!userRaw || !GAS_CLOUD_URL.startsWith('http')) return;
+      const syncBadge = document.getElementById('lastSyncBadge');
+      if (syncBadge) syncBadge.textContent = '⏳ Menyimpan ke Cloud...';
+
       const user = JSON.parse(userRaw);
       const paketData = {};
       for (let i = 0; i < localStorage.length; i++) {
@@ -2702,57 +2777,57 @@ function exitToEntryGate() {
           method: 'POST',
           body: JSON.stringify({ email: user.email, data: paketData })
         });
+        if (syncBadge) syncBadge.textContent = `☁️ Tersinkron (${formatDateTimeID(nowFormatted())})`;
       } catch (e) {
         console.error('Gagal sinkron ke cloud:', e);
+        if (syncBadge) syncBadge.textContent = '⚠️ Gagal sinkron Cloud';
       }
     }
-
-    const _simpanLokalAsli = localStorage.setItem;
-    localStorage.setItem = function(key, value) {
-      _simpanLokalAsli.apply(this, arguments);
-      if (key !== 'kaspi_google_user') {
-        clearTimeout(window._kaspiCloudTimer);
-        window._kaspiCloudTimer = setTimeout(simpanDataKeGoogleSheets, 1200);
-      }
-    };
 
     function promptGoogleLink() {
-  if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
-    alert('Library Google belum siap. Tunggu 3 detik lalu klik lagi.');
-    return;
-  }
-  const tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: GOOGLE_CLIENT_ID,
-    scope: 'openid email profile',
-    callback: async (tokenResponse) => {
-      if (!tokenResponse || tokenResponse.error || !tokenResponse.access_token) {
-        alert('Otorisasi Google dibatalkan atau gagal.');
+      if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+        alert('Library Google belum siap. Tunggu 3 detik lalu klik lagi.');
         return;
       }
-      try {
-        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const profile = await res.json();
-        _simpanLokalAsli.call(localStorage, 'kaspi_google_user', JSON.stringify({
-  email: profile.email || '',
-  name: profile.name || '',
-  picture: profile.picture || ''
-}));
-_simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
-await muatDataDariGoogleSheets(profile.email);
-await simpanDataKeGoogleSheets();
-enterWorkspace();
-terapkanModeTampilan();
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: 'openid email profile',
+        callback: async (tokenResponse) => {
+          if (!tokenResponse || tokenResponse.error || !tokenResponse.access_token) {
+            alert('Otorisasi Google dibatalkan atau gagal.');
+            return;
+          }
+          showKaspiLoading('Menautkan Akun Google...', 'Mengambil profil & data dari Cloud');
+          try {
+            const res = await fetch('https://googleapis.com', {
+              headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const profile = await res.json();
+            _simpanLokalAsli.call(localStorage, 'kaspi_google_user', JSON.stringify({
+              email: profile.email || '',
+              name: profile.name || '',
+              picture: profile.picture || ''
+            }));
+            _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
 
-      } catch (err) {
-        alert('Gagal mengambil profil Google: ' + err.message);
-      }
+            showKaspiLoading('Memuat Data Usaha...', 'Menarik data tersimpan dari Google Sheets');
+            const adaDataCloud = await muatDataDariGoogleSheets(profile.email);
+            if (!adaDataCloud) {
+              showKaspiLoading('Menyimpan Data Awal...', 'Menyinkronkan data ke Google Sheets');
+              await simpanDataKeGoogleSheets();
+            }
+            enterWorkspace();
+            terapkanModeTampilan();
+          } catch (err) {
+            alert('Gagal mengambil profil Google: ' + err.message);
+          } finally {
+            hideKaspiLoading();
+          }
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: 'consent' });
     }
-  });
-  tokenClient.requestAccessToken({ prompt: 'consent' });
-}
 
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('button').forEach(btn => {
@@ -2819,25 +2894,34 @@ terapkanModeTampilan();
 }
 
     async function keluarDariAkun() {
-  if (confirm('Keluar dari akun Google? Data Anda sudah tersimpan di Cloud dan bisa dibuka lagi di perangkat mana pun.')) {
-    await simpanDataKeGoogleSheets();
-    _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
-    _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
-    exitToEntryGate();
-    if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
-  }
-}
+      if (confirm('Keluar dari akun Google? Data Anda sudah tersimpan di Cloud dan bisa dibuka lagi di perangkat mana pun.')) {
+        showKaspiLoading('Menyimpan Data...', 'Memastikan semua data tersimpan ke Cloud sebelum keluar');
+        try {
+          await simpanDataKeGoogleSheets();
+          _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
+          _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+          exitToEntryGate();
+          if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
+        } finally {
+          hideKaspiLoading();
+        }
+      }
+    }
 
 // Opsional: fungsi terpisah kalau suatu saat memang mau ganti akun / putus tautan
 async function putuskanAkunGoogle() {
-  if (confirm('Putuskan tautan akun Google dari perangkat ini?')) {
-    await simpanDataKeGoogleSheets();
-    localStorage.removeItem('kaspi_google_user');
-    _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
-    location.reload();
-  }
-}
-
+      if (confirm('Putuskan tautan akun Google dari perangkat ini?')) {
+        showKaspiLoading('Memutuskan Tautan...', 'Menyimpan cadangan terakhir ke Cloud');
+        try {
+          await simpanDataKeGoogleSheets();
+          localStorage.removeItem('kaspi_google_user');
+          _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
+          location.reload();
+        } finally {
+          hideKaspiLoading();
+        }
+      }
+    }
     window.addEventListener('load', terapkanModeTampilan);
     document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
@@ -2865,21 +2949,25 @@ async function putuskanAkunGoogle() {
   }
 }
 async function masukAkunGoogleTersimpan() {
-  const userRaw = localStorage.getItem('kaspi_google_user');
-  if (!userRaw) return promptGoogleLink();
-  try {
-    const user = JSON.parse(userRaw);
-    _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
-    _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '1');
-    if (user.email) {
-      await muatDataDariGoogleSheets(user.email);
+      const userRaw = localStorage.getItem('kaspi_google_user');
+      if (!userRaw) return promptGoogleLink();
+      showKaspiLoading('Memuat Data Akun...', 'Menyinkronkan data terbaru dari Cloud');
+      try {
+        const user = JSON.parse(userRaw);
+        _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
+        _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '1');
+        if (user.email) {
+          await muatDataDariGoogleSheets(user.email);
+        }
+        enterWorkspace();
+        terapkanModeTampilan();
+      } catch (e) {
+        console.error('Gagal masuk akun tersimpan:', e);
+      } finally {
+        hideKaspiLoading();
+      }
     }
-    enterWorkspace();
-    terapkanModeTampilan();
-  } catch (e) {
-    console.error('Gagal masuk akun tersimpan:', e);
-  }
-}
+
 // Panggil saat halaman pertama kali dimuat
 window.addEventListener('DOMContentLoaded', () => {
   syncEntryGateUI();
