@@ -2664,20 +2664,28 @@ function exitToEntryGate() {
     const GOOGLE_CLIENT_ID = '72011625296-dndp77mp3toi1sl2unk0qh42mdq8rufs.apps.googleusercontent.com';
 
     async function muatDataDariGoogleSheets(email) {
-      if (!GAS_CLOUD_URL.startsWith('http')) return;
-      try {
-        const res = await fetch(`${GAS_CLOUD_URL}?action=loadCloud&email=${encodeURIComponent(email)}`);
-        const hasil = await res.json();
-        if (hasil.status === 'ok' && hasil.data) {
-          Object.keys(hasil.data).forEach(k => {
-            localStorage.setItem(k, hasil.data[k]);
-          });
+  if (!GAS_CLOUD_URL.startsWith('http') || !email) return false;
+  try {
+    const cleanEmail = String(email).trim().toLowerCase();
+    const res = await fetch(`${GAS_CLOUD_URL}?action=loadCloud&email=${encodeURIComponent(cleanEmail)}`, {
+      cache: 'no-store'
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const hasil = await res.json();
+    if (hasil && hasil.status === 'ok' && hasil.data && typeof hasil.data === 'object') {
+      Object.keys(hasil.data).forEach(k => {
+        if (k !== 'kaspi_google_user' && hasil.data[k] != null) {
+          _simpanLokalAsli.call(localStorage, k, String(hasil.data[k]));
         }
-      } catch (e) {
-        console.error('Gagal memuat data cloud:', e);
-      }
+      });
+      return true;
     }
-
+    return false;
+  } catch (e) {
+    console.error('Gagal memuat data cloud:', e);
+    return false;
+  }
+}
     async function simpanDataKeGoogleSheets() {
       const userRaw = localStorage.getItem('kaspi_google_user');
       if (!userRaw || !GAS_CLOUD_URL.startsWith('http')) return;
@@ -2863,12 +2871,11 @@ async function masukAkunGoogleTersimpan() {
     const user = JSON.parse(userRaw);
     _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
     _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '1');
-    enterWorkspace();
-    terapkanModeTampilan();
     if (user.email) {
       await muatDataDariGoogleSheets(user.email);
-      loadDashboard();
     }
+    enterWorkspace();
+    terapkanModeTampilan();
   } catch (e) {
     console.error('Gagal masuk akun tersimpan:', e);
   }
