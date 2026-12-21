@@ -2783,12 +2783,11 @@ function exitToEntryGate() {
             return;
           }
           showKaspiLoading('Menautkan Akun Google...', 'Mengambil profil & data dari Cloud');
-          try {
-            const userinfoUrl = 'https://googleapis.com' + '/oauth2/v3/userinfo';
+                    try {
+            const userinfoUrl = 'https://' + 'www.' + 'https://googleapis.com';
             const res = await fetch(userinfoUrl, {
-              method: 'GET',
               headers: {
-                'Authorization': `Bearer ${tokenResponse.access_token}`
+                Authorization: `Bearer ${tokenResponse.access_token}`
               }
             });
 
