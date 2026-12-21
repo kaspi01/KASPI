@@ -1256,19 +1256,40 @@
   <!-- LAYAR AWAL: KOTAK KASPI & TOMBOL MASUK DI TENGAH -->
 <section id="entryGate" aria-label="Masuk KASPI">
   <div class="entry-box">
-    <div class="kaspi-logo-lockup">
-      <div class="kaspi-logo-mark">K</div>
-      <div class="kaspi-logo-word">KASPI</div>
-    </div>
-    <button type="button" class="btn btn-primary entry-btn" onclick="enterWorkspace()">Masuk</button>
-    <div class="entry-divider">atau</div>
-    <p class="entry-google-note">
-      Lebih praktis dengan Google — masuk tanpa password &amp; jaga data tetap aman.
+  <div class="kaspi-logo-lockup">
+    <div class="kaspi-logo-mark">K</div>
+    <div class="kaspi-logo-word">KASPI</div>
+  </div>
+
+  <!-- Jalur 1: Tetap Mode Tamu -->
+  <button type="button" class="btn btn-primary entry-btn" onclick="enterWorkspace()">
+    Masuk sebagai Tamu
+  </button>
+
+  <div class="entry-divider">atau</div>
+
+  <!-- Jalur 2A: Tampil kalau BELUM pernah tautkan Google -->
+  <div id="entryGoogleNew" style="width:100%;">
+    <p class="entry-google-note" style="margin-bottom:8px;">
+      Belum punya akun? Tautkan Google untuk simpan data otomatis ke Cloud.
     </p>
     <button type="button" class="btn btn-light entry-google-btn" onclick="promptGoogleLink()">
       Tautkan Akun Google
     </button>
   </div>
+  <!-- Jalur 2B: Tampil kalau SUDAH punya akun Google tersimpan -->
+  <div id="entryGoogleSaved" class="hidden-section" style="width:100%; display:flex; flex-direction:column; gap:8px;">
+    <p class="entry-google-note">
+      Sudah punya akun tertaut: <strong id="savedGoogleEmail" style="color:var(--text-main);"></strong>
+    </p>
+    <button type="button" class="btn btn-success entry-google-btn" onclick="masukAkunGoogleTersimpan()">
+      Masuk dengan Akun Ini
+    </button>
+    <button type="button" class="btn btn-light btn-sm" style="width:100%; font-size:11.5px;" onclick="putuskanAkunGoogle()">
+      Ganti / Putuskan Akun Google
+    </button>
+  </div>
+</div>
 </section>
   <!-- BACKDROP SIDEBAR HP -->
   <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
@@ -2642,11 +2663,6 @@ function exitToEntryGate() {
     });
 
     function terapkanModeTampilan() {
-      document.querySelectorAll('button').forEach(btn => {
-        if (btn.textContent.trim() === 'Masuk') {
-          btn.textContent = 'Masuk sebagai Tamu';
-        }
-      });
       const gate = document.getElementById('entryGate');
       if (gate && gate.style.display !== 'none') return;
       const lama = document.getElementById('kaspi-sidebar-profile');
@@ -2707,30 +2723,53 @@ async function putuskanAkunGoogle() {
     window.addEventListener('load', terapkanModeTampilan);
     document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
-    window.addEventListener('DOMContentLoaded', async () => {
+   function syncEntryGateUI() {
   const userRaw = localStorage.getItem('kaspi_google_user');
-  const sesiAktif = localStorage.getItem('kaspi_session_active');
+  const boxNew = document.getElementById('entryGoogleNew');
+  const boxSaved = document.getElementById('entryGoogleSaved');
+  const emailEl = document.getElementById('savedGoogleEmail');
+
+  if (!boxNew || !boxSaved) return;
 
   if (userRaw) {
     try {
       const user = JSON.parse(userRaw);
-      // Ubah teks tombol di layar awal agar jelas
-      const entryBtn = document.querySelector('#entryGate .entry-btn');
-      if (entryBtn && user.name) {
-        entryBtn.textContent = `Masuk sebagai ${user.name.split(' ')[0]}`;
-      }
-      // Kalau sesi masih aktif (misal habis refresh), langsung buka Dashboard
-      if (sesiAktif !== '0') {
-        enterWorkspace();
-        if (user.email) {
-          await muatDataDariGoogleSheets(user.email);
-          loadDashboard();
-        }
-        terapkanModeTampilan();
-      }
+      boxNew.classList.add('hidden-section');
+      boxSaved.classList.remove('hidden-section');
+      if (emailEl) emailEl.textContent = user.name || user.email || 'Akun Google';
     } catch (e) {
-      console.error('Gagal membaca akun tersimpan:', e);
+      boxNew.classList.remove('hidden-section');
+      boxSaved.classList.add('hidden-section');
     }
+  } else {
+    boxNew.classList.remove('hidden-section');
+    boxSaved.classList.add('hidden-section');
+  }
+}
+
+async function masukAkunGoogleTersimpan() {
+  const userRaw = localStorage.getItem('kaspi_google_user');
+  if (!userRaw) return promptGoogleLink();
+  try {
+    const user = JSON.parse(userRaw);
+    enterWorkspace();
+    if (user.email) {
+      await muatDataDariGoogleSheets(user.email);
+      loadDashboard();
+    }
+    terapkanModeTampilan();
+  } catch (e) {
+    console.error('Gagal masuk akun tersimpan:', e);
+  }
+}
+
+// Panggil saat halaman pertama kali dimuat
+window.addEventListener('DOMContentLoaded', () => {
+  syncEntryGateUI();
+  const userRaw = localStorage.getItem('kaspi_google_user');
+  const sesiAktif = localStorage.getItem('kaspi_session_active');
+  if (userRaw && sesiAktif === '1') {
+    masukAkunGoogleTersimpan();
   }
 });
 
