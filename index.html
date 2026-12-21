@@ -2731,8 +2731,18 @@ function exitToEntryGate() {
     }
 
     // Konfigurasi Cloud & Google Login
+        // Konfigurasi Cloud & Google Login
     const GAS_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzhT1So_hNX8GccNg7_GPW_PUk94a4MnW2Aj28aAodLsbZrJ_lTwsDKZSyDgORQptg/exec';
     const GOOGLE_CLIENT_ID = '72011625296-dndp77mp3toi1sl2unk0qh42mdq8rufs.apps.googleusercontent.com';
+
+    const _simpanLokalAsli = localStorage.setItem;
+    localStorage.setItem = function(key, value) {
+      _simpanLokalAsli.apply(this, arguments);
+      if (key !== 'kaspi_google_user') {
+        clearTimeout(window._kaspiCloudTimer);
+        window._kaspiCloudTimer = setTimeout(simpanDataKeGoogleSheets, 1200);
+      }
+    };
 
     async function muatDataDariGoogleSheets(email) {
       if (!GAS_CLOUD_URL.startsWith('http') || !email) return false;
