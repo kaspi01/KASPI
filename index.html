@@ -2585,37 +2585,40 @@ function exitToEntryGate() {
     };
 
     function promptGoogleLink() {
-      if (typeof google === 'undefined' || !google.accounts) {
-        alert('Library Google belum siap. Tunggu 3 detik lalu klik lagi.');
+  if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+    alert('Library Google belum siap. Tunggu 3 detik lalu klik lagi.');
+    return;
+  }
+  const tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: 'openid email profile',
+    callback: async (tokenResponse) => {
+      if (!tokenResponse || tokenResponse.error || !tokenResponse.access_token) {
+        alert('Otorisasi Google dibatalkan atau gagal.');
         return;
       }
-      const tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: GOOGLE_CLIENT_ID,
-        scope: 'email profile openid',
-        callback: async (tokenResponse) => {
-          if (tokenResponse && tokenResponse.access_token) {
-            try {
-             const res = await fetch('https://www.' + 'https://googleapis.com', {
-                headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-              });
-              const profile = await res.json();
-              localStorage.setItem('kaspi_google_user', JSON.stringify({
-                email: profile.email,
-                name: profile.name,
-                picture: profile.picture
-              }));
-              await muatDataDariGoogleSheets(profile.email);
-              await simpanDataKeGoogleSheets();
-              alert('Berhasil menautkan akun Google: ' + profile.email);
-              location.reload();
-            } catch (err) {
-              alert('Gagal mengambil profil Google: ' + err.message);
-            }
-          }
-        }
-      });
-      tokenClient.requestAccessToken();
+      try {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const profile = await res.json();
+        _simpanLokalAsli.call(localStorage, 'kaspi_google_user', JSON.stringify({
+          email: profile.email || '',
+          name: profile.name || '',
+          picture: profile.picture || ''
+        }));
+        await muatDataDariGoogleSheets(profile.email);
+        await simpanDataKeGoogleSheets();
+        alert('Berhasil menautkan akun Google: ' + (profile.email || ''));
+        location.reload();
+      } catch (err) {
+        alert('Gagal mengambil profil Google: ' + err.message);
+      }
     }
+  });
+  tokenClient.requestAccessToken({ prompt: 'consent' });
+}
 
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('button').forEach(btn => {
