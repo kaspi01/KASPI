@@ -2809,7 +2809,7 @@ function exitToEntryGate() {
           }
           showKaspiLoading('Menautkan Akun Google...', 'Mengambil profil & data dari Cloud');
           try {
-            const res = await fetch('https://googleapis.com/oauth2/v3/userinfo', {
+            const res = await fetch('https://googleapis.com', {
               headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
             });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
