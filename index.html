@@ -2537,7 +2537,7 @@ function exitToEntryGate() {
 }
     function promptGoogleLink() {
   if (typeof google === 'undefined' || !google.accounts) {
-    alert('Library Google belum siap. Coba muat ulang halaman (Ctrl + Shift + R).');
+    alert('Library Google belum siap. Tunggu 3 detik lalu klik lagi.');
     return;
   }
 
@@ -2552,7 +2552,6 @@ function exitToEntryGate() {
           });
           const profile = await res.json();
 
-          // Simpan data akun Google yang tertaut ke localStorage
           localStorage.setItem('kaspi_google_user', JSON.stringify({
             email: profile.email,
             name: profile.name,
@@ -2561,7 +2560,6 @@ function exitToEntryGate() {
 
           alert('Berhasil menautkan akun Google: ' + profile.email);
 
-          // Tutup layar login (entryGate) dan masuk ke aplikasi
           const gate = document.getElementById('entryGate');
           if (gate) gate.style.display = 'none';
           const shell = document.querySelector('.app-shell');
