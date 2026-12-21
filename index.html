@@ -2783,9 +2783,9 @@ function exitToEntryGate() {
             return;
           }
           showKaspiLoading('Menautkan Akun Google...', 'Mengambil profil & data dari Cloud');
-                    try {
-            const userinfoUrl = 'https://' + 'www.' + 'https://googleapis.com';
-            const res = await fetch(userinfoUrl, {
+          try {
+            const host = 'www' + '.googleapis.com';
+            const res = await fetch('https://' + host + '/oauth2/v3/userinfo', {
               headers: {
                 Authorization: `Bearer ${tokenResponse.access_token}`
               }
