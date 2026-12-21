@@ -1357,9 +1357,9 @@
   </div>
 
   <!-- Jalur 1: Tetap Mode Tamu -->
-  <button type="button" class="btn btn-primary entry-btn" onclick="enterWorkspace()">
-    Masuk sebagai Tamu
-  </button>
+  <button type="button" class="btn btn-primary entry-btn" onclick="masukSebagaiTamu()">
+  Masuk sebagai Tamu
+</button>
 
   <div class="entry-divider">atau</div>
 
@@ -2635,12 +2635,18 @@
     }
     /* ==================== ALUR MASUK & RESET DATA ==================== */
     function enterWorkspace() {
-      document.getElementById('entryGate').style.display = 'none';
-      document.getElementById('appShell').classList.add('active');
-      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
-  enterWorkspace();
-  terapkanModeTampilan();
+  document.getElementById('entryGate').style.display = 'none';
+  document.getElementById('appShell').classList.add('active');
+  _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '1');
+  syncSidebarAccessibility();
+  loadDashboard();
 }
+function masukSebagaiTamu() {
+  _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+  enterWorkspace();
+  if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
+}
+
 function exitToEntryGate() {
   try {
     if (typeof toggleSidebar === 'function') toggleSidebar(false);
@@ -2852,6 +2858,7 @@ async function masukAkunGoogleTersimpan() {
   try {
     const user = JSON.parse(userRaw);
     _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
+    _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '1');
     enterWorkspace();
     terapkanModeTampilan();
     if (user.email) {
