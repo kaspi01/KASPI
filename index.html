@@ -2603,16 +2603,16 @@ localStorage.setItem = function(key, value) {
           });
           const profile = await res.json();
 
-          localStorage.setItem('kaspi_google_user', JSON.stringify({
-            await muatDataDariGoogleSheets(profile.email);
-await simpanDataKeGoogleSheets();
-location.reload();
+                    localStorage.setItem('kaspi_google_user', JSON.stringify({
             email: profile.email,
             name: profile.name,
             picture: profile.picture
           }));
 
+          await muatDataDariGoogleSheets(profile.email);
+          await simpanDataKeGoogleSheets();
           alert('Berhasil menautkan akun Google: ' + profile.email);
+          location.reload();
 
                     const gate = document.getElementById('entryGate');
           if (gate) gate.style.display = 'none';
