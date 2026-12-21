@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <title>KASPI</title>
+ <script src="https://google.com" async defer></script>
   <style>
     :root {
       --sidebar-bg: #18202c;
@@ -2535,11 +2536,44 @@ function exitToEntryGate() {
   }
 }
     function promptGoogleLink() {
-  alert(
-    'Login dengan Google belum aktif di mode lokal ini. ' +
-    'Saat ini Anda tetap bisa klik "Masuk" untuk memakai KASPI, ' +
-    'lalu gunakan Backup Excel/PDF sebelum ganti perangkat.'
-  );
+  if (typeof google === 'undefined' || !google.accounts) {
+    alert('Library Google belum siap. Coba muat ulang halaman (Ctrl + Shift + R).');
+    return;
+  }
+
+  const tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: 'https://googleapis.com https://googleapis.com',
+    callback: async (tokenResponse) => {
+      if (tokenResponse && tokenResponse.access_token) {
+        try {
+          const res = await fetch('https://googleapis.com', {
+            headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+          });
+          const profile = await res.json();
+
+          // Simpan data akun Google yang tertaut ke localStorage
+          localStorage.setItem('kaspi_google_user', JSON.stringify({
+            email: profile.email,
+            name: profile.name,
+            picture: profile.picture
+          }));
+
+          alert('Berhasil menautkan akun Google: ' + profile.email);
+
+          // Tutup layar login (entryGate) dan masuk ke aplikasi
+          const gate = document.getElementById('entryGate');
+          if (gate) gate.style.display = 'none';
+          const shell = document.querySelector('.app-shell');
+          if (shell) shell.classList.add('active');
+        } catch (err) {
+          alert('Gagal mengambil profil Google: ' + err.message);
+        }
+      }
+    }
+  });
+
+  tokenClient.requestAccessToken();
 }
     function openResetConfirmModal() {
       toggleSidebar(false);
