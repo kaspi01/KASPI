@@ -2591,11 +2591,11 @@ function exitToEntryGate() {
       }
       const tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: GOOGLE_CLIENT_ID,
-        scope: 'https://googleapis.com https://googleapis.com',
+        scope: 'email profile openid',
         callback: async (tokenResponse) => {
           if (tokenResponse && tokenResponse.access_token) {
             try {
-              const res = await fetch('https://googleapis.com', {
+             const res = await fetch('https://www.' + 'https://googleapis.com', {
                 headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
               });
               const profile = await res.json();
