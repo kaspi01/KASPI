@@ -2560,10 +2560,12 @@ function exitToEntryGate() {
 
           alert('Berhasil menautkan akun Google: ' + profile.email);
 
-          const gate = document.getElementById('entryGate');
-          if (gate) gate.style.display = 'none';
-          const shell = document.querySelector('.app-shell');
-          if (shell) shell.classList.add('active');
+          const tombolMasuk = Array.from(document.querySelectorAll('button')).find(
+  b => b.textContent.trim() === 'Masuk'
+);
+if (tombolMasuk) {
+  tombolMasuk.click();
+}
         } catch (err) {
           alert('Gagal mengambil profil Google: ' + err.message);
         }
