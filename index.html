@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <title>KASPI</title>
- <script src="https://google.com" async defer></script>
+ <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --sidebar-bg: #18202c;
@@ -2543,11 +2543,11 @@ function exitToEntryGate() {
 
   const tokenClient = google.accounts.oauth2.initTokenClient({
     client_id: GOOGLE_CLIENT_ID,
-    scope: 'https://googleapis.com https://googleapis.com',
+    scope: 'https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile',
     callback: async (tokenResponse) => {
       if (tokenResponse && tokenResponse.access_token) {
         try {
-          const res = await fetch('https://googleapis.com', {
+          const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
             headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
           });
           const profile = await res.json();
