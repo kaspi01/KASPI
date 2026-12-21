@@ -2687,29 +2687,34 @@ function exitToEntryGate() {
     }
 
     async function keluarDariAkun() {
-      if (confirm('Keluar dari akun Google? Data Anda sudah tersimpan di Cloud dan bisa dibuka lagi di perangkat mana pun.')) {
-        await simpanDataKeGoogleSheets();
-        localStorage.clear();
-        location.reload();
-      }
-    }
+  if (confirm('Keluar dari akun Google? Data Anda sudah tersimpan di Cloud dan bisa dibuka lagi di perangkat mana pun.')) {
+    await simpanDataKeGoogleSheets();
+    _simpanLokalAsli.call(localStorage, 'kaspi_google_user', '');
+    localStorage.removeItem('kaspi_google_user');
+    terapkanModeTampilan();
+    exitToEntryGate();
+  }
+}
 
     window.addEventListener('load', terapkanModeTampilan);
     document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
     window.addEventListener('DOMContentLoaded', async () => {
-      const userRaw = localStorage.getItem('kaspi_google_user');
-      if (userRaw) {
-        const user = JSON.parse(userRaw);
-        const gate = document.getElementById('entryGate');
-        if (gate) gate.style.display = 'none';
+  const userRaw = localStorage.getItem('kaspi_google_user');
+  if (userRaw) {
+    try {
+      const user = JSON.parse(userRaw);
+      enterWorkspace();
+      if (user && user.email) {
         await muatDataDariGoogleSheets(user.email);
-        const tombolMasuk = Array.from(document.querySelectorAll('button')).find(
-          b => b.textContent.includes('Masuk')
-        );
-        if (tombolMasuk) tombolMasuk.click();
+        loadDashboard();
       }
-    });
+      terapkanModeTampilan();
+    } catch (e) {
+      console.error('Gagal auto-login Google:', e);
+    }
+  }
+});
 
     function openResetConfirmModal() {
       toggleSidebar(false);
