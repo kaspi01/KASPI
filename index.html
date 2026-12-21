@@ -2809,9 +2809,9 @@ function exitToEntryGate() {
           }
           showKaspiLoading('Menautkan Akun Google...', 'Mengambil profil & data dari Cloud');
           try {
-            const res = await fetch('https://googleapis.com', {
-              headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-            });
+            const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+  headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+});
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const profile = await res.json();
             _simpanLokalAsli.call(localStorage, 'kaspi_google_user', JSON.stringify({
