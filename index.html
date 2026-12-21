@@ -2649,7 +2649,7 @@
         pill.textContent = '● Offline';
       }
     }
-    function registerOfflineSupport() {
+        function registerOfflineSupport() {
       updateNetworkBadge();
       window.addEventListener('online', () => {
         updateNetworkBadge();
@@ -2658,38 +2658,13 @@
         }
       });
       window.addEventListener('offline', updateNetworkBadge);
-      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        const swCode = `
-          const CACHE_NAME = 'kaspi-offline-v8';
-          self.addEventListener('install', event => {
-            self.skipWaiting();
-            event.waitUntil(
-              caches.open(CACHE_NAME).then(cache => cache.addAll(['./']).catch(() => {}))
-            );
-          });
-          self.addEventListener('activate', event => {
-            event.waitUntil(self.clients.claim());
-          });
-          self.addEventListener('fetch', event => {
-            if (event.request.method !== 'GET') return;
-            event.respondWith(
-              fetch(event.request)
-                .then(res => {
-                  const copy = res.clone();
-                  caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {});
-                  return res;
-                })
-                .catch(() => caches.match(event.request).then(cached => cached || caches.match('./')))
-            );
-          });
-        `;
-        try {
-          const blob = new Blob([swCode], { type: 'application/javascript' });
-          const swUrl = URL.createObjectURL(blob);
-          navigator.serviceWorker.register(swUrl).catch(() => {});
-        } catch (e) {}
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(regs => {
+          regs.forEach(reg => reg.unregister());
+        }).catch(() => {});
       }
     }
+
     /* ==================== ALUR MASUK & RESET DATA ==================== */
     function enterWorkspace() {
   document.getElementById('entryGate').style.display = 'none';
@@ -2808,19 +2783,22 @@ function exitToEntryGate() {
             return;
           }
           showKaspiLoading('Menautkan Akun Google...', 'Mengambil profil & data dari Cloud');
-          try {
-            const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-  headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-});
+                    try {
+            const res = await fetch('https://googleapis.com', {
+              method: 'GET',
+              headers: {
+                'Authorization': `Bearer ${tokenResponse.access_token}`,
+                'Accept': 'application/json'
+              }
+            });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const profile = await res.json();
             _simpanLokalAsli.call(localStorage, 'kaspi_google_user', JSON.stringify({
               email: profile.email || '',
-              name: profile.name || '',
+              name: profile.name || profile.email || 'Pengguna Google',
               picture: profile.picture || ''
             }));
             _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
-
             showKaspiLoading('Memuat Data Usaha...', 'Menarik data tersimpan dari Google Sheets');
             const adaDataCloud = await muatDataDariGoogleSheets(profile.email);
             if (!adaDataCloud) {
@@ -2830,7 +2808,8 @@ function exitToEntryGate() {
             enterWorkspace();
             terapkanModeTampilan();
           } catch (err) {
-            alert('Gagal mengambil profil Google: ' + err.message);
+            console.error('Detail error profil Google:', err);
+            alert('Gagal mengambil profil Google: ' + err.message + '\nPastikan koneksi internet aktif dan tidak diblokir ekstensi/AdBlock.');
           } finally {
             hideKaspiLoading();
           }
