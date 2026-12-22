@@ -2796,7 +2796,6 @@ function exitToEntryGate() {
               name: profile.name || profile.email || 'Pengguna Google',
               picture: profile.picture || ''
             }));
-            _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
 
             showKaspiLoading('Memuat Data Usaha...', 'Menarik data tersimpan dari Google Sheets');
             const adaDataCloud = await muatDataDariGoogleSheets(profile.email);
@@ -2805,8 +2804,13 @@ function exitToEntryGate() {
               await simpanDataKeGoogleSheets();
             }
 
+            // Set mode ke 'google' SETELAH data cloud selesai dimuat agar tidak tertimpa
+            _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
+            _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '1');
+           
             enterWorkspace();
             terapkanModeTampilan();
+            if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
           } catch (err) {
             console.error('Detail error profil Google:', err);
             alert('Gagal mengambil profil Google: ' + err.message + '\nPastikan koneksi internet aktif dan tidak diblokir ekstensi/AdBlock.');
