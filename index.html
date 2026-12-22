@@ -2975,9 +2975,17 @@ async function masukAkunGoogleTersimpan() {
 
 // Panggil saat halaman pertama kali dimuat
 window.addEventListener('DOMContentLoaded', () => {
-  syncEntryGateUI();
-  // Sengaja tidak auto-login / auto-sync saat buka web agar tetap di layar masuk
+  // Paksa status awal selalu di layar masuk & mode tamu saat baru buka web
+  _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
+  _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+  
+  // Sembunyikan box "Akun tertaut" dan selalu tampilkan tombol "Tautkan Akun Google"
+  const boxNew = document.getElementById('entryGoogleNew');
+  const boxSaved = document.getElementById('entryGoogleSaved');
+  if (boxNew) boxNew.classList.remove('hidden-section');
+  if (boxSaved) boxSaved.classList.add('hidden-section');
 });
+
     function openResetConfirmModal() {
       toggleSidebar(false);
       document.getElementById('modalContent').innerHTML = `
