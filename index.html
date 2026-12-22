@@ -1478,12 +1478,12 @@
   <div class="entry-divider">atau</div>
 
   <!-- Jalur 2A: Tampil kalau BELUM pernah tautkan Google -->
-  <div id="entryGoogleNew" style="width:100%;">
+    <div id="entryGoogleNew" style="width:100%;">
     <p class="entry-google-note" style="margin-bottom:8px;">
-      Belum punya akun? Tautkan Google untuk simpan data otomatis ke Cloud.
+      Masuk dengan Google untuk menyimpan &amp; menyinkronkan data ke Cloud.
     </p>
     <button type="button" class="btn btn-light entry-google-btn" onclick="promptGoogleLink()">
-      Tautkan Akun Google
+      Masuk dengan Google
     </button>
   </div>
   <!-- Jalur 2B: Tampil kalau SUDAH punya akun Google tersimpan -->
@@ -2750,8 +2750,13 @@ function masukSebagaiTamu() {
   }, 380);
 }
 
- function exitToEntryGate() {
+function exitToEntryGate() {
   clearTimeout(window._kaspiCloudTimer);
+  Object.keys(localStorage).forEach(k => {
+    if (k.startsWith(STORAGE_KEY + '_GOOGLE_') || k === 'kaspi_google_user') {
+      localStorage.removeItem(k);
+    }
+  });
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
   sessionStorage.removeItem('kaspi_session_active');
   sessionStorage.removeItem('kaspi_active_page');
@@ -2989,13 +2994,18 @@ const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
 }
 
         async function keluarDariAkun() {
-  if (confirm('Keluar dari akun Google dan beralih ke Mode Tamu? Data akun Anda sudah tersimpan di Cloud.')) {
+  if (confirm('Keluar dari akun Google? Data usaha Anda sudah tersimpan aman di Cloud.')) {
     showKaspiLoading('Menyimpan Data...');
     try {
       if (localStorage.getItem('kaspi_active_mode') === 'google') {
         await simpanDataKeGoogleSheets();
       }
       clearTimeout(window._kaspiCloudTimer);
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith(STORAGE_KEY + '_GOOGLE_') || k === 'kaspi_google_user') {
+          localStorage.removeItem(k);
+        }
+      });
       _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
       latestData = null;
       loadDashboard();
