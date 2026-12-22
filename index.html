@@ -2873,16 +2873,29 @@ const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
       </div>
       <button type="button" class="sidebar-profile-btn-out" onclick="keluarDariAkun()">Keluar Akun Google</button>
     `;
-  } else {
-    card.title = 'Mode Tamu (Lokal)';
+    } else {
+    let savedUser = null;
+    if (userRaw) {
+      try { savedUser = JSON.parse(userRaw); } catch (e) {}
+    }
+    const labelAkun = savedUser ? (savedUser.name || savedUser.email || 'Akun Google') : '';
+    card.title = savedUser ? `Mode Tamu (Lokal) · Akun tertaut: ${labelAkun}` : 'Mode Tamu (Lokal)';
     card.innerHTML = `
       <div class="sidebar-profile-row">
         <span class="sidebar-profile-guest-dot"></span>
         <span class="sidebar-profile-guest-text" style="color:#fde68a;font-size:12px;font-weight:600;white-space:nowrap;">Mode Tamu (Lokal)</span>
       </div>
-      <button type="button" class="sidebar-profile-btn-link" onclick="promptGoogleLink()">Tautkan Akun Google</button>
+      ${savedUser ? `
+        <div class="sidebar-profile-guest-text" style="color:#cbd5e1;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+          Akun tertaut: ${escapeHtml(labelAkun)}
+        </div>
+        <button type="button" class="sidebar-profile-btn-link" onclick="masukAkunGoogleTersimpan()">Masuk Akun Google</button>
+      ` : `
+        <button type="button" class="sidebar-profile-btn-link" onclick="promptGoogleLink()">Tautkan Akun Google</button>
+      `}
     `;
   }
+
   wadahBawahSidebar.prepend(card);
 }
 
