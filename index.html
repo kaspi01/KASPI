@@ -1456,7 +1456,7 @@
     }
   </style>
   <script>
-    if (localStorage.getItem('kaspi_session_active') === '1') {
+    if (sessionStorage.getItem('kaspi_session_active') === '1') {
       document.documentElement.classList.add('kaspi-has-session');
     }
   </script>
@@ -2737,7 +2737,7 @@
     function enterWorkspace() {
   document.getElementById('entryGate').style.display = 'none';
   document.getElementById('appShell').classList.add('active');
-  _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '1');
+  sessionStorage.setItem('kaspi_session_active', '1');
   syncSidebarAccessibility();
   loadDashboard();
 }
@@ -2756,9 +2756,10 @@ function masukSebagaiTamu() {
   } catch (e) {}
   clearTimeout(window._kaspiCloudTimer);
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
-  _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
-  localStorage.removeItem('kaspi_active_page');
-   latestData = null;
+  sessionStorage.removeItem('kaspi_session_active');
+  sessionStorage.removeItem('kaspi_active_page');
+  document.documentElement.classList.remove('kaspi-has-session');
+  latestData = null;
   const shell = document.getElementById('appShell');
   const gate = document.getElementById('entryGate');
   if (shell) shell.classList.remove('active');
@@ -3072,22 +3073,20 @@ async function masukAkunGoogleTersimpan() {
 
 // Pertahankan sesi aktif saat refresh, hanya ke layar awal jika menekan tombol Keluar
 window.addEventListener('DOMContentLoaded', () => {
-  const isSessionActive = localStorage.getItem('kaspi_session_active') === '1';
+  localStorage.removeItem('kaspi_session_active');
+  const isSessionActive = sessionStorage.getItem('kaspi_session_active') === '1';
   const activeMode = localStorage.getItem('kaspi_active_mode');
   const userRaw = localStorage.getItem('kaspi_google_user');
-
   syncEntryGateUI();
-
   if (isSessionActive) {
     const restoreLastPage = () => {
       try {
-        const savedPage = JSON.parse(localStorage.getItem('kaspi_active_page') || 'null');
+        const savedPage = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
         if (savedPage && savedPage.key && document.getElementById('page-' + savedPage.key)) {
           goPage(savedPage.key, savedPage.label || 'Dashboard');
         }
       } catch (e) {}
     };
-
     if (activeMode === 'google' && userRaw) {
       enterWorkspace();
       terapkanModeTampilan();
@@ -3367,14 +3366,16 @@ function saveLocalState(st) {
           collapseBtn.textContent = isExpanded ? '☰' : '→';
         }
       }
-    }    function goPage(pageKey, label) {
+    }  
+    
+        function goPage(pageKey, label) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('page-' + pageKey).classList.add('active');
       document.getElementById('nav-' + pageKey).classList.add('active');
       document.getElementById('topTitle').textContent = label;
       document.getElementById('breadcrumbCurrent').textContent = label;
-      _simpanLokalAsli.call(localStorage, 'kaspi_active_page', JSON.stringify({ key: pageKey, label: label }));
+      sessionStorage.setItem('kaspi_active_page', JSON.stringify({ key: pageKey, label: label }));
       if (isMobileViewport()) {
         toggleSidebar(false);
       }
@@ -3718,16 +3719,19 @@ function saveLocalState(st) {
       document.getElementById('trxTotalPreview').textContent = `Total: ${fmt(totalPenjualan)}`;
       document.getElementById('trxSisaPreview').textContent = `Sisa Piutang: ${fmt(sisa)}`;
     }
-function runWithInputLoading(label, actionFn, delayMs = 450) {
+    function runWithInputLoading(label, actionFn, delayMs = 600) {
       showKaspiLoading(label);
-      setTimeout(() => {
-        try {
-          actionFn();
-        } finally {
-          hideKaspiLoading();
-        }
-      }, delayMs);
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          try {
+            actionFn();
+          } finally {
+            hideKaspiLoading();
+          }
+        }, delayMs);
+      });
     }
+    
     function simpanTransaksi() {
   const pelanggan = document.getElementById('trxPelanggan').value.trim();
   const noWa = document.getElementById('trxWa').value.trim();
