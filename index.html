@@ -2899,14 +2899,13 @@ const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
   wadahBawahSidebar.prepend(card);
 }
 
-    async function keluarDariAkun() {
-      if (confirm('Keluar dari akun Google? Data Anda sudah tersimpan di Cloud dan bisa dibuka lagi di perangkat mana pun.')) {
-        showKaspiLoading('Menyimpan Data...', 'Memastikan semua data tersimpan ke Cloud sebelum keluar');
+        async function keluarDariAkun() {
+      if (confirm('Keluar dari akun Google dan beralih ke Mode Tamu? Data akun Anda sudah tersimpan di Cloud.')) {
+        showKaspiLoading('Menyimpan Data...', 'Memastikan semua data tersimpan ke Cloud sebelum beralih');
         try {
           await simpanDataKeGoogleSheets();
-          _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
           _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
-          exitToEntryGate();
+          loadDashboard();
           if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
         } finally {
           hideKaspiLoading();
