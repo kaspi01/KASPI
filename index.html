@@ -3078,7 +3078,10 @@ window.addEventListener('DOMContentLoaded', () => {
   const activeMode = localStorage.getItem('kaspi_active_mode');
   const userRaw = localStorage.getItem('kaspi_google_user');
   syncEntryGateUI();
+
   if (isSessionActive) {
+    showKaspiLoading('Memuat Halaman...');
+
     const restoreLastPage = () => {
       try {
         const savedPage = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
@@ -3087,6 +3090,13 @@ window.addEventListener('DOMContentLoaded', () => {
         }
       } catch (e) {}
     };
+
+    const finishRefreshLoad = () => {
+      setTimeout(() => {
+        hideKaspiLoading();
+      }, 450);
+    };
+
     if (activeMode === 'google' && userRaw) {
       enterWorkspace();
       terapkanModeTampilan();
@@ -3099,14 +3109,17 @@ window.addEventListener('DOMContentLoaded', () => {
               loadDashboard();
               restoreLastPage();
             }
-          }).catch(() => {});
+          }).catch(() => {}).finally(finishRefreshLoad);
+          return;
         }
       } catch (e) {}
+      finishRefreshLoad();
     } else {
       _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
       enterWorkspace();
       terapkanModeTampilan();
       restoreLastPage();
+      finishRefreshLoad();
     }
   }
 });
