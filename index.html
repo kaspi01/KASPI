@@ -3607,6 +3607,16 @@ function saveLocalState(st) {
       document.getElementById('trxTotalPreview').textContent = `Total: ${fmt(totalPenjualan)}`;
       document.getElementById('trxSisaPreview').textContent = `Sisa Piutang: ${fmt(sisa)}`;
     }
+function runWithInputLoading(label, actionFn, delayMs = 450) {
+      showKaspiLoading(label);
+      setTimeout(() => {
+        try {
+          actionFn();
+        } finally {
+          hideKaspiLoading();
+        }
+      }, delayMs);
+    }
     function simpanTransaksi() {
   const pelanggan = document.getElementById('trxPelanggan').value.trim();
   const noWa = document.getElementById('trxWa').value.trim();
