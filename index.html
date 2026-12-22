@@ -2977,40 +2977,46 @@ const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
 
 // Opsional: fungsi terpisah kalau suatu saat memang mau ganti akun / putus tautan
 async function putuskanAkunGoogle() {
-      if (confirm('Putuskan tautan akun Google dari perangkat ini?')) {
-        showKaspiLoading('Memutuskan Tautan...');
-        try {
-          await simpanDataKeGoogleSheets();
-          _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
-          location.reload();
-        } finally {
-          hideKaspiLoading();
-        }
+  if (confirm('Putuskan tautan akun Google dari perangkat ini?')) {
+    showKaspiLoading('Memutuskan Tautan...');
+    try {
+      if (localStorage.getItem('kaspi_active_mode') === 'google') {
+        await simpanDataKeGoogleSheets();
       }
+      localStorage.removeItem('kaspi_google_user');
+      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+      _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
+      syncEntryGateUI();
+    } finally {
+      hideKaspiLoading();
     }
+  }
+}
+
     window.addEventListener('load', terapkanModeTampilan);
     document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
    function syncEntryGateUI() {
   const userRaw = localStorage.getItem('kaspi_google_user');
-  const activeMode = localStorage.getItem('kaspi_active_mode');
   const boxNew = document.getElementById('entryGoogleNew');
   const boxSaved = document.getElementById('entryGoogleSaved');
   const emailEl = document.getElementById('savedGoogleEmail');
   if (!boxNew || !boxSaved) return;
-
-  if (userRaw && activeMode === 'google') {
+  if (userRaw) {
     try {
       const user = JSON.parse(userRaw);
-      boxNew.classList.add('hidden-section');
-      boxSaved.classList.remove('hidden-section');
-      if (emailEl) emailEl.textContent = user.name || user.email || 'Akun Google';
-      return;
+      if (user && user.email) {
+        boxNew.classList.add('hidden-section');
+        boxSaved.classList.remove('hidden-section');
+        if (emailEl) emailEl.textContent = user.name || user.email || 'Akun Google';
+        return;
+      }
     } catch (e) {}
   }
   boxNew.classList.remove('hidden-section');
   boxSaved.classList.add('hidden-section');
 }
+
 async function masukAkunGoogleTersimpan() {
   const userRaw = localStorage.getItem('kaspi_google_user');
   if (!userRaw) return promptGoogleLink();
