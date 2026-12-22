@@ -2673,10 +2673,12 @@
   loadDashboard();
 }
 function masukSebagaiTamu() {
-  _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
-  enterWorkspace();
-  loadDashboard();
-  if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
+  runWithInputLoading('Membuka Kasir...', () => {
+    _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+    enterWorkspace();
+    loadDashboard();
+    if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
+  }, 380);
 }
 
  function exitToEntryGate() {
@@ -3030,18 +3032,20 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function confirmClearAllData() {
-      const fresh = getEmptyState();
-      saveLocalState(fresh);
-      activeMutasiCode = '';
-      activeOpnameCode = '';
-      editingProductCode = '';
-      historyDateRange = { startDate: '', endDate: '' };
-      syncHistoryDateInputs();
-      logCurrentPage = 1;
-      resetProductForm();
-      hideExportNotification();
       closeModal();
-      loadDashboard();
+      runWithInputLoading('Mereset Seluruh Data...', () => {
+        const fresh = getEmptyState();
+        saveLocalState(fresh);
+        activeMutasiCode = '';
+        activeOpnameCode = '';
+        editingProductCode = '';
+        historyDateRange = { startDate: '', endDate: '' };
+        syncHistoryDateInputs();
+        logCurrentPage = 1;
+        resetProductForm();
+        hideExportNotification();
+        loadDashboard();
+      }, 500);
     }
 
     /* ==================== PENYIMPANAN LOKAL ==================== */
@@ -3264,24 +3268,31 @@ function saveLocalState(st) {
         }
       }
     }
-    function goPage(pageKey, label) {
-      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('page-' + pageKey).classList.add('active');
-      document.getElementById('nav-' + pageKey).classList.add('active');
-      document.getElementById('topTitle').textContent = label;
-      document.getElementById('breadcrumbCurrent').textContent = label;
-      if (isMobileViewport()) {
-        toggleSidebar(false);
+        function goPage(pageKey, label) {
+      const currentActive = document.querySelector('.page.active');
+      if (currentActive && currentActive.id === 'page-' + pageKey) {
+        if (isMobileViewport()) toggleSidebar(false);
+        return;
       }
-      if (pageKey === 'inventaris') {
-        syncHistoryDateInputs();
-        renderStokTable();
-        renderOpnameHistoryTable();
-        renderMutasiTable();
-      }
-      syncAllClearButtons();
-      syncAllDateDisplays();
+      runWithInputLoading(`Memuat ${label}...`, () => {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('page-' + pageKey).classList.add('active');
+        document.getElementById('nav-' + pageKey).classList.add('active');
+        document.getElementById('topTitle').textContent = label;
+        document.getElementById('breadcrumbCurrent').textContent = label;
+        if (isMobileViewport()) {
+          toggleSidebar(false);
+        }
+        if (pageKey === 'inventaris') {
+          syncHistoryDateInputs();
+          renderStokTable();
+          renderOpnameHistoryTable();
+          renderMutasiTable();
+        }
+        syncAllClearButtons();
+        syncAllDateDisplays();
+      }, 240);
     }
     function syncSearch(source) {
       const dashEl = document.getElementById('dashSearch');
@@ -3725,7 +3736,7 @@ function runWithInputLoading(label, actionFn, delayMs = 450) {
     alert(`Transaksi ${idTrx} berhasil disimpan (${formatDateID(tgl)}).`);
   });
 }
-    function bayarCicilan(idTrx, sisaPiutang) {
+   function bayarCicilan(idTrx, sisaPiutang) {
       const input = prompt(`Sisa piutang ${fmt(sisaPiutang)}. Masukkan nominal cicilan/pelunasan (Rp):`);
       if (input === null) return;
       const nominal = Number(input);
@@ -3733,50 +3744,55 @@ function runWithInputLoading(label, actionFn, delayMs = 450) {
         alert('Nominal cicilan harus lebih dari 0.');
         return;
       }
-      const st = loadLocalState();
-      const trx = st.transaksi.find(t => t.idTransaksi === idTrx);
-      if (!trx || trx.dibatalkan) return;
-      const bayar = Math.min(nominal, Number(trx.sisaPiutang));
-      trx.sisaPiutang = Math.max(0, Number(trx.sisaPiutang) - bayar);
-      trx.dp = Number(trx.dp || 0) + bayar;
-      if (trx.sisaPiutang <= 0) {
-        trx.statusPiutang = 'Lunas';
-      } else if (trx.jatuhTempo && trx.jatuhTempo <= todayISO()) {
-        trx.statusPiutang = 'Jatuh Tempo';
-      } else {
-        trx.statusPiutang = 'Belum Lunas';
-      }
-      appendLocalLog(st, 'CICILAN', `Cicilan ${fmt(bayar)} untuk ${idTrx} (Sisa: ${fmt(trx.sisaPiutang)})`);
-      saveLocalState(st);
-      loadDashboard();
-      alert(`Cicilan ${fmt(bayar)} tercatat. Sisa piutang: ${fmt(trx.sisaPiutang)}.`);
+      runWithInputLoading('Mencatat Cicilan...', () => {
+        const st = loadLocalState();
+        const trx = st.transaksi.find(t => t.idTransaksi === idTrx);
+        if (!trx || trx.dibatalkan) return;
+        const bayar = Math.min(nominal, Number(trx.sisaPiutang));
+        trx.sisaPiutang = Math.max(0, Number(trx.sisaPiutang) - bayar);
+        trx.dp = Number(trx.dp || 0) + bayar;
+        if (trx.sisaPiutang <= 0) {
+          trx.statusPiutang = 'Lunas';
+        } else if (trx.jatuhTempo && trx.jatuhTempo <= todayISO()) {
+          trx.statusPiutang = 'Jatuh Tempo';
+        } else {
+          trx.statusPiutang = 'Belum Lunas';
+        }
+        appendLocalLog(st, 'CICILAN', `Cicilan ${fmt(bayar)} untuk ${idTrx} (Sisa: ${fmt(trx.sisaPiutang)})`);
+        saveLocalState(st);
+        loadDashboard();
+        alert(`Cicilan ${fmt(bayar)} tercatat. Sisa piutang: ${fmt(trx.sisaPiutang)}.`);
+      });
     }
-    function cancelTrxAction(idTrx) {
+   function cancelTrxAction(idTrx) {
       if (!confirm(`Batalkan transaksi ${idTrx}? Stok barang akan dikembalikan ke sistem.`)) return;
-      const st = loadLocalState();
-      const trx = st.transaksi.find(t => t.idTransaksi === idTrx);
-      if (!trx || trx.dibatalkan) return;
-      trx.dibatalkan = true;
-      trx.sisaPiutang = 0;
-      trx.statusPiutang = 'Dibatalkan';
-      const prod = st.produk.find(p => p.kodeBarang === trx.kodeBarang);
-      if (prod) {
-        prod.stokSistem = Number(prod.stokSistem) + Number(trx.qty || 0);
-        st.mutasi.unshift({
-          mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          waktu: nowFormatted(),
-          kodeBarang: prod.kodeBarang,
-          namaBarang: prod.namaBarang,
-          jenis: 'BATAL_TRANSAKSI',
-          perubahan: Number(trx.qty || 0),
-          stokAkhir: prod.stokSistem,
-          keterangan: `Pembatalan ${idTrx}`
-        });
-      }
-      appendLocalLog(st, 'TRANSAKSI', `Membatalkan transaksi ${idTrx}`);
-      saveLocalState(st);
-      loadDashboard();
+      runWithInputLoading('Membatalkan Transaksi...', () => {
+        const st = loadLocalState();
+        const trx = st.transaksi.find(t => t.idTransaksi === idTrx);
+        if (!trx || trx.dibatalkan) return;
+        trx.dibatalkan = true;
+        trx.sisaPiutang = 0;
+        trx.statusPiutang = 'Dibatalkan';
+        const prod = st.produk.find(p => p.kodeBarang === trx.kodeBarang);
+        if (prod) {
+          prod.stokSistem = Number(prod.stokSistem) + Number(trx.qty || 0);
+          st.mutasi.unshift({
+            mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            waktu: nowFormatted(),
+            kodeBarang: prod.kodeBarang,
+            namaBarang: prod.namaBarang,
+            jenis: 'BATAL_TRANSAKSI',
+            perubahan: Number(trx.qty || 0),
+            stokAkhir: prod.stokSistem,
+            keterangan: `Pembatalan ${idTrx}`
+          });
+        }
+        appendLocalLog(st, 'TRANSAKSI', `Membatalkan transaksi ${idTrx}`);
+        saveLocalState(st);
+        loadDashboard();
+      });
     }
+
     /* ==================== INVENTARIS & STOCK OPNAME ==================== */
     function getExistingProductByCode(kode) {
       const q = String(kode || '').trim().toLowerCase();
@@ -3929,27 +3945,21 @@ function runWithInputLoading(label, actionFn, delayMs = 450) {
       updateProductStockClarification();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    function deleteProductAction(kode) {
+     function deleteProductAction(kode) {
       const p = getRegisteredProducts().find(x => x.kodeBarang === kode);
       const label = p ? `${p.kodeBarang} (${p.namaBarang})` : kode;
       if (!confirm(`Hapus produk ${label} dari Kartu Stok?`)) return;
-      const st = loadLocalState();
-      st.produk = (st.produk || []).filter(x => x.kodeBarang !== kode);
-      appendLocalLog(st, 'PRODUK', `Hapus produk ${label}`);
-      saveLocalState(st);
-      if (editingProductCode === kode) {
-        resetProductForm();
-      }
-      if (activeMutasiCode === kode) {
-        activeMutasiCode = '';
-      }
-      if (activeOpnameCode === kode) {
-        activeOpnameCode = '';
-      }
-      if (document.getElementById('opnKodeTerpilih').value === kode) {
-        clearOpnameProductPick();
-      }
-      loadDashboard();
+      runWithInputLoading('Menghapus Produk...', () => {
+        const st = loadLocalState();
+        st.produk = (st.produk || []).filter(x => x.kodeBarang !== kode);
+        appendLocalLog(st, 'PRODUK', `Hapus produk ${label}`);
+        saveLocalState(st);
+        if (editingProductCode === kode) resetProductForm();
+        if (activeMutasiCode === kode) activeMutasiCode = '';
+        if (activeOpnameCode === kode) activeOpnameCode = '';
+        if (document.getElementById('opnKodeTerpilih').value === kode) clearOpnameProductPick();
+        loadDashboard();
+      });
     }
     function clearOpnameProductPick() {
       const picker = document.getElementById('opnKode');
@@ -4047,14 +4057,17 @@ function runWithInputLoading(label, actionFn, delayMs = 450) {
       const namaBrg = (prod && prod.namaBarang) || rec.namaBarang || rec.kodeBarang;
       const diff = Number(rec.perubahan || 0);
       if (!confirm(`Hapus catatan opname untuk ${rec.kodeBarang} (${namaBrg})?`)) return;
-      if (prod) {
-        prod.stokSistem = Math.max(0, Number(prod.stokSistem || 0) - diff);
-      }
-      st.mutasi.splice(idx, 1);
-      appendLocalLog(st, 'OPNAME', `Hapus catatan opname ${rec.kodeBarang} (${namaBrg})`);
-      saveLocalState(st);
-      loadDashboard();
+      runWithInputLoading('Menghapus Catatan...', () => {
+        if (prod) {
+          prod.stokSistem = Math.max(0, Number(prod.stokSistem || 0) - diff);
+        }
+        st.mutasi.splice(idx, 1);
+        appendLocalLog(st, 'OPNAME', `Hapus catatan opname ${rec.kodeBarang} (${namaBrg})`);
+        saveLocalState(st);
+        loadDashboard();
+      });
     }
+
     function getFilteredStockList(listOverride) {
       const prodList = Array.isArray(listOverride) ? listOverride : getRegisteredProducts();
       const q = (document.getElementById('stokSearch').value || '').toLowerCase().trim();
@@ -4317,20 +4330,46 @@ function runWithInputLoading(label, actionFn, delayMs = 450) {
         alert('Tidak ada baris valid untuk diimpor.');
         return;
       }
-      const st = loadLocalState();
-      let added = 0;
-      let updated = 0;
-      let skipped = 0;
-      parsed.valid.forEach(item => {
-        const idx = st.produk.findIndex(p => p.kodeBarang.toLowerCase() === item.kodeBarang.toLowerCase());
-        if (idx >= 0) {
-          if (mode === 'skip') {
-            skipped++;
+      runWithInputLoading('Mengimpor Barang...', () => {
+        const st = loadLocalState();
+        let added = 0;
+        let updated = 0;
+        let skipped = 0;
+        parsed.valid.forEach(item => {
+          const idx = st.produk.findIndex(p => p.kodeBarang.toLowerCase() === item.kodeBarang.toLowerCase());
+          if (idx >= 0) {
+            if (mode === 'skip') {
+              skipped++;
+            } else {
+              const oldStok = Number(st.produk[idx].stokSistem || 0);
+              const diff = item.stokAwal - oldStok;
+              st.produk[idx] = {
+                ...st.produk[idx],
+                namaBarang: item.namaBarang,
+                kategori: item.kategori,
+                satuan: item.satuan,
+                hargaModal: item.hargaModal,
+                hargaJual: item.hargaJual,
+                stokSistem: item.stokAwal,
+                batasMinimum: item.batasMinimum
+              };
+              if (diff !== 0) {
+                st.mutasi.unshift({
+                  mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  waktu: nowFormatted(),
+                  kodeBarang: item.kodeBarang,
+                  namaBarang: item.namaBarang,
+                  jenis: 'IMPOR_KOREKSI',
+                  perubahan: diff,
+                  stokAkhir: item.stokAwal,
+                  keterangan: `Impor CSV (${fmtNum(oldStok)} → ${fmtNum(item.stokAwal)})`
+                });
+              }
+              updated++;
+            }
           } else {
-            const oldStok = Number(st.produk[idx].stokSistem || 0);
-            const diff = item.stokAwal - oldStok;
-            st.produk[idx] = {
-              ...st.produk[idx],
+            st.produk.push({
+              kodeBarang: item.kodeBarang,
               namaBarang: item.namaBarang,
               kategori: item.kategori,
               satuan: item.satuan,
@@ -4338,49 +4377,25 @@ function runWithInputLoading(label, actionFn, delayMs = 450) {
               hargaJual: item.hargaJual,
               stokSistem: item.stokAwal,
               batasMinimum: item.batasMinimum
-            };
-            if (diff !== 0) {
-              st.mutasi.unshift({
-                mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                waktu: nowFormatted(),
-                kodeBarang: item.kodeBarang,
-                namaBarang: item.namaBarang,
-                jenis: 'IMPOR_KOREKSI',
-                perubahan: diff,
-                stokAkhir: item.stokAwal,
-                keterangan: `Impor CSV (${fmtNum(oldStok)} → ${fmtNum(item.stokAwal)})`
-              });
-            }
-            updated++;
+            });
+            st.mutasi.unshift({
+              mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              waktu: nowFormatted(),
+              kodeBarang: item.kodeBarang,
+              namaBarang: item.namaBarang,
+              jenis: 'STOK_AWAL',
+              perubahan: item.stokAwal,
+              stokAkhir: item.stokAwal,
+              keterangan: `Stok awal ${item.namaBarang}`
+            });
+            added++;
           }
-        } else {
-          st.produk.push({
-            kodeBarang: item.kodeBarang,
-            namaBarang: item.namaBarang,
-            kategori: item.kategori,
-            satuan: item.satuan,
-            hargaModal: item.hargaModal,
-            hargaJual: item.hargaJual,
-            stokSistem: item.stokAwal,
-            batasMinimum: item.batasMinimum
-          });
-          st.mutasi.unshift({
-            mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            waktu: nowFormatted(),
-            kodeBarang: item.kodeBarang,
-            namaBarang: item.namaBarang,
-            jenis: 'STOK_AWAL',
-            perubahan: item.stokAwal,
-            stokAkhir: item.stokAwal,
-            keterangan: `Stok awal ${item.namaBarang}`
-          });
-          added++;
-        }
-      });
-      appendLocalLog(st, 'IMPOR_BARANG', `Impor CSV: ${fmtNum(added)} baru, ${fmtNum(updated)} diperbarui, ${fmtNum(skipped)} dilewati`);
-      saveLocalState(st);
-      closeModal();
-      loadDashboard();
+        });
+        appendLocalLog(st, 'IMPOR_BARANG', `Impor CSV: ${fmtNum(added)} baru, ${fmtNum(updated)} diperbarui, ${fmtNum(skipped)} dilewati`);
+        saveLocalState(st);
+        closeModal();
+        loadDashboard();
+      }, 500);
     }
     function triggerDownload(content, filename, mimeType) {
       const blob = new Blob(['\uFEFF' + content], { type: mimeType });
