@@ -2754,6 +2754,14 @@ function exitToEntryGate() {
   clearTimeout(window._kaspiCloudTimer);
   Object.keys(localStorage).forEach(k => {
     if (k.startsWith(STORAGE_KEY + '_GOOGLE_') || k === 'kaspi_google_user') {
+     function putusTokenGoogleOAuth() {
+  try {
+    const userRaw = localStorage.getItem('kaspi_google_user');
+    if (userRaw && typeof google !== 'undefined' && google.accounts && google.accounts.id) {
+      google.accounts.id.disableAutoSelect();
+    }
+  } catch (e) {}
+}
       localStorage.removeItem(k);
     }
   });
@@ -3003,6 +3011,14 @@ const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
       clearTimeout(window._kaspiCloudTimer);
       Object.keys(localStorage).forEach(k => {
         if (k.startsWith(STORAGE_KEY + '_GOOGLE_') || k === 'kaspi_google_user') {
+         function putusTokenGoogleOAuth() {
+  try {
+    const userRaw = localStorage.getItem('kaspi_google_user');
+    if (userRaw && typeof google !== 'undefined' && google.accounts && google.accounts.id) {
+      google.accounts.id.disableAutoSelect();
+    }
+  } catch (e) {}
+}
           localStorage.removeItem(k);
         }
       });
@@ -3082,13 +3098,23 @@ async function masukAkunGoogleTersimpan() {
 window.addEventListener('DOMContentLoaded', () => {
   localStorage.removeItem('kaspi_session_active');
   const isSessionActive = sessionStorage.getItem('kaspi_session_active') === '1';
+
+  // Jika bukan refresh dalam sesi aktif, bersihkan jejak akun Google & data lokal sebelumnya
+  if (!isSessionActive) {
+    Object.keys(localStorage).forEach(k => {
+      if (k.startsWith(STORAGE_KEY + '_GOOGLE_') || k === 'kaspi_google_user') {
+        localStorage.removeItem(k);
+      }
+    });
+    _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+  }
+
   const activeMode = localStorage.getItem('kaspi_active_mode');
   const userRaw = localStorage.getItem('kaspi_google_user');
   syncEntryGateUI();
 
   if (isSessionActive) {
     showKaspiLoading('Memuat Halaman...');
-
     const restoreLastPage = () => {
       try {
         const savedPage = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
@@ -3097,12 +3123,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
       } catch (e) {}
     };
-
-    const finishRefreshLoad = () => {
-      setTimeout(() => {
-        hideKaspiLoading();
-      }, 450);
-    };
+    const finishRefreshLoad = () => setTimeout(hideKaspiLoading, 450);
 
     if (activeMode === 'google' && userRaw) {
       enterWorkspace();
