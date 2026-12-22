@@ -2151,7 +2151,7 @@
       </div>
     </div>
   </div>
-  <!-- LOADING OVERLAY -->
+    <!-- LOADING OVERLAY -->
   <div id="kaspiLoadingOverlay" class="kaspi-loading-overlay" role="status" aria-live="polite">
     <div class="kaspi-loading-box">
       <div class="kaspi-spinner"></div>
@@ -2695,12 +2695,12 @@ function masukSebagaiTamu() {
       }
       if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
     }
-               function showKaspiLoading(judul = 'Memproses...') {
-      const overlay = document.getElementById('kaspiLoadingOverlay');
-      const titleEl = document.getElementById('kaspiLoadingText');
-      if (titleEl) titleEl.textContent = judul;
-      if (overlay) overlay.classList.add('show');
-    }
+function showKaspiLoading(judul = 'Memproses...') {
+  const overlay = document.getElementById('kaspiLoadingOverlay');
+  const titleEl = document.getElementById('kaspiLoadingText');
+  if (titleEl) titleEl.textContent = judul;
+  if (overlay) overlay.classList.add('show');
+}
 
     function hideKaspiLoading() {
       const overlay = document.getElementById('kaspiLoadingOverlay');
@@ -2795,7 +2795,7 @@ function masukSebagaiTamu() {
             alert('Otorisasi Google dibatalkan atau gagal.');
             return;
           }
-          showKaspiLoading('Menautkan Akun Google...', 'Mengambil profil & data dari Cloud');
+          showKaspiLoading('Menautkan Akun Google...');
           try {
             // Kirim access_token via query string agar tidak memicu preflight CORS
             const res = await fetch(
@@ -2810,7 +2810,7 @@ function masukSebagaiTamu() {
               picture: profile.picture || ''
             }));
 
-                        showKaspiLoading('Memuat Data Usaha...', 'Menarik data tersimpan dari Google Sheets');
+            showKaspiLoading('Memuat Data Usaha...');
             const adaDataCloud = await muatDataDariGoogleSheets(profile.email);
             
             // Aktifkan mode 'google' terlebih dahulu agar saveLocalState & Cloud memakai kunci Google
@@ -2823,7 +2823,7 @@ function masukSebagaiTamu() {
               if (!localStorage.getItem(targetGoogleKey)) {
                 _simpanLokalAsli.call(localStorage, targetGoogleKey, JSON.stringify(getEmptyState()));
               }
-              showKaspiLoading('Menyimpan Data Awal...', 'Menyinkronkan data ke Google Sheets');
+              showKaspiLoading('Menyimpan Data Awal...');
               await simpanDataKeGoogleSheets();
             }
            
@@ -2921,7 +2921,7 @@ const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
 
         async function keluarDariAkun() {
       if (confirm('Keluar dari akun Google dan beralih ke Mode Tamu? Data akun Anda sudah tersimpan di Cloud.')) {
-        showKaspiLoading('Menyimpan Data...', 'Memastikan semua data tersimpan ke Cloud sebelum beralih');
+        showKaspiLoading('Menyimpan Data...');
         try {
           if (localStorage.getItem('kaspi_active_mode') === 'google') {
             await simpanDataKeGoogleSheets();
@@ -2940,7 +2940,7 @@ const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
 // Opsional: fungsi terpisah kalau suatu saat memang mau ganti akun / putus tautan
 async function putuskanAkunGoogle() {
       if (confirm('Putuskan tautan akun Google dari perangkat ini?')) {
-        showKaspiLoading('Memutuskan Tautan...', 'Menyimpan cadangan terakhir ke Cloud');
+        showKaspiLoading('Memutuskan Tautan...');
         try {
           await simpanDataKeGoogleSheets();
           localStorage.removeItem('kaspi_google_user');
@@ -2977,7 +2977,7 @@ async function putuskanAkunGoogle() {
 async function masukAkunGoogleTersimpan() {
   const userRaw = localStorage.getItem('kaspi_google_user');
   if (!userRaw) return promptGoogleLink();
-  showKaspiLoading('Memuat Data Akun...', 'Menyinkronkan data terbaru dari Cloud');
+  showKaspiLoading('Memuat Data Akun...');
   try {
     const user = JSON.parse(userRaw);
     if (user.email) {
