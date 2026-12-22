@@ -3021,43 +3021,61 @@ window.addEventListener('DOMContentLoaded', () => {
       });
       return changed;
     }
-    function loadLocalState() {
+   function getActiveDataStorageKey() {
+  const mode = localStorage.getItem('kaspi_active_mode');
+  if (mode === 'google') {
+    const userRaw = localStorage.getItem('kaspi_google_user');
+    if (userRaw) {
       try {
-        LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          const init = getEmptyState();
-          saveLocalState(init);
-          return init;
-        }
-        const parsed = JSON.parse(raw);
-        const state = {
-          version: 8,
-          produk: Array.isArray(parsed.produk) ? parsed.produk : [],
-          transaksi: Array.isArray(parsed.transaksi) ? parsed.transaksi : [],
-          mutasi: Array.isArray(parsed.mutasi) ? parsed.mutasi : [],
-          logs: Array.isArray(parsed.logs) ? parsed.logs : []
-        };
-        if (ensureMutasiIds(state)) {
-          saveLocalState(state);
-        }
-        return state;
-      } catch (e) {
-        const fallback = getEmptyState();
-        saveLocalState(fallback);
-        return fallback;
-      }
+        const user = JSON.parse(userRaw);
+        const email = String(user.email || '').trim().toLowerCase();
+        if (email) return `${STORAGE_KEY}_GOOGLE_${encodeURIComponent(email)}`;
+      } catch (e) {}
     }
-    function saveLocalState(st) {
-      ensureMutasiIds(st);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        version: 8,
-        produk: st.produk || [],
-        transaksi: st.transaksi || [],
-        mutasi: st.mutasi || [],
-        logs: st.logs || []
-      }));
+  }
+  return `${STORAGE_KEY}_GUEST`;
+}
+    function loadLocalState() {
+  const activeKey = getActiveDataStorageKey();
+  try {
+    const raw = localStorage.getItem(activeKey);
+    if (!raw) {
+      const init = getEmptyState();
+      saveLocalState(init);
+      return init;
     }
+    const parsed = JSON.parse(raw);
+    const state = {
+      version: 8,
+      produk: Array.isArray(parsed.produk) ? parsed.produk : [],
+      transaksi: Array.isArray(parsed.transaksi) ? parsed.transaksi : [],
+      mutasi: Array.isArray(parsed.mutasi) ? parsed.mutasi : [],
+      logs: Array.isArray(parsed.logs) ? parsed.logs : []
+    };
+    if (ensureMutasiIds(state)) saveLocalState(state);
+    return state;
+  } catch (e) {
+    const fallback = getEmptyState();
+    saveLocalState(fallback);
+    return fallback;
+  }
+}
+
+function saveLocalState(st) {
+  ensureMutasiIds(st);
+  const activeKey = getActiveDataStorageKey();
+  _simpanLokalAsli.call(localStorage, activeKey, JSON.stringify({
+    version: 8,
+    produk: st.produk || [],
+    transaksi: st.transaksi || [],
+    mutasi: st.mutasi || [],
+    logs: st.logs || []
+  }));
+  if (localStorage.getItem('kaspi_active_mode') === 'google') {
+    clearTimeout(window._kaspiCloudTimer);
+    window._kaspiCloudTimer = setTimeout(simpanDataKeGoogleSheets, 1200);
+  }
+}
     function appendLocalLog(st, aksi, detail) {
       st.logs.unshift({
         timestamp: nowFormatted(),
