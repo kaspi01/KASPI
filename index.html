@@ -3268,32 +3268,26 @@ function saveLocalState(st) {
         }
       }
     }
-        function goPage(pageKey, label) {
-      const currentActive = document.querySelector('.page.active');
-      if (currentActive && currentActive.id === 'page-' + pageKey) {
-        if (isMobileViewport()) toggleSidebar(false);
-        return;
+            function goPage(pageKey, label) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('page-' + pageKey).classList.add('active');
+      document.getElementById('nav-' + pageKey).classList.add('active');
+      document.getElementById('topTitle').textContent = label;
+      document.getElementById('breadcrumbCurrent').textContent = label;
+      if (isMobileViewport()) {
+        toggleSidebar(false);
       }
-      runWithInputLoading(`Memuat ${label}...`, () => {
-        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById('page-' + pageKey).classList.add('active');
-        document.getElementById('nav-' + pageKey).classList.add('active');
-        document.getElementById('topTitle').textContent = label;
-        document.getElementById('breadcrumbCurrent').textContent = label;
-        if (isMobileViewport()) {
-          toggleSidebar(false);
-        }
-        if (pageKey === 'inventaris') {
-          syncHistoryDateInputs();
-          renderStokTable();
-          renderOpnameHistoryTable();
-          renderMutasiTable();
-        }
-        syncAllClearButtons();
-        syncAllDateDisplays();
-      }, 240);
+      if (pageKey === 'inventaris') {
+        syncHistoryDateInputs();
+        renderStokTable();
+        renderOpnameHistoryTable();
+        renderMutasiTable();
+      }
+      syncAllClearButtons();
+      syncAllDateDisplays();
     }
+
     function syncSearch(source) {
       const dashEl = document.getElementById('dashSearch');
       const trxEl = document.getElementById('searchInput');
