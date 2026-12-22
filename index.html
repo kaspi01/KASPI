@@ -2719,21 +2719,28 @@ function masukSebagaiTamu() {
 }
 
  function exitToEntryGate() {
-      try {
-        if (typeof toggleSidebar === 'function') toggleSidebar(false);
-      } catch (e) {}
-      clearTimeout(window._kaspiCloudTimer);
-      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
-      _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
-      latestData = null;
-      const shell = document.getElementById('appShell');
-      const gate = document.getElementById('entryGate');
-      if (shell) shell.classList.remove('active');
-      if (gate) {
-        gate.style.display = 'flex';
-      }
-      if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
+  try {
+    if (typeof toggleSidebar === 'function') toggleSidebar(false);
+  } catch (e) {}
+  clearTimeout(window._kaspiCloudTimer);
+  // Bersihkan jejak akun Google di perangkat saat keluar ke layar awal
+  Object.keys(localStorage).forEach(k => {
+    if (k.startsWith(STORAGE_KEY + '_GOOGLE_') || k === 'kaspi_google_user') {
+      localStorage.removeItem(k);
     }
+  });
+  _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+  _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
+  latestData = null;
+  const shell = document.getElementById('appShell');
+  const gate = document.getElementById('entryGate');
+  if (shell) shell.classList.remove('active');
+  if (gate) {
+    gate.style.display = 'flex';
+  }
+  if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
+}
+
    function showKaspiLoading(text = 'Memproses...') {
       const overlay = document.getElementById('kaspiLoadingOverlay');
       const label = document.getElementById('kaspiLoadingText');
@@ -2942,26 +2949,14 @@ const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
       </div>
       <button type="button" class="sidebar-profile-btn-out" onclick="keluarDariAkun()">Keluar Akun Google</button>
     `;
-    } else {
-    let savedUser = null;
-    if (userRaw) {
-      try { savedUser = JSON.parse(userRaw); } catch (e) {}
-    }
-    const labelAkun = savedUser ? (savedUser.name || savedUser.email || 'Akun Google') : '';
-    card.title = savedUser ? `Mode Tamu (Lokal) · Akun tertaut: ${labelAkun}` : 'Mode Tamu (Lokal)';
+       } else {
+    card.title = 'Mode Tamu (Lokal)';
     card.innerHTML = `
       <div class="sidebar-profile-row">
         <span class="sidebar-profile-guest-dot"></span>
         <span class="sidebar-profile-guest-text" style="color:#fde68a;font-size:12px;font-weight:600;white-space:nowrap;">Mode Tamu (Lokal)</span>
       </div>
-      ${savedUser ? `
-        <div class="sidebar-profile-guest-text" style="color:#cbd5e1;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-          Akun tertaut: ${escapeHtml(labelAkun)}
-        </div>
-        <button type="button" class="sidebar-profile-btn-link" onclick="masukAkunGoogleTersimpan()">Masuk Akun Google</button>
-      ` : `
-        <button type="button" class="sidebar-profile-btn-link" onclick="promptGoogleLink()">Tautkan Akun Google</button>
-      `}
+      <button type="button" class="sidebar-profile-btn-link" onclick="promptGoogleLink()">Tautkan Akun Google</button>
     `;
   }
 
@@ -2969,22 +2964,28 @@ const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
 }
 
         async function keluarDariAkun() {
-      if (confirm('Keluar dari akun Google dan beralih ke Mode Tamu? Data akun Anda sudah tersimpan di Cloud.')) {
-        showKaspiLoading('Menyimpan Data...');
-        try {
-          if (localStorage.getItem('kaspi_active_mode') === 'google') {
-            await simpanDataKeGoogleSheets();
-          }
-          clearTimeout(window._kaspiCloudTimer);
-          _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
-          latestData = null;
-          loadDashboard();
-          if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
-        } finally {
-          hideKaspiLoading();
-        }
+  if (confirm('Keluar dari akun Google dan beralih ke Mode Tamu? Data akun Anda sudah tersimpan di Cloud.')) {
+    showKaspiLoading('Menyimpan Data...');
+    try {
+      if (localStorage.getItem('kaspi_active_mode') === 'google') {
+        await simpanDataKeGoogleSheets();
       }
+      clearTimeout(window._kaspiCloudTimer);
+      // Hapus profil & data lokal akun Google dari browser agar tidak bisa diakses orang lain
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith(STORAGE_KEY + '_GOOGLE_') || k === 'kaspi_google_user') {
+          localStorage.removeItem(k);
+        }
+      });
+      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+      latestData = null;
+      loadDashboard();
+      if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
+    } finally {
+      hideKaspiLoading();
     }
+  }
+}
 
 // Opsional: fungsi terpisah kalau suatu saat memang mau ganti akun / putus tautan
 async function putuskanAkunGoogle() {
