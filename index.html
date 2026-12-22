@@ -2965,12 +2965,6 @@ const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
         await simpanDataKeGoogleSheets();
       }
       clearTimeout(window._kaspiCloudTimer);
-      // Hapus profil & data lokal akun Google dari browser agar tidak bisa diakses orang lain
-      Object.keys(localStorage).forEach(k => {
-        if (k.startsWith(STORAGE_KEY + '_GOOGLE_') || k === 'kaspi_google_user') {
-          localStorage.removeItem(k);
-        }
-      });
       _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
       latestData = null;
       loadDashboard();
@@ -2987,7 +2981,6 @@ async function putuskanAkunGoogle() {
         showKaspiLoading('Memutuskan Tautan...');
         try {
           await simpanDataKeGoogleSheets();
-          localStorage.removeItem('kaspi_google_user');
           _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
           location.reload();
         } finally {
