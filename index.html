@@ -2751,9 +2751,6 @@ function masukSebagaiTamu() {
 }
 
  function exitToEntryGate() {
-  try {
-    if (typeof toggleSidebar === 'function') toggleSidebar(false);
-  } catch (e) {}
   clearTimeout(window._kaspiCloudTimer);
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
   sessionStorage.removeItem('kaspi_session_active');
