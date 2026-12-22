@@ -3037,12 +3037,34 @@ async function masukAkunGoogleTersimpan() {
   }
 }
 
-// Panggil saat halaman pertama kali dimuat
+// Pertahankan sesi aktif saat refresh, hanya ke layar awal jika menekan tombol Keluar
 window.addEventListener('DOMContentLoaded', () => {
-  _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
-  _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+  const isSessionActive = localStorage.getItem('kaspi_session_active') === '1';
+  const activeMode = localStorage.getItem('kaspi_active_mode');
+  const userRaw = localStorage.getItem('kaspi_google_user');
+
   syncEntryGateUI();
+
+  if (isSessionActive) {
+    if (activeMode === 'google' && userRaw) {
+      enterWorkspace();
+      terapkanModeTampilan();
+      try {
+        const user = JSON.parse(userRaw);
+        if (user && user.email) {
+          muatDataDariGoogleSheets(user.email).then(adaData => {
+            if (adaData) loadDashboard();
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    } else {
+      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+      enterWorkspace();
+      terapkanModeTampilan();
+    }
+  }
 });
+
     function openResetConfirmModal() {
       toggleSidebar(false);
       document.getElementById('modalContent').innerHTML = `
