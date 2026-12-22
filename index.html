@@ -2695,26 +2695,20 @@ function masukSebagaiTamu() {
       }
       if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
     }
-function showKaspiLoading(judul = 'Memproses...') {
-  const overlay = document.getElementById('kaspiLoadingOverlay');
-  const titleEl = document.getElementById('kaspiLoadingText');
-  if (titleEl) titleEl.textContent = judul;
-  if (overlay) overlay.classList.add('show');
-}
-
     function hideKaspiLoading() {
-    function runWithInputLoading(label, actionFn, delayMs = 450) {
-  showKaspiLoading(label);
-  setTimeout(() => {
-    try {
-      actionFn();
-    } finally {
-      hideKaspiLoading();
-    }
-  }, delayMs);
-}
       const overlay = document.getElementById('kaspiLoadingOverlay');
       if (overlay) overlay.classList.remove('show');
+    }
+
+    function runWithInputLoading(label, actionFn, delayMs = 450) {
+      showKaspiLoading(label);
+      setTimeout(() => {
+        try {
+          actionFn();
+        } finally {
+          hideKaspiLoading();
+        }
+      }, delayMs);
     }
 
     // Konfigurasi Cloud & Google Login
