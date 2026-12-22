@@ -1394,6 +1394,40 @@
     @keyframes kaspiSpin {
       to { transform: rotate(360deg); }
     }
+    .rupiah-live-hint {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue);
+      min-height: 15px;
+      margin-top: 2px;
+    }
+    .guide-banner {
+      background: linear-gradient(135deg, #eff6ff, #f0fdf4);
+      border: 1px solid #bfdbfe;
+      border-radius: 11px;
+      padding: 13px 15px;
+      margin-bottom: 14px;
+    }
+    .guide-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 9px;
+      margin-top: 9px;
+    }
+    .guide-step-item {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+    .btn-wa {
+      background: #16a34a;
+      color: #ffffff;
+    }
+    .btn-wa:hover:not(:disabled) {
+      background: #15803d;
+    }
   </style>
 </head>
 <body>
@@ -1539,6 +1573,18 @@
             <button type="button" class="preset-btn" data-preset="today" onclick="applyDatePreset('today', this)">Hari Ini</button>
             <button type="button" class="preset-btn" data-preset="month" onclick="applyDatePreset('month', this)">Bulan Ini</button>
           </div>
+                   <div id="beginnerGuideBanner" class="guide-banner hidden-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <strong style="font-size:13.5px;color:#1e3a8a;">👋 Baru mulai memakai KASPI? Ikuti 3 langkah mudah ini:</strong>
+              <button type="button" class="btn btn-primary btn-sm" onclick="goPage('inventaris', 'Inventaris & Opname')">+ Mulai Tambah Barang</button>
+            </div>
+            <div class="guide-steps">
+              <div class="guide-step-item"><b>1. Daftarkan Barang</b><br><span class="card-sub">Buka menu <i>Inventaris & Opname</i> untuk mengisi nama, modal, harga jual, & stok awal.</span></div>
+              <div class="guide-step-item"><b>2. Catat Penjualan</b><br><span class="card-sub">Buka <i>Transaksi & Piutang</i> setiap ada pembeli. Stok & laba dihitung otomatis.</span></div>
+              <div class="guide-step-item"><b>3. Pantau Usaha</b><br><span class="card-sub">Cek laba bersih, stok menipis, & tagihan jatuh tempo langsung di Dashboard ini.</span></div>
+            </div>
+          </div>
+
           <div class="dash-grid">
             <div class="dash-col-left">
               <div id="dashSummaryCard" class="card">
@@ -5270,6 +5316,80 @@ function runWithInputLoading(label, actionFn, delayMs = 450) {
       document.getElementById('btnPrevLog').disabled = logCurrentPage <= 1;
       document.getElementById('btnNextLog').disabled = logCurrentPage >= totalPages;
     }
+      /* ==================== FITUR RAMAH PEMULA ==================== */
+    function attachRupiahLiveHints() {
+      const targetIds = ['trxHargaSatuan', 'trxDp', 'prodModal', 'prodJual', 'expNominal', 'quickDebtNominal'];
+      targetIds.forEach(id => {
+        const input = document.getElementById(id);
+        if (!input || input.dataset.hintAttached === '1') return;
+        input.dataset.hintAttached = '1';
+        const hint = document.createElement('div');
+        hint.className = 'rupiah-live-hint';
+        hint.id = id + 'Hint';
+        const group = input.closest('.field-group');
+        if (group) group.appendChild(hint);
+
+        const updateHint = () => {
+          const val = Number(input.value || 0);
+          hint.textContent = val > 0 ? `Terbaca: ${fmt(val)}` : '';
+        };
+        input.addEventListener('input', updateHint);
+        updateHint();
+      });
+    }
+
+    function sendWhatsAppReminder(idTrx) {
+      const st = loadLocalState();
+      const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
+      if (!trx) return;
+      let wa = String(trx.noWa || '').replace(/\D/g, '');
+      if (!wa) {
+        alert('Nomor WhatsApp pelanggan belum diisi pada transaksi ini.');
+        return;
+      }
+      if (wa.startsWith('0')) wa = '62' + wa.slice(1);
+      const tempoText = trx.jatuhTempo ? ` (jatuh tempo ${formatDateID(trx.jatuhTempo)})` : '';
+      const pesan = `Halo Kak ${trx.pelanggan}, sekadar mengingatkan tagihan belanja (${trx.idTransaksi} - ${trx.namaBarang}) dengan sisa pembayaran sebesar ${fmt(trx.sisaPiutang)}${tempoText}. Terima kasih.`;
+      window.open(`https://wa.me{wa}?text=${encodeURIComponent(pesan)}`, '_blank');
+    }
+
+    const _renderDashboardAsli = renderDashboard;
+    renderDashboard = function(res) {
+      _renderDashboardAsli(res);
+
+      // 1. Tampilkan panduan hanya jika produk masih 0
+      const guideEl = document.getElementById('beginnerGuideBanner');
+      if (guideEl) {
+        const hasProducts = getRegisteredProducts().length > 0;
+        guideEl.classList.toggle('hidden-section', hasProducts);
+      }
+
+      // 2. Tambahkan tombol pengingat WhatsApp pada baris piutang yang memiliki No. WA
+      const trxList = (res && res.transaksiList) || [];
+      const rows = document.querySelectorAll('#trxTableBody tr');
+      rows.forEach((tr, idx) => {
+        const t = trxList[idx];
+        if (!t || t.dibatalkan || Number(t.sisaPiutang || 0) <= 0 || !String(t.noWa || '').trim()) return;
+        const actionBox = tr.querySelector('td:last-child div');
+        if (actionBox && !actionBox.querySelector('.btn-wa')) {
+          const waBtn = document.createElement('button');
+          waBtn.type = 'button';
+          waBtn.className = 'btn btn-wa btn-sm';
+          waBtn.textContent = 'Tagih WA';
+          waBtn.onclick = () => sendWhatsAppReminder(t.idTransaksi);
+          actionBox.prepend(waBtn);
+        }
+      });
+
+      attachRupiahLiveHints();
+    };
+
+    const _openModalAsli = openModal;
+    openModal = function() {
+      _openModalAsli();
+      setTimeout(attachRupiahLiveHints, 20);
+    };
+
     window.addEventListener('resize', syncSidebarAccessibility);
     window.onload = function () {
       loadLocalState();
