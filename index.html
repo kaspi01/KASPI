@@ -2850,13 +2850,14 @@ function exitToEntryGate() {
   const wadahBawahSidebar = tombolReset ? tombolReset.parentElement : null;
   if (!wadahBawahSidebar) return;
 
-  const activeMode = localStorage.getItem('kaspi_active_mode');
   const userRaw = localStorage.getItem('kaspi_google_user');
+const sessionActive = localStorage.getItem('kaspi_session_active');
+const activeMode = localStorage.getItem('kaspi_active_mode');
+const isGoogleSession = Boolean(userRaw) && (activeMode === 'google' || sessionActive === '1');
   const card = document.createElement('div');
   card.id = 'kaspi-sidebar-profile';
   card.className = 'sidebar-profile-card';
-
-  if (activeMode === 'google' && userRaw) {
+  if (isGoogleSession) {
     const user = JSON.parse(userRaw);
     card.title = `${user.name} (${user.email})`;
     card.innerHTML = `
@@ -2938,24 +2939,24 @@ async function putuskanAkunGoogle() {
   }
 }
 async function masukAkunGoogleTersimpan() {
-      const userRaw = localStorage.getItem('kaspi_google_user');
-      if (!userRaw) return promptGoogleLink();
-      showKaspiLoading('Memuat Data Akun...', 'Menyinkronkan data terbaru dari Cloud');
-      try {
-        const user = JSON.parse(userRaw);
-        _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
-        _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '1');
-        if (user.email) {
-          await muatDataDariGoogleSheets(user.email);
-        }
-        enterWorkspace();
-        terapkanModeTampilan();
-      } catch (e) {
-        console.error('Gagal masuk akun tersimpan:', e);
-      } finally {
-        hideKaspiLoading();
-      }
+  const userRaw = localStorage.getItem('kaspi_google_user');
+  if (!userRaw) return promptGoogleLink();
+  showKaspiLoading('Memuat Data Akun...', 'Menyinkronkan data terbaru dari Cloud');
+  try {
+    const user = JSON.parse(userRaw);
+    if (user.email) {
+      await muatDataDariGoogleSheets(user.email);
     }
+    _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
+    _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '1');
+    enterWorkspace();
+    terapkanModeTampilan();
+  } catch (e) {
+    console.error('Gagal masuk akun tersimpan:', e);
+  } finally {
+    hideKaspiLoading();
+  }
+}
 
 // Panggil saat halaman pertama kali dimuat
 window.addEventListener('DOMContentLoaded', () => {
