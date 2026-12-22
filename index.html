@@ -2703,6 +2703,16 @@ function showKaspiLoading(judul = 'Memproses...') {
 }
 
     function hideKaspiLoading() {
+    function runWithInputLoading(label, actionFn, delayMs = 450) {
+  showKaspiLoading(label);
+  setTimeout(() => {
+    try {
+      actionFn();
+    } finally {
+      hideKaspiLoading();
+    }
+  }, delayMs);
+}
       const overlay = document.getElementById('kaspiLoadingOverlay');
       if (overlay) overlay.classList.remove('show');
     }
@@ -3604,104 +3614,107 @@ function saveLocalState(st) {
       document.getElementById('trxSisaPreview').textContent = `Sisa Piutang: ${fmt(sisa)}`;
     }
     function simpanTransaksi() {
-      const pelanggan = document.getElementById('trxPelanggan').value.trim();
-      const noWa = document.getElementById('trxWa').value.trim();
-      const kodeBarang = document.getElementById('trxKode').value.trim();
-      const qty = Number(document.getElementById('trxQty').value);
-      const metode = document.getElementById('trxMetode').value;
-      const dp = metode === 'Piutang' ? Number(document.getElementById('trxDp').value || 0) : 0;
-      const tempo = metode === 'Piutang' ? document.getElementById('trxTempo').value : '';
-      if (!pelanggan || !kodeBarang || !qty || qty < 1) {
-        alert('Lengkapi nama pelanggan, pilih barang, dan jumlah barang (minimal 1).');
-        return;
-      }
-      const st = loadLocalState();
-      const prod = st.produk.find(p => p.kodeBarang.toLowerCase() === kodeBarang.toLowerCase());
-      if (!prod) {
-        alert(`Produk dengan kode "${kodeBarang}" tidak ditemukan.`);
-        return;
-      }
-      if (Number(prod.stokSistem) < qty) {
-        alert(`Stok "${prod.namaBarang}" tidak mencukupi (tersisa ${fmtNum(prod.stokSistem)}).`);
-        return;
-      }
-      const hargaInput = Number(document.getElementById('trxHargaSatuan').value);
-      const hargaSatuan = !isNaN(hargaInput) && hargaInput > 0 ? hargaInput : Number(prod.hargaJual);
-      const subtotal = qty * hargaSatuan;
-      const totalPenjualan = Math.max(0, subtotal);
-      const totalModalItem = qty * Number(prod.hargaModal || 0);
-      const labaBersih = totalPenjualan - totalModalItem;
-      let sisaPiutang = 0;
-      let statusPiutang = 'Lunas';
-      if (metode === 'Piutang') {
-        if (dp > totalPenjualan) {
-          alert('Uang muka (DP) tidak boleh melebihi total penjualan.');
-          return;
-        }
-        sisaPiutang = Math.max(0, totalPenjualan - dp);
-        if (sisaPiutang <= 0) {
-          statusPiutang = 'Lunas';
-        } else if (tempo && tempo <= todayISO()) {
-          statusPiutang = 'Jatuh Tempo';
-        } else {
-          statusPiutang = 'Belum Lunas';
-        }
-      }
-      const idTrx = 'TRX-' + Date.now().toString().slice(-6);
-      const tgl = todayISO();
-      prod.stokSistem = Number(prod.stokSistem) - qty;
-      st.transaksi.unshift({
-        idTransaksi: idTrx,
-        tanggal: tgl,
-        pelanggan,
-        noWa,
-        kodeBarang: prod.kodeBarang,
-        namaBarang: prod.namaBarang,
-        satuan: prod.satuan || 'pcs',
-        qty,
-        hargaSatuan,
-        subtotal,
-        diskonPajak: 0,
-        biayaOperasional: 0,
-        metodeBayar: metode,
-        dp: metode === 'Piutang' ? dp : totalPenjualan,
-        totalPenjualan,
-        labaBersih,
-        sisaPiutang,
-        jatuhTempo: tempo,
-        statusPiutang,
-        dibatalkan: false
-      });
-      st.mutasi.unshift({
-        mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        waktu: nowFormatted(),
-        kodeBarang: prod.kodeBarang,
-        namaBarang: prod.namaBarang,
-        jenis: 'PENJUALAN',
-        perubahan: -qty,
-        stokAkhir: prod.stokSistem,
-        keterangan: `Transaksi ${idTrx} (${pelanggan})`
-      });
-      appendLocalLog(st, 'TRANSAKSI', `Simpan ${idTrx} (${formatDateID(tgl)}) - ${pelanggan} (${prod.kodeBarang} x${fmtNum(qty)}) Total ${fmt(totalPenjualan)}`);
-      saveLocalState(st);
-      const methodFilterEl = document.getElementById('trxMethodFilter');
-      const statusFilterEl = document.getElementById('statusFilter');
-      if (methodFilterEl && methodFilterEl.value !== 'ALL' && methodFilterEl.value !== metode) {
-        methodFilterEl.value = 'ALL';
-      }
-      if (statusFilterEl && statusFilterEl.value !== 'ALL' && statusFilterEl.value !== statusPiutang) {
-        statusFilterEl.value = 'ALL';
-      }
-      ['trxPelanggan', 'trxWa', 'trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan', 'trxDp', 'trxTempo', 'trxTempoText'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-      });
-      syncAllClearButtons();
-      syncAllDateDisplays();
-      updateTrxPreview();
-      loadDashboard();
-      alert(`Transaksi ${idTrx} berhasil disimpan (${formatDateID(tgl)}).`);
+  const pelanggan = document.getElementById('trxPelanggan').value.trim();
+  const noWa = document.getElementById('trxWa').value.trim();
+  const kodeBarang = document.getElementById('trxKode').value.trim();
+  const qty = Number(document.getElementById('trxQty').value);
+  const metode = document.getElementById('trxMetode').value;
+  const dp = metode === 'Piutang' ? Number(document.getElementById('trxDp').value || 0) : 0;
+  const tempo = metode === 'Piutang' ? document.getElementById('trxTempo').value : '';
+  if (!pelanggan || !kodeBarang || !qty || qty < 1) {
+    alert('Lengkapi nama pelanggan, pilih barang, dan jumlah barang (minimal 1).');
+    return;
+  }
+
+  runWithInputLoading('Menyimpan Transaksi...', () => {
+    const st = loadLocalState();
+    const prod = st.produk.find(p => p.kodeBarang.toLowerCase() === kodeBarang.toLowerCase());
+    if (!prod) {
+      alert(`Produk dengan kode "${kodeBarang}" tidak ditemukan.`);
+      return;
     }
+    if (Number(prod.stokSistem) < qty) {
+      alert(`Stok "${prod.namaBarang}" tidak mencukupi (tersisa ${fmtNum(prod.stokSistem)}).`);
+      return;
+    }
+    const hargaInput = Number(document.getElementById('trxHargaSatuan').value);
+    const hargaSatuan = !isNaN(hargaInput) && hargaInput > 0 ? hargaInput : Number(prod.hargaJual);
+    const subtotal = qty * hargaSatuan;
+    const totalPenjualan = Math.max(0, subtotal);
+    const totalModalItem = qty * Number(prod.hargaModal || 0);
+    const labaBersih = totalPenjualan - totalModalItem;
+    let sisaPiutang = 0;
+    let statusPiutang = 'Lunas';
+    if (metode === 'Piutang') {
+      if (dp > totalPenjualan) {
+        alert('Uang muka (DP) tidak boleh melebihi total penjualan.');
+        return;
+      }
+      sisaPiutang = Math.max(0, totalPenjualan - dp);
+      if (sisaPiutang <= 0) {
+        statusPiutang = 'Lunas';
+      } else if (tempo && tempo <= todayISO()) {
+        statusPiutang = 'Jatuh Tempo';
+      } else {
+        statusPiutang = 'Belum Lunas';
+      }
+    }
+    const idTrx = 'TRX-' + Date.now().toString().slice(-6);
+    const tgl = todayISO();
+    prod.stokSistem = Number(prod.stokSistem) - qty;
+    st.transaksi.unshift({
+      idTransaksi: idTrx,
+      tanggal: tgl,
+      pelanggan,
+      noWa,
+      kodeBarang: prod.kodeBarang,
+      namaBarang: prod.namaBarang,
+      satuan: prod.satuan || 'pcs',
+      qty,
+      hargaSatuan,
+      subtotal,
+      diskonPajak: 0,
+      biayaOperasional: 0,
+      metodeBayar: metode,
+      dp: metode === 'Piutang' ? dp : totalPenjualan,
+      totalPenjualan,
+      labaBersih,
+      sisaPiutang,
+      jatuhTempo: tempo,
+      statusPiutang,
+      dibatalkan: false
+    });
+    st.mutasi.unshift({
+      mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      waktu: nowFormatted(),
+      kodeBarang: prod.kodeBarang,
+      namaBarang: prod.namaBarang,
+      jenis: 'PENJUALAN',
+      perubahan: -qty,
+      stokAkhir: prod.stokSistem,
+      keterangan: `Transaksi ${idTrx} (${pelanggan})`
+    });
+    appendLocalLog(st, 'TRANSAKSI', `Simpan ${idTrx} (${formatDateID(tgl)}) - ${pelanggan} (${prod.kodeBarang} x${fmtNum(qty)}) Total ${fmt(totalPenjualan)}`);
+    saveLocalState(st);
+    const methodFilterEl = document.getElementById('trxMethodFilter');
+    const statusFilterEl = document.getElementById('statusFilter');
+    if (methodFilterEl && methodFilterEl.value !== 'ALL' && methodFilterEl.value !== metode) {
+      methodFilterEl.value = 'ALL';
+    }
+    if (statusFilterEl && statusFilterEl.value !== 'ALL' && statusFilterEl.value !== statusPiutang) {
+      statusFilterEl.value = 'ALL';
+    }
+    ['trxPelanggan', 'trxWa', 'trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan', 'trxDp', 'trxTempo', 'trxTempoText'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    syncAllClearButtons();
+    syncAllDateDisplays();
+    updateTrxPreview();
+    loadDashboard();
+    alert(`Transaksi ${idTrx} berhasil disimpan (${formatDateID(tgl)}).`);
+  });
+}
     function bayarCicilan(idTrx, sisaPiutang) {
       const input = prompt(`Sisa piutang ${fmt(sisaPiutang)}. Masukkan nominal cicilan/pelunasan (Rp):`);
       if (input === null) return;
@@ -3821,72 +3834,75 @@ function saveLocalState(st) {
       updateProductStockClarification();
     }
     function simpanProduk() {
-      const kodeBarang = (editingProductCode || document.getElementById('prodKode').value).trim();
-      const namaBarang = document.getElementById('prodNama').value.trim();
-      const kategori = document.getElementById('prodKategori').value.trim() || 'Umum';
-      const satuan = document.getElementById('prodSatuan').value;
-      const hargaModal = Math.max(0, Number(document.getElementById('prodModal').value || 0));
-      const hargaJual = Math.max(0, Number(document.getElementById('prodJual').value || 0));
-      const stokInputRaw = document.getElementById('prodStok').value;
-      const batasMinimum = Math.max(0, Number(document.getElementById('prodMin').value || 0));
-      if (!kodeBarang || !namaBarang) {
-        alert('Kode barang dan nama barang wajib diisi.');
-        return;
-      }
-      const st = loadLocalState();
-      const existing = st.produk.find(p => p.kodeBarang.toLowerCase() === kodeBarang.toLowerCase());
-      if (existing) {
-        const stokLama = Number(existing.stokSistem || 0);
-        const stokBaru = stokInputRaw === '' ? stokLama : Math.max(0, Number(stokInputRaw));
-        const diffStok = stokBaru - stokLama;
-        existing.namaBarang = namaBarang;
-        existing.kategori = kategori;
-        existing.satuan = satuan;
-        existing.hargaModal = hargaModal;
-        existing.hargaJual = hargaJual;
-        existing.stokSistem = stokBaru;
-        existing.batasMinimum = batasMinimum;
-        if (diffStok !== 0) {
-          st.mutasi.unshift({
-            mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            waktu: nowFormatted(),
-            kodeBarang: existing.kodeBarang,
-            namaBarang: existing.namaBarang,
-            jenis: 'KOREKSI_STOK',
-            perubahan: diffStok,
-            stokAkhir: stokBaru,
-            keterangan: `Koreksi stok produk ${namaBarang} (${fmtNum(stokLama)} → ${fmtNum(stokBaru)})`
-          });
-        }
-        appendLocalLog(st, 'PRODUK', `Update produk ${existing.kodeBarang} (${namaBarang}), stok ${fmtNum(stokLama)} → ${fmtNum(stokBaru)}`);
-      } else {
-        const stokAwal = Math.max(0, Number(stokInputRaw || 0));
-        st.produk.push({
-          kodeBarang,
-          namaBarang,
-          kategori,
-          satuan,
-          hargaModal,
-          hargaJual,
-          stokSistem: stokAwal,
-          batasMinimum
-        });
+  const kodeBarang = (editingProductCode || document.getElementById('prodKode').value).trim();
+  const namaBarang = document.getElementById('prodNama').value.trim();
+  if (!kodeBarang || !namaBarang) {
+    alert('Kode barang dan nama barang wajib diisi.');
+    return;
+  }
+
+  runWithInputLoading('Menyimpan Produk...', () => {
+    const kategori = document.getElementById('prodKategori').value.trim() || 'Umum';
+    const satuan = document.getElementById('prodSatuan').value;
+    const hargaModal = Math.max(0, Number(document.getElementById('prodModal').value || 0));
+    const hargaJual = Math.max(0, Number(document.getElementById('prodJual').value || 0));
+    const stokInputRaw = document.getElementById('prodStok').value;
+    const batasMinimum = Math.max(0, Number(document.getElementById('prodMin').value || 0));
+    const st = loadLocalState();
+    const existing = st.produk.find(p => p.kodeBarang.toLowerCase() === kodeBarang.toLowerCase());
+    if (existing) {
+      const stokLama = Number(existing.stokSistem || 0);
+      const stokBaru = stokInputRaw === '' ? stokLama : Math.max(0, Number(stokInputRaw));
+      const diffStok = stokBaru - stokLama;
+      existing.namaBarang = namaBarang;
+      existing.kategori = kategori;
+      existing.satuan = satuan;
+      existing.hargaModal = hargaModal;
+      existing.hargaJual = hargaJual;
+      existing.stokSistem = stokBaru;
+      existing.batasMinimum = batasMinimum;
+      if (diffStok !== 0) {
         st.mutasi.unshift({
           mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           waktu: nowFormatted(),
-          kodeBarang,
-          namaBarang,
-          jenis: 'STOK_AWAL',
-          perubahan: stokAwal,
-          stokAkhir: stokAwal,
-          keterangan: `Stok awal produk baru ${namaBarang}`
+          kodeBarang: existing.kodeBarang,
+          namaBarang: existing.namaBarang,
+          jenis: 'KOREKSI_STOK',
+          perubahan: diffStok,
+          stokAkhir: stokBaru,
+          keterangan: `Koreksi stok produk ${namaBarang} (${fmtNum(stokLama)} → ${fmtNum(stokBaru)})`
         });
-        appendLocalLog(st, 'PRODUK', `Tambah produk ${kodeBarang} (${namaBarang}) dengan stok awal ${fmtNum(stokAwal)}`);
       }
-      saveLocalState(st);
-      resetProductForm();
-      loadDashboard();
+      appendLocalLog(st, 'PRODUK', `Update produk ${existing.kodeBarang} (${namaBarang}), stok ${fmtNum(stokLama)} → ${fmtNum(stokBaru)}`);
+    } else {
+      const stokAwal = Math.max(0, Number(stokInputRaw || 0));
+      st.produk.push({
+        kodeBarang,
+        namaBarang,
+        kategori,
+        satuan,
+        hargaModal,
+        hargaJual,
+        stokSistem: stokAwal,
+        batasMinimum
+      });
+      st.mutasi.unshift({
+        mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        waktu: nowFormatted(),
+        kodeBarang,
+        namaBarang,
+        jenis: 'STOK_AWAL',
+        perubahan: stokAwal,
+        stokAkhir: stokAwal,
+        keterangan: `Stok awal produk baru ${namaBarang}`
+      });
+      appendLocalLog(st, 'PRODUK', `Tambah produk ${kodeBarang} (${namaBarang}) dengan stok awal ${fmtNum(stokAwal)}`);
     }
+    saveLocalState(st);
+    resetProductForm();
+    loadDashboard();
+  });
+}
     function fillEditProduct(kode) {
       const p = getRegisteredProducts().find(x => x.kodeBarang === kode);
       if (!p) return;
@@ -3964,51 +3980,54 @@ function saveLocalState(st) {
       document.getElementById('opnSelisihText').textContent = `Selisih: ${sign}${fmtNum(selisih)} ${prod.satuan || 'pcs'}`;
     }
     function simpanOpname() {
-      const codeInput = (document.getElementById('opnKodeTerpilih').value || document.getElementById('opnKode').value || '').trim();
-      const fisikRaw = document.getElementById('opnFisik').value;
-      const ket = document.getElementById('opnKet').value.trim() || 'Stock opname fisik';
-      if (!codeInput || fisikRaw === '') {
-        alert('Pilih barang dan masukkan stok fisik aktual.');
-        return;
-      }
-      const stokFisik = Math.max(0, Number(fisikRaw));
-      const st = loadLocalState();
-      const prod = st.produk.find(p =>
-        p.kodeBarang.toLowerCase() === codeInput.toLowerCase() ||
-        p.namaBarang.toLowerCase() === codeInput.toLowerCase() ||
-        `${p.namaBarang} (${p.kodeBarang})`.toLowerCase() === codeInput.toLowerCase()
-      );
-      if (!prod) {
-        alert('Produk tidak ditemukan.');
-        return;
-      }
-      const stokSistemLama = Number(prod.stokSistem || 0);
-      const selisih = stokFisik - stokSistemLama;
-      if (Math.abs(selisih) >= 10) {
-        const ok = confirm(`Selisih stok ${selisih > 0 ? '+' : ''}${fmtNum(selisih)} ${prod.satuan || 'pcs'} (${fmtNum(stokSistemLama)} → ${fmtNum(stokFisik)}). Lanjutkan?`);
-        if (!ok) return;
-      }
-      prod.stokSistem = stokFisik;
-      st.mutasi.unshift({
-        mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        waktu: nowFormatted(),
-        kodeBarang: prod.kodeBarang,
-        namaBarang: prod.namaBarang,
-        jenis: 'OPNAME',
-        perubahan: selisih,
-        stokAkhir: stokFisik,
-        keterangan: `${ket} (${fmtNum(stokSistemLama)} → ${fmtNum(stokFisik)})`
-      });
-      appendLocalLog(st, 'OPNAME', `Opname ${prod.kodeBarang} (${prod.namaBarang}): fisik ${fmtNum(stokFisik)}, selisih ${selisih > 0 ? '+' : ''}${fmtNum(selisih)}`);
-      saveLocalState(st);
-      ['opnKode', 'opnKodeTerpilih', 'opnFisik', 'opnKet'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-      });
-      syncAllClearButtons();
-      updateOpnameDiffPreview();
-      loadDashboard();
+  const codeInput = (document.getElementById('opnKodeTerpilih').value || document.getElementById('opnKode').value || '').trim();
+  const fisikRaw = document.getElementById('opnFisik').value;
+  const ket = document.getElementById('opnKet').value.trim() || 'Stock opname fisik';
+  if (!codeInput || fisikRaw === '') {
+    alert('Pilih barang dan masukkan stok fisik aktual.');
+    return;
+  }
+
+  runWithInputLoading('Mencatat Opname...', () => {
+    const stokFisik = Math.max(0, Number(fisikRaw));
+    const st = loadLocalState();
+    const prod = st.produk.find(p =>
+      p.kodeBarang.toLowerCase() === codeInput.toLowerCase() ||
+      p.namaBarang.toLowerCase() === codeInput.toLowerCase() ||
+      `${p.namaBarang} (${p.kodeBarang})`.toLowerCase() === codeInput.toLowerCase()
+    );
+    if (!prod) {
+      alert('Produk tidak ditemukan.');
+      return;
     }
+    const stokSistemLama = Number(prod.stokSistem || 0);
+    const selisih = stokFisik - stokSistemLama;
+    if (Math.abs(selisih) >= 10) {
+      const ok = confirm(`Selisih stok ${selisih > 0 ? '+' : ''}${fmtNum(selisih)} ${prod.satuan || 'pcs'} (${fmtNum(stokSistemLama)} → ${fmtNum(stokFisik)}). Lanjutkan?`);
+      if (!ok) return;
+    }
+    prod.stokSistem = stokFisik;
+    st.mutasi.unshift({
+      mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      waktu: nowFormatted(),
+      kodeBarang: prod.kodeBarang,
+      namaBarang: prod.namaBarang,
+      jenis: 'OPNAME',
+      perubahan: selisih,
+      stokAkhir: stokFisik,
+      keterangan: `${ket} (${fmtNum(stokSistemLama)} → ${fmtNum(stokFisik)})`
+    });
+    appendLocalLog(st, 'OPNAME', `Opname ${prod.kodeBarang} (${prod.namaBarang}): fisik ${fmtNum(stokFisik)}, selisih ${selisih > 0 ? '+' : ''}${fmtNum(selisih)}`);
+    saveLocalState(st);
+    ['opnKode', 'opnKodeTerpilih', 'opnFisik', 'opnKet'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    syncAllClearButtons();
+    updateOpnameDiffPreview();
+    loadDashboard();
+  });
+}
     function deleteOpnameHistoryAction(mutasiId) {
       const st = loadLocalState();
       const idx = (st.mutasi || []).findIndex(m => m.mutasiId === mutasiId);
@@ -5059,39 +5078,42 @@ function saveLocalState(st) {
       syncAllClearButtons();
     }
     function saveExpenseQuick() {
-      const ket = document.getElementById('expKeterangan').value.trim();
-      const nominal = Number(document.getElementById('expNominal').value || 0);
-      if (!ket || nominal <= 0) {
-        alert('Isi keperluan dan jumlah biaya lebih dari 0.');
-        return;
-      }
-      const st = loadLocalState();
-      const idExp = 'OPS-' + Date.now().toString().slice(-6);
-      st.transaksi.unshift({
-        idTransaksi: idExp,
-        tanggal: todayISO(),
-        pelanggan: `Biaya: ${ket}`,
-        kodeBarang: '-',
-        namaBarang: ket,
-        qty: 0,
-        hargaSatuan: 0,
-        subtotal: 0,
-        diskonPajak: 0,
-        biayaOperasional: nominal,
-        metodeBayar: 'Tunai',
-        dp: 0,
-        totalPenjualan: 0,
-        labaBersih: -nominal,
-        sisaPiutang: 0,
-        jatuhTempo: '',
-        statusPiutang: 'Lunas',
-        dibatalkan: false
-      });
-      appendLocalLog(st, 'TRANSAKSI', `Catat biaya ${idExp} (${ket}): ${fmt(nominal)}`);
-      saveLocalState(st);
-      closeModal();
-      loadDashboard();
-    }
+  const ket = document.getElementById('expKeterangan').value.trim();
+  const nominal = Number(document.getElementById('expNominal').value || 0);
+  if (!ket || nominal <= 0) {
+    alert('Isi keperluan dan jumlah biaya lebih dari 0.');
+    return;
+  }
+
+  runWithInputLoading('Menyimpan Biaya...', () => {
+    const st = loadLocalState();
+    const idExp = 'OPS-' + Date.now().toString().slice(-6);
+    st.transaksi.unshift({
+      idTransaksi: idExp,
+      tanggal: todayISO(),
+      pelanggan: `Biaya: ${ket}`,
+      kodeBarang: '-',
+      namaBarang: ket,
+      qty: 0,
+      hargaSatuan: 0,
+      subtotal: 0,
+      diskonPajak: 0,
+      biayaOperasional: nominal,
+      metodeBayar: 'Tunai',
+      dp: 0,
+      totalPenjualan: 0,
+      labaBersih: -nominal,
+      sisaPiutang: 0,
+      jatuhTempo: '',
+      statusPiutang: 'Lunas',
+      dibatalkan: false
+    });
+    appendLocalLog(st, 'TRANSAKSI', `Catat biaya ${idExp} (${ket}): ${fmt(nominal)}`);
+    saveLocalState(st);
+    closeModal();
+    loadDashboard();
+  });
+}
     function openQuickReceivableModal() {
       const st = loadLocalState();
       const openDebts = st.transaksi.filter(t => !t.dibatalkan && Number(t.sisaPiutang) > 0);
@@ -5124,24 +5146,27 @@ function saveLocalState(st) {
       syncAllClearButtons();
     }
     function saveQuickDebtPayment() {
-      const idTrx = document.getElementById('quickDebtSelect').value;
-      const nominal = Number(document.getElementById('quickDebtNominal').value || 0);
-      if (!idTrx || nominal <= 0) {
-        alert('Masukkan jumlah pembayaran yang valid.');
-        return;
-      }
-      const st = loadLocalState();
-      const trx = st.transaksi.find(t => t.idTransaksi === idTrx);
-      if (!trx) return;
-      const bayar = Math.min(nominal, Number(trx.sisaPiutang));
-      trx.sisaPiutang = Math.max(0, Number(trx.sisaPiutang) - bayar);
-      trx.dp = Number(trx.dp || 0) + bayar;
-      if (trx.sisaPiutang <= 0) trx.statusPiutang = 'Lunas';
-      appendLocalLog(st, 'CICILAN', `Terima bayaran ${fmt(bayar)} untuk ${idTrx}`);
-      saveLocalState(st);
-      closeModal();
-      loadDashboard();
-    }
+  const idTrx = document.getElementById('quickDebtSelect').value;
+  const nominal = Number(document.getElementById('quickDebtNominal').value || 0);
+  if (!idTrx || nominal <= 0) {
+    alert('Masukkan jumlah pembayaran yang valid.');
+    return;
+  }
+
+  runWithInputLoading('Memproses Pembayaran...', () => {
+    const st = loadLocalState();
+    const trx = st.transaksi.find(t => t.idTransaksi === idTrx);
+    if (!trx) return;
+    const bayar = Math.min(nominal, Number(trx.sisaPiutang));
+    trx.sisaPiutang = Math.max(0, Number(trx.sisaPiutang) - bayar);
+    trx.dp = Number(trx.dp || 0) + bayar;
+    if (trx.sisaPiutang <= 0) trx.statusPiutang = 'Lunas';
+    appendLocalLog(st, 'CICILAN', `Terima bayaran ${fmt(bayar)} untuk ${idTrx}`);
+    saveLocalState(st);
+    closeModal();
+    loadDashboard();
+  });
+}
     /* ==================== RIWAYAT LOG ==================== */
     const ACTION_META = {
       TRANSAKSI: { label: 'Transaksi', badgeClass: 'badge-aksi-transaksi' },
