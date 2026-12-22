@@ -1353,12 +1353,13 @@
         box-sizing: border-box;
       }
     }
-    /* ANIMASI LOADING OVERLAY */
+       /* ANIMASI LOADING MODERN */
     .kaspi-loading-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -1367,40 +1368,57 @@
     }
     .kaspi-loading-overlay.show {
       display: flex;
+      animation: kaspiFadeOverlay 0.2s ease-out forwards;
     }
     .kaspi-loading-box {
-      background: #ffffff;
-      border-radius: 14px;
-      padding: 22px 26px;
-      box-shadow: 0 18px 38px rgba(2, 6, 23, 0.35);
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 18px;
+      padding: 22px 28px;
+      box-shadow: 0 20px 44px rgba(2, 6, 23, 0.28);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
-      max-width: 270px;
+      gap: 14px;
+      max-width: 240px;
       width: 100%;
       text-align: center;
+      animation: kaspiPopBox 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
-    .kaspi-spinner {
-      width: 38px;
-      height: 38px;
-      border: 4px solid #e2e8f0;
-      border-top-color: #2563eb;
+    .kaspi-dots-loader {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 22px;
+    }
+    .kaspi-dots-loader span {
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
-      animation: kaspiSpin 0.8s linear infinite;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      animation: kaspiDotBounce 1.1s infinite ease-in-out both;
     }
+    .kaspi-dots-loader span:nth-child(1) { animation-delay: -0.24s; }
+    .kaspi-dots-loader span:nth-child(2) { animation-delay: -0.12s; }
+    .kaspi-dots-loader span:nth-child(3) { animation-delay: 0s; }
     .kaspi-loading-text {
       font-size: 13.5px;
       font-weight: 700;
       color: #0f172a;
+      letter-spacing: 0.1px;
     }
-    .kaspi-loading-sub {
-      font-size: 11.5px;
-      color: #64748b;
-      margin-top: -6px;
+    @keyframes kaspiFadeOverlay {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
-    @keyframes kaspiSpin {
-      to { transform: rotate(360deg); }
+    @keyframes kaspiPopBox {
+      from { opacity: 0; transform: scale(0.9) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes kaspiDotBounce {
+      0%, 80%, 100% { transform: scale(0.55); opacity: 0.45; }
+      40% { transform: scale(1.15); opacity: 1; }
     }
     .rupiah-live-hint {
       font-size: 11px;
@@ -2201,12 +2219,14 @@
     </div>
   </div>
     <!-- LOADING OVERLAY -->
+   <!-- LOADING OVERLAY -->
   <div id="kaspiLoadingOverlay" class="kaspi-loading-overlay" role="status" aria-live="polite">
     <div class="kaspi-loading-box">
-      <div class="kaspi-spinner"></div>
+      <div class="kaspi-dots-loader"><span></span><span></span><span></span></div>
       <div id="kaspiLoadingText" class="kaspi-loading-text">Memproses...</div>
     </div>
   </div>
+
   <!-- MODAL -->
   <div id="appModal" class="modal-backdrop" onclick="if(event.target===this)closeModal()">
     <div id="modalContent" class="modal-card"></div>
@@ -2737,7 +2757,8 @@ function masukSebagaiTamu() {
   clearTimeout(window._kaspiCloudTimer);
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
   _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
-  latestData = null;
+  localStorage.removeItem('kaspi_active_page');
+   latestData = null;
   const shell = document.getElementById('appShell');
   const gate = document.getElementById('entryGate');
   if (shell) shell.classList.remove('active');
@@ -3058,14 +3079,27 @@ window.addEventListener('DOMContentLoaded', () => {
   syncEntryGateUI();
 
   if (isSessionActive) {
+    const restoreLastPage = () => {
+      try {
+        const savedPage = JSON.parse(localStorage.getItem('kaspi_active_page') || 'null');
+        if (savedPage && savedPage.key && document.getElementById('page-' + savedPage.key)) {
+          goPage(savedPage.key, savedPage.label || 'Dashboard');
+        }
+      } catch (e) {}
+    };
+
     if (activeMode === 'google' && userRaw) {
       enterWorkspace();
       terapkanModeTampilan();
+      restoreLastPage();
       try {
         const user = JSON.parse(userRaw);
         if (user && user.email) {
           muatDataDariGoogleSheets(user.email).then(adaData => {
-            if (adaData) loadDashboard();
+            if (adaData) {
+              loadDashboard();
+              restoreLastPage();
+            }
           }).catch(() => {});
         }
       } catch (e) {}
@@ -3073,6 +3107,7 @@ window.addEventListener('DOMContentLoaded', () => {
       _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
       enterWorkspace();
       terapkanModeTampilan();
+      restoreLastPage();
     }
   }
 });
@@ -3332,14 +3367,14 @@ function saveLocalState(st) {
           collapseBtn.textContent = isExpanded ? '☰' : '→';
         }
       }
-    }
-                function goPage(pageKey, label) {
+    }    function goPage(pageKey, label) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('page-' + pageKey).classList.add('active');
       document.getElementById('nav-' + pageKey).classList.add('active');
       document.getElementById('topTitle').textContent = label;
       document.getElementById('breadcrumbCurrent').textContent = label;
+      _simpanLokalAsli.call(localStorage, 'kaspi_active_page', JSON.stringify({ key: pageKey, label: label }));
       if (isMobileViewport()) {
         toggleSidebar(false);
       }
