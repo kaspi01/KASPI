@@ -2979,13 +2979,6 @@ window.addEventListener('DOMContentLoaded', () => {
   syncEntryGateUI();
   // Sengaja tidak auto-login / auto-sync saat buka web agar tetap di layar masuk
 });
-  const userRaw = localStorage.getItem('kaspi_google_user');
-  const sesiAktif = localStorage.getItem('kaspi_session_active');
-  if (userRaw && sesiAktif === '1') {
-    masukAkunGoogleTersimpan();
-  }
-});
-
     function openResetConfirmModal() {
       toggleSidebar(false);
       document.getElementById('modalContent').innerHTML = `
