@@ -2156,7 +2156,6 @@
     <div class="kaspi-loading-box">
       <div class="kaspi-spinner"></div>
       <div id="kaspiLoadingText" class="kaspi-loading-text">Memproses...</div>
-      <div id="kaspiLoadingSub" class="kaspi-loading-sub">Mohon tunggu sebentar</div>
     </div>
   </div>
   <!-- MODAL -->
@@ -2696,12 +2695,10 @@ function masukSebagaiTamu() {
       }
       if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
     }
-           function showKaspiLoading(judul = 'Memproses...', sub = 'Mohon tunggu sebentar') {
+               function showKaspiLoading(judul = 'Memproses...') {
       const overlay = document.getElementById('kaspiLoadingOverlay');
       const titleEl = document.getElementById('kaspiLoadingText');
-      const subEl = document.getElementById('kaspiLoadingSub');
       if (titleEl) titleEl.textContent = judul;
-      if (subEl) subEl.textContent = sub;
       if (overlay) overlay.classList.add('show');
     }
 
