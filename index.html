@@ -1569,7 +1569,7 @@
               </div>
             </div>
           </div>
-          <div class="quick-presets">
+                    <div class="quick-presets">
             <button type="button" class="preset-btn active" data-preset="all" onclick="applyDatePreset('all', this)">Semua Waktu</button>
             <button type="button" class="preset-btn" data-preset="today" onclick="applyDatePreset('today', this)">Hari Ini</button>
             <button type="button" class="preset-btn" data-preset="month" onclick="applyDatePreset('month', this)">Bulan Ini</button>
@@ -5363,7 +5363,7 @@ function runWithInputLoading(label, actionFn, delayMs = 450) {
       openModal();
     }
 
-    function sendWhatsAppReminder(idTrx) {
+        function sendWhatsAppReminder(idTrx) {
       const st = loadLocalState();
       const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
       if (!trx) return;
@@ -5375,7 +5375,7 @@ function runWithInputLoading(label, actionFn, delayMs = 450) {
       if (wa.startsWith('0')) wa = '62' + wa.slice(1);
       const tempoText = trx.jatuhTempo ? ` (jatuh tempo ${formatDateID(trx.jatuhTempo)})` : '';
       const pesan = `Halo Kak ${trx.pelanggan}, sekadar mengingatkan tagihan belanja (${trx.idTransaksi} - ${trx.namaBarang}) dengan sisa pembayaran sebesar ${fmt(trx.sisaPiutang)}${tempoText}. Terima kasih.`;
-      window.open('https://whatsapp.com' + wa + '&text=' + encodeURIComponent(pesan), '_blank');
+      window.open('https://api.whatsapp.com/send?phone=' + wa + '&text=' + encodeURIComponent(pesan), '_blank');
     }
 
     const _renderDashboardAsli = renderDashboard;
