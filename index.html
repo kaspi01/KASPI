@@ -2851,9 +2851,8 @@ function exitToEntryGate() {
   if (!wadahBawahSidebar) return;
 
   const userRaw = localStorage.getItem('kaspi_google_user');
-const sessionActive = localStorage.getItem('kaspi_session_active');
 const activeMode = localStorage.getItem('kaspi_active_mode');
-const isGoogleSession = Boolean(userRaw) && (activeMode === 'google' || sessionActive === '1');
+const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
   const card = document.createElement('div');
   card.id = 'kaspi-sidebar-profile';
   card.className = 'sidebar-profile-card';
