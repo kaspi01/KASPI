@@ -2932,26 +2932,23 @@ async function putuskanAkunGoogle() {
 
    function syncEntryGateUI() {
   const userRaw = localStorage.getItem('kaspi_google_user');
+  const activeMode = localStorage.getItem('kaspi_active_mode');
   const boxNew = document.getElementById('entryGoogleNew');
   const boxSaved = document.getElementById('entryGoogleSaved');
   const emailEl = document.getElementById('savedGoogleEmail');
-
   if (!boxNew || !boxSaved) return;
 
-  if (userRaw) {
+  if (userRaw && activeMode === 'google') {
     try {
       const user = JSON.parse(userRaw);
       boxNew.classList.add('hidden-section');
       boxSaved.classList.remove('hidden-section');
       if (emailEl) emailEl.textContent = user.name || user.email || 'Akun Google';
-    } catch (e) {
-      boxNew.classList.remove('hidden-section');
-      boxSaved.classList.add('hidden-section');
-    }
-  } else {
-    boxNew.classList.remove('hidden-section');
-    boxSaved.classList.add('hidden-section');
+      return;
+    } catch (e) {}
   }
+  boxNew.classList.remove('hidden-section');
+  boxSaved.classList.add('hidden-section');
 }
 async function masukAkunGoogleTersimpan() {
   const userRaw = localStorage.getItem('kaspi_google_user');
@@ -2975,17 +2972,10 @@ async function masukAkunGoogleTersimpan() {
 
 // Panggil saat halaman pertama kali dimuat
 window.addEventListener('DOMContentLoaded', () => {
-  // Paksa status awal selalu di layar masuk & mode tamu saat baru buka web
   _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
-  
-  // Sembunyikan box "Akun tertaut" dan selalu tampilkan tombol "Tautkan Akun Google"
-  const boxNew = document.getElementById('entryGoogleNew');
-  const boxSaved = document.getElementById('entryGoogleSaved');
-  if (boxNew) boxNew.classList.remove('hidden-section');
-  if (boxSaved) boxSaved.classList.add('hidden-section');
+  syncEntryGateUI();
 });
-
     function openResetConfirmModal() {
       toggleSidebar(false);
       document.getElementById('modalContent').innerHTML = `
