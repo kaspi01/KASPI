@@ -2676,6 +2676,7 @@
 function masukSebagaiTamu() {
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
   enterWorkspace();
+  loadDashboard();
   if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
 }
 
@@ -2710,10 +2711,13 @@ function exitToEntryGate() {
     const GAS_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzhT1So_hNX8GccNg7_GPW_PUk94a4MnW2Aj28aAodLsbZrJ_lTwsDKZSyDgORQptg/exec';
     const GOOGLE_CLIENT_ID = '72011625296-dndp77mp3toi1sl2unk0qh42mdq8rufs.apps.googleusercontent.com';
 
-    const _simpanLokalAsli = localStorage.setItem;
+        const _simpanLokalAsli = localStorage.setItem;
     localStorage.setItem = function(key, value) {
       _simpanLokalAsli.apply(this, arguments);
-      if (key !== 'kaspi_google_user') {
+      // HANYA sinkron ke Cloud jika mode aktif benar-benar 'google'
+      const isGoogleMode = localStorage.getItem('kaspi_active_mode') === 'google';
+      const isSystemKey = ['kaspi_google_user', 'kaspi_active_mode', 'kaspi_session_active'].includes(key);
+      if (isGoogleMode && !isSystemKey) {
         clearTimeout(window._kaspiCloudTimer);
         window._kaspiCloudTimer = setTimeout(simpanDataKeGoogleSheets, 1200);
       }
@@ -2743,20 +2747,24 @@ function exitToEntryGate() {
       }
     }
 
-    async function simpanDataKeGoogleSheets() {
+        async function simpanDataKeGoogleSheets() {
+      // Cegah pengiriman jika sedang dalam mode tamu
+      if (localStorage.getItem('kaspi_active_mode') !== 'google') return;
+
       const userRaw = localStorage.getItem('kaspi_google_user');
       if (!userRaw || !GAS_CLOUD_URL.startsWith('http')) return;
+      
       const syncBadge = document.getElementById('lastSyncBadge');
       if (syncBadge) syncBadge.textContent = '⏳ Menyimpan ke Cloud...';
-
       const user = JSON.parse(userRaw);
+      const activeGoogleKey = getActiveDataStorageKey();
       const paketData = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key !== 'kaspi_google_user') {
-          paketData[key] = localStorage.getItem(key);
-        }
+      
+      // Hanya kirim kunci milik akun Google tersebut (jangan kirim data KASPI_CLEAN_V8_GUEST)
+      if (localStorage.getItem(activeGoogleKey) !== null) {
+        paketData[activeGoogleKey] = localStorage.getItem(activeGoogleKey);
       }
+      
       try {
         await fetch(GAS_CLOUD_URL, {
           method: 'POST',
@@ -2768,7 +2776,6 @@ function exitToEntryGate() {
         if (syncBadge) syncBadge.textContent = '⚠️ Gagal sinkron Cloud';
       }
     }
-
             function promptGoogleLink() {
       if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
         alert('Library Google belum siap. Tunggu 3 detik lalu klik lagi.');
@@ -3044,39 +3051,29 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   return `${STORAGE_KEY}_GUEST`;
 }
-    function loadLocalState() {
-  const activeKey = getActiveDataStorageKey();
-  const candidateKeys = [activeKey, STORAGE_KEY, ...LEGACY_KEYS];
+        function loadLocalState() {
+      const activeKey = getActiveDataStorageKey();
+      try {
+        const raw = localStorage.getItem(activeKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const state = {
+            version: 8,
+            produk: Array.isArray(parsed.produk) ? parsed.produk : [],
+            transaksi: Array.isArray(parsed.transaksi) ? parsed.transaksi : [],
+            mutasi: Array.isArray(parsed.mutasi) ? parsed.mutasi : [],
+            logs: Array.isArray(parsed.logs) ? parsed.logs : []
+          };
+          if (ensureMutasiIds(state)) saveLocalState(state);
+          return state;
+        }
+      } catch (e) {}
 
-  for (const key of candidateKeys) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) continue;
-      const parsed = JSON.parse(raw);
-      const hasData =
-        (Array.isArray(parsed.produk) && parsed.produk.length) ||
-        (Array.isArray(parsed.transaksi) && parsed.transaksi.length) ||
-        (Array.isArray(parsed.mutasi) && parsed.mutasi.length) ||
-        (Array.isArray(parsed.logs) && parsed.logs.length);
-
-      if (key === activeKey || hasData) {
-        const state = {
-          version: 8,
-          produk: Array.isArray(parsed.produk) ? parsed.produk : [],
-          transaksi: Array.isArray(parsed.transaksi) ? parsed.transaksi : [],
-          mutasi: Array.isArray(parsed.mutasi) ? parsed.mutasi : [],
-          logs: Array.isArray(parsed.logs) ? parsed.logs : []
-        };
-        if (ensureMutasiIds(state) || key !== activeKey) saveLocalState(state);
-        return state;
-      }
-    } catch (e) {}
-  }
-
-  const init = getEmptyState();
-  saveLocalState(init);
-  return init;
-}
+      // Jika kunci baru belum ada di perangkat, buat penyimpanan kosong khusus untuk mode/akun aktif ini
+      const init = getEmptyState();
+      saveLocalState(init);
+      return init;
+    }
 
 function saveLocalState(st) {
   ensureMutasiIds(st);
