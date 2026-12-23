@@ -2829,25 +2829,46 @@ function exitToEntryGate() {
       }
     };
 
-        async function muatDataDariGoogleSheets(email) {
+            // Simpan token sesi Google secara aman di sessionStorage
+    function getGoogleSessionToken() {
+      return sessionStorage.getItem('kaspi_google_token') || '';
+    }
+
+    // Pemangkasan riwayat otomatis agar memori & Cloud Sync tetap ringan bertahun-tahun
+    function pruneStateForLongTerm(stateObj) {
+      const MAX_LOGS = 400;
+      const MAX_MUTASI = 500;
+      return {
+        version: 8,
+        produk: Array.isArray(stateObj.produk) ? stateObj.produk : [],
+        transaksi: Array.isArray(stateObj.transaksi) ? stateObj.transaksi : [],
+        mutasi: Array.isArray(stateObj.mutasi) ? stateObj.mutasi.slice(0, MAX_MUTASI) : [],
+        logs: Array.isArray(stateObj.logs) ? stateObj.logs.slice(0, MAX_LOGS) : []
+      };
+    }
+
+    async function muatDataDariGoogleSheets(email) {
       if (!GAS_CLOUD_URL.startsWith('http') || !email) return false;
       try {
         const cleanEmail = String(email).trim().toLowerCase();
+        const token = getGoogleSessionToken();
         const targetGoogleKey = `${STORAGE_KEY}_GOOGLE_${encodeURIComponent(cleanEmail)}`;
-        const res = await fetch(`${GAS_CLOUD_URL}?action=loadCloud&email=${encodeURIComponent(cleanEmail)}`, {
-          cache: 'no-store'
-        });
+        const url = `${GAS_CLOUD_URL}?action=loadCloud&email=${encodeURIComponent(cleanEmail)}&token=${encodeURIComponent(token)}`;
+        
+        const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const hasil = await res.json();
+
+        if (hasil && hasil.status === 'unauthorized') {
+          console.warn('Token Google kadaluarsa, memuat salinan lokal perangkat.');
+          return false;
+        }
+
         if (hasil && hasil.status === 'ok' && hasil.data && typeof hasil.data === 'object') {
-          // Ambil khusus data milik akun Google ini (JANGAN menimpa KASPI_CLEAN_V8_GUEST)
-          if (hasil.data[targetGoogleKey] != null) {
-            _simpanLokalAsli.call(localStorage, targetGoogleKey, String(hasil.data[targetGoogleKey]));
-            return true;
-          }
-          // Dukungan format lama jika di cloud tersimpan pakai STORAGE_KEY lama
-          if (hasil.data[STORAGE_KEY] != null) {
-            _simpanLokalAsli.call(localStorage, targetGoogleKey, String(hasil.data[STORAGE_KEY]));
+          const rawStr = hasil.data[targetGoogleKey] ?? hasil.data[STORAGE_KEY];
+          if (rawStr != null) {
+            const parsed = pruneStateForLongTerm(JSON.parse(String(rawStr)));
+            _simpanLokalAsli.call(localStorage, targetGoogleKey, JSON.stringify(parsed));
             return true;
           }
         }
@@ -2858,33 +2879,56 @@ function exitToEntryGate() {
       }
     }
 
-        async function simpanDataKeGoogleSheets() {
-      // Cegah pengiriman jika sedang dalam mode tamu
+    async function simpanDataKeGoogleSheets() {
       if (localStorage.getItem('kaspi_active_mode') !== 'google') return;
-
       const userRaw = localStorage.getItem('kaspi_google_user');
       if (!userRaw || !GAS_CLOUD_URL.startsWith('http')) return;
-      
+
       const syncBadge = document.getElementById('lastSyncBadge');
+      const token = getGoogleSessionToken();
+      if (!token) {
+        if (syncBadge) syncBadge.textContent = '⚠️ Tersimpan Lokal (Klik Tautkan Ulang untuk Cloud)';
+        return;
+      }
+
       if (syncBadge) syncBadge.textContent = '⏳ Menyimpan ke Cloud...';
       const user = JSON.parse(userRaw);
       const activeGoogleKey = getActiveDataStorageKey();
-      const paketData = {};
-      
-      // Hanya kirim kunci milik akun Google tersebut (jangan kirim data KASPI_CLEAN_V8_GUEST)
-      if (localStorage.getItem(activeGoogleKey) !== null) {
-        paketData[activeGoogleKey] = localStorage.getItem(activeGoogleKey);
-      }
-      
+      const rawLocal = localStorage.getItem(activeGoogleKey);
+      if (!rawLocal) return;
+
+      // Pangkas & pecah data menjadi 5 bagian terpisah agar aman dari limit 50.000 karakter/sel
+      const cleanState = pruneStateForLongTerm(JSON.parse(rawLocal));
+      const chunks = {
+        META: JSON.stringify({ version: 8, storageKey: activeGoogleKey, updatedAt: nowFormatted() }),
+        PRODUK: JSON.stringify(cleanState.produk),
+        TRANSAKSI: JSON.stringify(cleanState.transaksi),
+        MUTASI: JSON.stringify(cleanState.mutasi),
+        LOGS: JSON.stringify(cleanState.logs)
+      };
+
       try {
-        await fetch(GAS_CLOUD_URL, {
+        const res = await fetch(GAS_CLOUD_URL, {
           method: 'POST',
-          body: JSON.stringify({ email: user.email, data: paketData })
+          body: JSON.stringify({
+            email: user.email,
+            token: token,
+            chunks: chunks
+          })
         });
+        const hasil = await res.json();
+        if (hasil && hasil.status === 'unauthorized') {
+          sessionStorage.removeItem('kaspi_google_token');
+          if (syncBadge) syncBadge.textContent = '⚠️ Sesi Cloud Habis (Tautkan Ulang)';
+          return;
+        }
+        if (hasil && hasil.status === 'error') {
+          throw new Error(hasil.message || 'Gagal simpan');
+        }
         if (syncBadge) syncBadge.textContent = `☁️ Tersinkron (${formatDateTimeID(nowFormatted())})`;
       } catch (e) {
         console.error('Gagal sinkron ke cloud:', e);
-        if (syncBadge) syncBadge.textContent = '⚠️ Gagal sinkron Cloud';
+        if (syncBadge) syncBadge.textContent = '⚠️ Tersimpan Lokal (Gagal Cloud)';
       }
     }
             function promptGoogleLink() {
@@ -2900,6 +2944,13 @@ function exitToEntryGate() {
             alert('Otorisasi Google dibatalkan atau gagal.');
             return;
           }
+                    if (!tokenResponse || tokenResponse.error || !tokenResponse.access_token) {
+            alert('Otorisasi Google dibatalkan atau gagal.');
+            return;
+          }
+          // Tambahkan baris ini agar token tersimpan untuk autentikasi CloudSync:
+          sessionStorage.setItem('kaspi_google_token', tokenResponse.access_token);
+
           showKaspiLoading('Menautkan Akun Google...');
           try {
             // Kirim access_token via query string agar tidak memicu preflight CORS
@@ -3020,6 +3071,7 @@ const isGoogleSession = activeMode === 'google' && Boolean(userRaw);
         await simpanDataKeGoogleSheets();
       }
       clearTimeout(window._kaspiCloudTimer);
+      sessionStorage.removeItem('kaspi_google_token');
       _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
       latestData = null;
       loadDashboard();
@@ -3038,6 +3090,7 @@ async function putuskanAkunGoogle() {
         await simpanDataKeGoogleSheets();
       }
       localStorage.removeItem('kaspi_google_user');
+     sessionStorage.removeItem('kaspi_google_token');
       _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
       _simpanLokalAsli.call(localStorage, 'kaspi_session_active', '0');
       syncEntryGateUI();
@@ -5672,5 +5725,365 @@ renderDashboard = function(res) {
   }
 };
 </script>
+<script>
+// ============================================================================
+// PENYEDERHANAAN UX & OTOMATISASI KHUSUS PENGGUNA AWAM TOKO MEBEL
+// ============================================================================
+
+// 1. Generator Kode Barang Otomatis (MBL-001, MBL-002, dst.)
+function buatKodeMebelOtomatis() {
+  if (typeof editingProductCode !== 'undefined' && editingProductCode) return;
+  const prodList = (typeof getRegisteredProducts === 'function') ? getRegisteredProducts() : [];
+  let maxNum = 0;
+  prodList.forEach(p => {
+    const match = String(p.kodeBarang || '').match(/(\d+)$/);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num > maxNum) maxNum = num;
+    }
+  });
+  const nextCode = 'MBL-' + String(maxNum + 1).padStart(3, '0');
+  const kodeInput = document.getElementById('prodKode');
+  if (kodeInput) {
+    kodeInput.value = nextCode;
+    if (typeof syncClearButtonState === 'function') syncClearButtonState(kodeInput);
+    if (typeof updateProductStockClarification === 'function') updateProductStockClarification();
+  }
+}
+
+// 2. Hitung Cepat DP (30%, 50%, atau Lunas) untuk Pesanan Mebel
+function isiDpCepat(persen) {
+  const qty = Math.max(0, Number((document.getElementById('trxQty') || {}).value || 0));
+  const harga = Math.max(0, Number((document.getElementById('trxHargaSatuan') || {}).value || 0));
+  const ongkir = Math.max(0, Number((document.getElementById('trxOngkir') || {}).value || 0));
+  const total = (qty * harga) + ongkir;
+
+  if (total <= 0) {
+    alert('Pilih barang dan masukkan jumlah (Qty) terlebih dahulu.');
+    return;
+  }
+
+  const dpInput = document.getElementById('trxDp');
+  if (dpInput) {
+    dpInput.value = Math.round((total * persen) / 100);
+    if (typeof syncClearButtonState === 'function') syncClearButtonState(dpInput);
+    if (typeof updateTrxPreview === 'function') updateTrxPreview();
+    dpInput.dispatchEvent(new Event('input'));
+  }
+}
+
+// 3. Terapkan Bahasa Awam, Tombol Otomatis, & Peringatan Mode Tamu
+function terapkanUxAwamMebel() {
+  // A. Tambahkan tombol "Otomatis" di samping label Kode Barang
+  const lblKode = document.querySelector('label[for="prodKode"]');
+  if (lblKode && !document.getElementById('btnAutoKodeMebel')) {
+    lblKode.style.display = 'flex';
+    lblKode.style.justifyContent = 'space-between';
+    lblKode.style.alignItems = 'center';
+    lblKode.innerHTML = `
+      <span>Kode Barang</span>
+      <button id="btnAutoKodeMebel" type="button" onclick="buatKodeMebelOtomatis()" 
+        style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;padding:2px 8px;font-size:10.5px;font-weight:700;cursor:pointer;">
+        ✨ Buat Otomatis
+      </button>
+    `;
+  }
+
+  // B. Tambahkan tombol cepat DP 30%, 50%, dan Lunas di bawah kolom Uang Muka / DP
+  const dpGroup = document.getElementById('trxDpGroup');
+  if (dpGroup && !document.getElementById('quickDpBtns')) {
+    const btnRow = document.createElement('div');
+    btnRow.id = 'quickDpBtns';
+    btnRow.style.cssText = 'display:flex;gap:5px;margin-top:4px;flex-wrap:wrap;';
+    btnRow.innerHTML = `
+      <button type="button" class="btn btn-light btn-sm" style="padding:2px 8px;min-height:24px;font-size:11px;" onclick="isiDpCepat(30)">DP 30%</button>
+      <button type="button" class="btn btn-light btn-sm" style="padding:2px 8px;min-height:24px;font-size:11px;" onclick="isiDpCepat(50)">DP 50%</button>
+      <button type="button" class="btn btn-light btn-sm" style="padding:2px 8px;min-height:24px;font-size:11px;" onclick="isiDpCepat(100)">Lunas 100%</button>
+    `;
+    dpGroup.appendChild(btnRow);
+  }
+
+  // C. Ubah istilah teknis menjadi bahasa sehari-hari yang mudah dipahami
+  const gantiTeks = {
+    'Inventaris & Opname': 'Stok & Cek Barang',
+    'Stock Opname Fisik': 'Cek & Cocokkan Stok Fisik',
+    'Catatan Opname Stok': 'Riwayat Cek Stok Fisik',
+    'Riwayat Mutasi Stok': 'Riwayat Keluar-Masuk Barang',
+    'Biaya Harian': 'Pengeluaran Toko / Bengkel'
+  };
+  document.querySelectorAll('h1, h3.card-title, .nav-label, .mini-kpi span').forEach(el => {
+    const txt = el.textContent.trim();
+    if (gantiTeks[txt]) {
+      el.textContent = gantiTeks[txt];
+    }
+  });
+
+  // D. Sesuaikan contoh pengisian (placeholder) khas toko mebel
+  const placeholders = {
+    prodNama: 'Contoh: Lemari Jati 2 Pintu / Kursi Tamu',
+    prodKategori: 'Contoh: Lemari, Meja, Kursi, Bahan Baku',
+    trxPelanggan: 'Ketik nama pembeli',
+    trxOngkir: 'Biaya kirim / rakit (0 jika gratis)'
+  };
+  Object.keys(placeholders).forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.placeholder = placeholders[id];
+  });
+
+  // E. Beri catatan ramah di layar awal di bawah tombol Mode Tamu
+  const guestBtn = document.querySelector('#entryGate .entry-btn');
+  if (guestBtn && !document.getElementById('guestWarningHint')) {
+    const hint = document.createElement('p');
+    hint.id = 'guestWarningHint';
+    hint.style.cssText = 'margin:-10px 0 0;font-size:11px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;padding:6px 8px;border-radius:8px;line-height:1.35;';
+    hint.textContent = '⚠️ Mode Tamu hanya menyimpan data di HP/Laptop ini. Gunakan Akun Google agar data aman.';
+    guestBtn.insertAdjacentElement('afterend', hint);
+  }
+}
+
+// Otomatis isi kode barang saat form produk di-reset atau baru dibuka
+const _resetProductFormAsli = resetProductForm;
+resetProductForm = function() {
+  _resetProductFormAsli();
+  buatKodeMebelOtomatis();
+};
+
+const _openExpenseModalAsli = openExpenseModal;
+openExpenseModal = function() {
+  _openExpenseModalAsli();
+  const expKet = document.getElementById('expKeterangan');
+  if (expKet) expKet.placeholder = 'Contoh: beli lem kayu, amplas, bensin pick-up, makan tukang';
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  terapkanUxAwamMebel();
+  const kodeInput = document.getElementById('prodKode');
+  if (kodeInput && !kodeInput.value.trim()) {
+    buatKodeMebelOtomatis();
+  }
+});
+</script>
+<script>
+// ============================================================================
+// SISTEM MULTI-BARANG (KERANJANG) & SPESIFIKASI UKURAN/WARNA MEBEL
+// ============================================================================
+let keranjangMebel = [];
+
+// 1. Suntikkan kolom Spesifikasi Ukuran/Warna & wadah Keranjang ke Form Transaksi
+function initMultiBarangMebelUI() {
+  const trxFormGrid = document.querySelector('#page-transaksi .form-grid');
+  const hargaGroup = document.getElementById('trxHargaSatuan')?.closest('.field-group');
+  if (!trxFormGrid || !hargaGroup || document.getElementById('trxSpekGroup')) return;
+
+  // A. Tambah kolom Spesifikasi Ukuran / Warna Finishing
+  const spekGroup = document.createElement('div');
+  spekGroup.id = 'trxSpekGroup';
+  spekGroup.className = 'field-group';
+  spekGroup.innerHTML = `
+    <label class="field-label" for="trxSpek">Spesifikasi Ukuran / Warna</label>
+    <div class="input-with-clear">
+      <input id="trxSpek" placeholder="Contoh: 120x200 cm, Natural Doff" oninput="onClearableInput(this)" />
+      <button type="button" class="clear-inline-btn" title="Hapus" onclick="clearFieldAndRun('trxSpek')">×</button>
+    </div>
+  `;
+  hargaGroup.insertAdjacentElement('afterend', spekGroup);
+
+  // B. Tambah Tombol "+ Tambah ke Daftar Pesanan" tepat di bawah Harga & Spesifikasi
+  const addCartWrap = document.createElement('div');
+  addCartWrap.className = 'field-group';
+  addCartWrap.style.justifyContent = 'flex-end';
+  addCartWrap.innerHTML = `
+    <label class="field-label" style="visibility:hidden;">Aksi Item</label>
+    <button type="button" class="btn btn-success" style="width:100%;" onclick="tambahItemKeKeranjangMebel()">
+      + Tambah ke Daftar Pesanan
+    </button>
+  `;
+  spekGroup.insertAdjacentElement('afterend', addCartWrap);
+
+  // C. Tambah Tabel Daftar Barang Pesanan di atas kotak Preview Total
+  const previewBox = document.querySelector('#page-transaksi .preview-box');
+  if (previewBox && !document.getElementById('keranjangMebelBox')) {
+    const cartBox = document.createElement('div');
+    cartBox.id = 'keranjangMebelBox';
+    cartBox.style.cssText = 'margin-bottom:10px;border:1px solid var(--border);border-radius:9px;padding:10px;background:#f8fafc;';
+    cartBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:12.5px;color:var(--text-main);">🛒 Daftar Barang dalam 1 Nota (<span id="cartItemCount">0</span> item)</strong>
+        <button type="button" class="btn btn-light btn-sm" style="min-height:26px;padding:2px 8px;font-size:11px;" onclick="kosongkanKeranjangMebel()">Kosongkan</button>
+      </div>
+      <div class="table-wrap">
+        <table style="min-width:520px;">
+          <thead>
+            <tr>
+              <th>Barang</th>
+              <th>Spesifikasi Ukuran/Warna</th>
+              <th>Qty</th>
+              <th>Harga Satuan</th>
+              <th>Subtotal</th>
+              <th>Hapus</th>
+            </tr>
+          </thead>
+          <tbody id="keranjangMebelBody">
+            <tr><td class="empty-row" colspan="6">Belum ada barang ditambahkan. Pilih barang lalu klik "+ Tambah ke Daftar Pesanan".</td></tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+    previewBox.insertAdjacentElement('beforebegin', cartBox);
+  }
+}
+
+// 2. Fungsi Tambah Item ke Daftar Pesanan
+function tambahItemKeKeranjangMebel() {
+  const kodeBarang = (document.getElementById('trxKode')?.value || '').trim();
+  const qty = Math.max(0, Number(document.getElementById('trxQty')?.value || 0));
+  const spek = (document.getElementById('trxSpek')?.value || '').trim();
+  const statusKirim = (document.getElementById('trxStatusKirim')?.value || 'Selesai / Diambil');
+  const isCustom = statusKirim === 'Proses Produksi (Custom)';
+
+  if (!kodeBarang || qty < 1) {
+    alert('Pilih barang dan masukkan jumlah (Qty) minimal 1 sebelum menambah ke daftar.');
+    return;
+  }
+
+  const prod = findProductByCodeOrName(kodeBarang);
+  if (!prod) {
+    alert('Barang tidak ditemukan di kartu stok.');
+    return;
+  }
+
+  // Cek total qty barang yang sama di keranjang agar tidak melebihi stok gudang
+  const qtySudahDiKeranjang = keranjangMebel
+    .filter(item => item.kodeBarang === prod.kodeBarang)
+    .reduce((sum, item) => sum + item.qty, 0);
+
+  if (!isCustom && (qtySudahDiKeranjang + qty) > Number(prod.stokSistem || 0)) {
+    alert(`Stok "${prod.namaBarang}" tidak cukup (tersisa ${fmtNum(prod.stokSistem)} ${prod.satuan || 'unit'}). Ubah status pesanan ke "Proses Produksi (Custom)" jika barang baru akan dibuat.`);
+    return;
+  }
+
+  const hargaInput = Number(document.getElementById('trxHargaSatuan')?.value);
+  const hargaSatuan = (!isNaN(hargaInput) && hargaInput > 0) ? hargaInput : Number(prod.hargaJual || 0);
+
+  keranjangMebel.push({
+    kodeBarang: prod.kodeBarang,
+    namaBarang: prod.namaBarang,
+    satuan: prod.satuan || 'unit',
+    hargaModal: Number(prod.hargaModal || 0),
+    qty: qty,
+    hargaSatuan: hargaSatuan,
+    spesifikasi: spek || '-',
+    subtotal: qty * hargaSatuan
+  });
+
+  // Reset input item agar siap memilih barang berikutnya
+  ['trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan', 'trxSpek'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  if (typeof syncAllClearButtons === 'function') syncAllClearButtons();
+
+  renderKeranjangMebel();
+  updateTrxPreview();
+}
+
+function hapusItemKeranjangMebel(idx) {
+  keranjangMebel.splice(idx, 1);
+  renderKeranjangMebel();
+  updateTrxPreview();
+}
+
+function kosongkanKeranjangMebel() {
+  keranjangMebel = [];
+  renderKeranjangMebel();
+  updateTrxPreview();
+}
+
+function renderKeranjangMebel() {
+  const tbody = document.getElementById('keranjangMebelBody');
+  const countEl = document.getElementById('cartItemCount');
+  if (!tbody) return;
+  if (countEl) countEl.textContent = fmtNum(keranjangMebel.length);
+
+  if (!keranjangMebel.length) {
+    tbody.innerHTML = '<tr><td class="empty-row" colspan="6">Belum ada barang ditambahkan. Pilih barang lalu klik "+ Tambah ke Daftar Pesanan".</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = keranjangMebel.map((item, idx) => `
+    <tr>
+      <td><b>${escapeHtml(item.namaBarang)}</b></td>
+      <td class="col-wrap">${escapeHtml(item.spesifikasi)}</td>
+      <td>${fmtNum(item.qty)} ${escapeHtml(item.satuan)}</td>
+      <td>${fmt(item.hargaSatuan)}</td>
+      <td><b>${fmt(item.subtotal)}</b></td>
+      <td><button type="button" class="btn btn-danger btn-sm" style="min-height:26px;padding:2px 8px;" onclick="hapusItemKeranjangMebel(${idx})">×</button></td>
+    </tr>
+  `).join('');
+}
+
+// 3. Perbarui Hitungan Preview Total (Mendukung Keranjang Multi-Barang maupun Input Langsung 1 Barang)
+updateTrxPreview = function() {
+  const code = document.getElementById('trxKode')?.value || '';
+  const prod = findProductByCodeOrName(code);
+  const qty = Math.max(0, Number(document.getElementById('trxQty')?.value || 0));
+  const hargaInput = Number(document.getElementById('trxHargaSatuan')?.value);
+  const harga = !isNaN(hargaInput) && hargaInput > 0 ? hargaInput : (prod ? Number(prod.hargaJual || 0) : 0);
+  const ongkir = Math.max(0, Number((document.getElementById('trxOngkir') || {}).value || 0));
+  const statusKirim = (document.getElementById('trxStatusKirim') || {}).value || 'Selesai / Diambil';
+  const metode = document.getElementById('trxMetode')?.value || 'Tunai';
+  const dp = Math.max(0, Number(document.getElementById('trxDp')?.value || 0));
+
+  const subtotalKeranjang = keranjangMebel.reduce((sum, it) => sum + it.subtotal, 0);
+  const subtotalInputAktif = (prod && qty > 0) ? (qty * harga) : 0;
+  const totalPenjualan = Math.max(0, subtotalKeranjang + subtotalInputAktif + ongkir);
+  const sisa = metode === 'Piutang' ? Math.max(0, totalPenjualan - dp) : 0;
+
+  let stokText = keranjangMebel.length
+    ? `Daftar Pesanan: ${fmtNum(keranjangMebel.length)} jenis barang siap disimpan`
+    : 'Stok Tersedia: pilih barang terlebih dahulu';
+
+  if (prod) {
+    stokText = statusKirim === 'Proses Produksi (Custom)'
+      ? `Mode Custom: Stok gudang (${fmtNum(prod.stokSistem)}) tidak dipotong`
+      : `Stok Tersedia (${prod.namaBarang}): ${fmtNum(prod.stokSistem)} ${prod.satuan || 'unit'}`;
+  }
+
+  document.getElementById('trxStokInfo').textContent = stokText;
+  document.getElementById('trxTotalPreview').textContent = `Total (+Ongkir): ${fmt(totalPenjualan)}`;
+  document.getElementById('trxSisaPreview').textContent = `Sisa Piutang: ${fmt(sisa)}`;
+};
+
+// Sesuaikan tombol cepat DP agar membaca total keranjang juga
+isiDpCepat = function(persen) {
+  const code = document.getElementById('trxKode')?.value || '';
+  const prod = findProductByCodeOrName(code);
+  const qty = Math.max(0, Number(document.getElementById('trxQty')?.value || 0));
+  const harga = Math.max(0, Number(document.getElementById('trxHargaSatuan')?.value || 0));
+  const ongkir = Math.max(0, Number(document.getElementById('trxOngkir')?.value || 0));
+
+  const subtotalKeranjang = keranjangMebel.reduce((sum, it) => sum + it.subtotal, 0);
+  const subtotalInputAktif = (prod && qty > 0) ? (qty * harga) : 0;
+  const total = subtotalKeranjang + subtotalInputAktif + ongkir;
+
+  if (total <= 0) {
+    alert('Tambahkan minimal 1 barang ke daftar pesanan terlebih dahulu.');
+    return;
+  }
+
+  const dpInput = document.getElementById('trxDp');
+  if (dpInput) {
+    dpInput.value = Math.round((total * persen) / 100);
+    if (typeof syncClearButtonState === 'function') syncClearButtonState(dpInput);
+    updateTrxPreview();
+    dpInput.dispatchEvent(new Event('input'));
+  }
+};
+
+// 4. Simpan Transaksi Multi-Barang + Spesifikasi Ukuran/Warna
+simpanTransaksi = function() {
+  const pelanggan = document.getElementById('trxPelanggan').value.trim();
+  const noWa = document.getElementById('trxWa').value.trim();
+  const ongkir = Math.max(0, Number((document.getElementById('trxOngkir') || {}).value || 0));
 </body>
 </html>
