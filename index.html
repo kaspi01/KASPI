@@ -2848,36 +2848,47 @@ function exitToEntryGate() {
     }
 
     async function muatDataDariGoogleSheets(email) {
-      if (!GAS_CLOUD_URL.startsWith('http') || !email) return false;
-      try {
-        const cleanEmail = String(email).trim().toLowerCase();
-        const token = getGoogleSessionToken();
-        const targetGoogleKey = `${STORAGE_KEY}_GOOGLE_${encodeURIComponent(cleanEmail)}`;
-       const url = `${GAS_CLOUD_URL}?action=loadCloud&email=${encodeURIComponent(cleanEmail)}&token=${encodeURIComponent(token)}`;
+  if (!GAS_CLOUD_URL.startsWith('http') || !email) return false;
+  try {
+    const cleanEmail = String(email).trim().toLowerCase();
+    const token = getGoogleSessionToken();
+    const targetGoogleKey = `${STORAGE_KEY}_GOOGLE_${encodeURIComponent(cleanEmail)}`;
+    const url = `${GAS_CLOUD_URL}?action=loadCloud&email=${encodeURIComponent(cleanEmail)}&token=${encodeURIComponent(token)}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const hasil = await res.json();
 
-        const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const hasil = await res.json();
+    if (hasil && (hasil.status === 'unauthorized' || String(hasil.error || '').includes('token'))) {
+      console.warn('Token Google kadaluarsa, memuat salinan lokal perangkat.');
+      return false;
+    }
 
-        if (hasil && hasil.status === 'unauthorized') {
-          console.warn('Token Google kadaluarsa, memuat salinan lokal perangkat.');
-          return false;
-        }
-
-        if (hasil && hasil.status === 'ok' && hasil.data && typeof hasil.data === 'object') {
-          const rawStr = hasil.data[targetGoogleKey] ?? hasil.data[STORAGE_KEY];
-          if (rawStr != null) {
-            const parsed = pruneStateForLongTerm(JSON.parse(String(rawStr)));
-            _simpanLokalAsli.call(localStorage, targetGoogleKey, JSON.stringify(parsed));
-            return true;
-          }
-        }
-        return false;
-      } catch (e) {
-        console.error('Gagal memuat data cloud:', e);
-        return false;
+    if (hasil && (hasil.ok === true || hasil.status === 'ok') && hasil.data && typeof hasil.data === 'object') {
+      const d = hasil.data;
+      if (d.PRODUK || d.TRANSAKSI || d.MUTASI || d.LOGS) {
+        const assembled = pruneStateForLongTerm({
+          version: 8,
+          produk: d.PRODUK ? JSON.parse(String(d.PRODUK)) : [],
+          transaksi: d.TRANSAKSI ? JSON.parse(String(d.TRANSAKSI)) : [],
+          mutasi: d.MUTASI ? JSON.parse(String(d.MUTASI)) : [],
+          logs: d.LOGS ? JSON.parse(String(d.LOGS)) : []
+        });
+        _simpanLokalAsli.call(localStorage, targetGoogleKey, JSON.stringify(assembled));
+        return true;
+      }
+      const rawStr = d[targetGoogleKey] ?? d[STORAGE_KEY] ?? d.LEGACY;
+      if (rawStr != null) {
+        const parsed = pruneStateForLongTerm(JSON.parse(String(rawStr)));
+        _simpanLokalAsli.call(localStorage, targetGoogleKey, JSON.stringify(parsed));
+        return true;
       }
     }
+    return false;
+  } catch (e) {
+    console.error('Gagal memuat data cloud:', e);
+    return false;
+  }
+}
 
     async function simpanDataKeGoogleSheets() {
       if (localStorage.getItem('kaspi_active_mode') !== 'google') return;
@@ -3345,9 +3356,10 @@ function saveLocalState(st) {
       const dailyMap = {};
       validFilteredTrx.forEach(t => {
         const jual = Number(t.totalPenjualan || 0);
+        const ongkir = Number(t.ongkir || 0);
         const ops = Number(t.biayaOperasional || 0);
         const laba = Number(t.labaBersih || 0);
-        const modalItem = Math.max(0, jual - ops - laba);
+        const modalItem = Math.max(0, jual - ongkir - ops - laba);
         const sisa = Number(t.sisaPiutang || 0);
         totalPenjualan += jual;
         totalModal += modalItem;
@@ -6257,5 +6269,180 @@ window.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('DOMContentLoaded', initMultiBarangMebelUI);
 })();
   </script>
+<script>
+(function () {
+  // A. Tambah Input Alamat Kirim, Diskon Nego, & Filter Status Kirim
+  function pasangFieldMebelTambahan() {
+    var waGroup = document.getElementById('trxWa') && document.getElementById('trxWa').closest('.field-group');
+    if (waGroup && !document.getElementById('trxAlamat')) {
+      var alamatDiv = document.createElement('div');
+      alamatDiv.className = 'field-group';
+      alamatDiv.innerHTML =
+        '<label class="field-label" for="trxAlamat">Alamat Pengiriman (Opsional)</label>' +
+        '<div class="input-with-clear">' +
+          '<input id="trxAlamat" placeholder="Contoh: Jl. Merdeka No. 12, Patokan..." oninput="onClearableInput(this)" />' +
+          '<button type="button" class="clear-inline-btn" onclick="clearFieldAndRun(\'trxAlamat\')">×</button>' +
+        '</div>';
+      waGroup.insertAdjacentElement('afterend', alamatDiv);
+    }
+
+    var ongkirGroup = document.getElementById('trxOngkir') && document.getElementById('trxOngkir').closest('.field-group');
+    if (ongkirGroup && !document.getElementById('trxDiskon')) {
+      var diskonDiv = document.createElement('div');
+      diskonDiv.className = 'field-group';
+      diskonDiv.innerHTML =
+        '<label class="field-label" for="trxDiskon">Diskon / Potongan Nego (Rp)</label>' +
+        '<div class="input-with-clear">' +
+          '<input id="trxDiskon" type="number" min="0" placeholder="0 jika tidak ada" oninput="onClearableInput(this, updateTrxPreview)" />' +
+          '<button type="button" class="clear-inline-btn" onclick="clearFieldAndRun(\'trxDiskon\', updateTrxPreview)">×</button>' +
+        '</div>';
+      ongkirGroup.insertAdjacentElement('afterend', diskonDiv);
+    }
+
+    var statusFilterGroup = document.getElementById('statusFilter') && document.getElementById('statusFilter').closest('.field-group');
+    if (statusFilterGroup && !document.getElementById('shipStatusFilter')) {
+      var shipFilterDiv = document.createElement('div');
+      shipFilterDiv.className = 'field-group';
+      shipFilterDiv.innerHTML =
+        '<label class="field-label" for="shipStatusFilter">Status Kirim / Produksi</label>' +
+        '<select id="shipStatusFilter" onchange="loadDashboard()">' +
+          '<option value="ALL">Semua Pengiriman</option>' +
+          '<option value="Proses Produksi (Custom)">Proses Produksi</option>' +
+          '<option value="Siap Kirim">Siap Kirim</option>' +
+          '<option value="Selesai / Diambil">Selesai / Diambil</option>' +
+        '</select>';
+      statusFilterGroup.insertAdjacentElement('afterend', shipFilterDiv);
+    }
+  }
+
+  // B. Perbarui Preview Hitungan (Subtotal + Ongkir - Diskon)
+  var _prevUpdateTrxPreview = window.updateTrxPreview;
+  window.updateTrxPreview = function () {
+    if (typeof _prevUpdateTrxPreview === 'function') _prevUpdateTrxPreview();
+    var diskon = Math.max(0, Number((document.getElementById('trxDiskon') || {}).value || 0));
+    if (diskon > 0) {
+      var totEl = document.getElementById('trxTotalPreview');
+      var sisaEl = document.getElementById('trxSisaPreview');
+      var metode = (document.getElementById('trxMetode') || {}).value || 'Tunai';
+      var dp = Math.max(0, Number((document.getElementById('trxDp') || {}).value || 0));
+      var angkaLama = Number((totEl.textContent || '').replace(/\D/g, '')) || 0;
+      var totalBaru = Math.max(0, angkaLama - diskon);
+      totEl.textContent = 'Total Akhir: ' + fmt(totalBaru);
+      if (metode === 'Piutang') {
+        sisaEl.textContent = 'Sisa Piutang: ' + fmt(Math.max(0, totalBaru - dp));
+      }
+    }
+  };
+
+  // C. Simpan Alamat & Diskon ke Transaksi Terbaru saat Disimpan
+  var _prevSimpanTrx = window.simpanTransaksi;
+  window.simpanTransaksi = function () {
+    var alamatVal = ((document.getElementById('trxAlamat') || {}).value || '').trim();
+    var diskonVal = Math.max(0, Number((document.getElementById('trxDiskon') || {}).value || 0));
+    var idSebelum = ((loadLocalState().transaksi || [])[0] || {}).idTransaksi || '';
+
+    _prevSimpanTrx();
+
+    setTimeout(function () {
+      var st = loadLocalState();
+      var terbaru = (st.transaksi || [])[0];
+      if (terbaru && terbaru.idTransaksi !== idSebelum) {
+        terbaru.alamatKirim = alamatVal;
+        if (diskonVal > 0) {
+          terbaru.diskonPajak = diskonVal;
+          terbaru.totalPenjualan = Math.max(0, Number(terbaru.totalPenjualan || 0) - diskonVal);
+          terbaru.labaBersih = Number(terbaru.labaBersih || 0) - diskonVal;
+          if (terbaru.metodeBayar === 'Piutang') {
+            terbaru.sisaPiutang = Math.max(0, terbaru.totalPenjualan - Number(terbaru.dp || 0));
+            terbaru.statusPiutang = terbaru.sisaPiutang <= 0 ? 'Lunas' : terbaru.statusPiutang;
+          } else {
+            terbaru.dp = terbaru.totalPenjualan;
+          }
+        }
+        saveLocalState(st);
+        if (document.getElementById('trxAlamat')) document.getElementById('trxAlamat').value = '';
+        if (document.getElementById('trxDiskon')) document.getElementById('trxDiskon').value = '';
+        loadDashboard();
+      }
+    }, 650);
+  };
+
+  // D. Potong Stok Otomatis Saat Pesanan Custom Berubah Jadi Siap Kirim / Selesai
+  var _prevUbahStatus = window.ubahStatusPengiriman;
+  window.ubahStatusPengiriman = function (idTrx, statusBaru) {
+    var st = loadLocalState();
+    var trx = (st.transaksi || []).find(function (t) { return t.idTransaksi === idTrx; });
+    if (trx && trx.statusKirim === 'Proses Produksi (Custom)' && statusBaru !== 'Proses Produksi (Custom)' && !trx.stokSudahDipotong) {
+      if (confirm('Pesanan custom selesai produksi. Potong stok barang jadi dari kartu stok sekarang?')) {
+        var items = Array.isArray(trx.items) && trx.items.length ? trx.items : [{ kodeBarang: trx.kodeBarang, qty: trx.qty }];
+        items.forEach(function (it) {
+          var prod = (st.produk || []).find(function (p) { return p.kodeBarang === it.kodeBarang; });
+          if (prod) {
+            prod.stokSistem = Math.max(0, Number(prod.stokSistem || 0) - Number(it.qty || 0));
+            st.mutasi.unshift({
+              mutasiId: 'MUT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              waktu: nowFormatted(),
+              kodeBarang: prod.kodeBarang,
+              namaBarang: prod.namaBarang,
+              jenis: 'PENJUALAN',
+              perubahan: -Number(it.qty || 0),
+              stokAkhir: prod.stokSistem,
+              keterangan: 'Custom Selesai ' + idTrx + ' (' + trx.pelanggan + ')'
+            });
+          }
+        });
+        trx.stokSudahDipotong = true;
+        saveLocalState(st);
+      }
+    }
+    _prevUbahStatus(idTrx, statusBaru);
+  };
+
+  // E. Tombol Cepat "Lunas" 1-Klik & Filter Status Pengiriman di Tabel
+  window.lunasiPiutangCepat = function (idTrx) {
+    var st = loadLocalState();
+    var trx = (st.transaksi || []).find(function (t) { return t.idTransaksi === idTrx; });
+    if (!trx || trx.dibatalkan || Number(trx.sisaPiutang || 0) <= 0) return;
+    if (!confirm('Tandai nota ' + idTrx + ' (' + trx.pelanggan + ') LUNAS sebesar ' + fmt(trx.sisaPiutang) + '?')) return;
+    var sisa = Number(trx.sisaPiutang || 0);
+    trx.dp = Number(trx.dp || 0) + sisa;
+    trx.sisaPiutang = 0;
+    trx.statusPiutang = 'Lunas';
+    appendLocalLog(st, 'CICILAN', 'Pelunasan cepat ' + fmt(sisa) + ' untuk ' + idTrx);
+    saveLocalState(st);
+    loadDashboard();
+  };
+
+  var _prevRenderDash = window.renderDashboard;
+  window.renderDashboard = function (res) {
+    var shipFilter = (document.getElementById('shipStatusFilter') || {}).value || 'ALL';
+    if (res && Array.isArray(res.transaksiList) && shipFilter !== 'ALL') {
+      res = Object.assign({}, res, {
+        transaksiList: res.transaksiList.filter(function (t) {
+          return (t.statusKirim || 'Selesai / Diambil') === shipFilter;
+        })
+      });
+    }
+    _prevRenderDash(res);
+
+    var trxList = (res && res.transaksiList) || [];
+    document.querySelectorAll('#trxTableBody tr').forEach(function (tr, idx) {
+      var t = trxList[idx];
+      if (!t || t.dibatalkan || Number(t.sisaPiutang || 0) <= 0) return;
+      var actionBox = tr.querySelector('td:last-child div');
+      if (actionBox && !actionBox.querySelector('.btn-lunas-cepat')) {
+        var btnLunas = document.createElement('button');
+        btnLunas.type = 'button';
+        btnLunas.className = 'btn btn-success btn-sm btn-lunas-cepat';
+        btnLunas.textContent = '✓ Lunas';
+        btnLunas.onclick = function () { lunasiPiutangCepat(t.idTransaksi); };
+        actionBox.prepend(btnLunas);
+      }
+    });
+  };
+
+  window.addEventListener('DOMContentLoaded', pasangFieldMebelTambahan);
+})();
+</script>
 </body>
 </html>
