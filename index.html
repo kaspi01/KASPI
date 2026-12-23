@@ -5986,28 +5986,28 @@ renderKeranjangMebel();
 updateTrxPreview();
 }
 function renderKeranjangMebel() {
-var box = document.getElementById('keranjangMebelBox');
-var tbody = document.getElementById('keranjangMebelBody');
-var countEl = document.getElementById('cartItemCount');
-if (countEl) countEl.textContent = fmtNum(keranjangMebel.length);
-if (box) box.style.display = keranjangMebel.length > 0 ? 'block' : 'none';
-if (!tbody) return;
-tbody.innerHTML = keranjangMebel.map(function (it, idx) {
-return '' +
-'' + escapeHtml(it.namaBarang) + '' +
-'' + fmtNum(it.qty) + ' ' + escapeHtml(it.satuan) + '' +
-'' + fmt(it.hargaSatuan) + '' +
-'' + fmt(it.subtotal) + '' +
-'×' +
-'';
-}).join('');
-tbody.querySelectorAll('button[data-idx]').forEach(function (btn) {
-btn.onclick = function () {
-keranjangMebel.splice(Number(btn.getAttribute('data-idx')), 1);
-renderKeranjangMebel();
-updateTrxPreview();
-};
-});
+  var box = document.getElementById('keranjangMebelBox');
+  var tbody = document.getElementById('keranjangMebelBody');
+  var countEl = document.getElementById('cartItemCount');
+  if (countEl) countEl.textContent = fmtNum(keranjangMebel.length);
+  if (box) box.style.display = keranjangMebel.length > 0 ? 'block' : 'none';
+  if (!tbody) return;
+  tbody.innerHTML = keranjangMebel.map(function (it, idx) {
+    return '<tr>' +
+      '<td><b>' + escapeHtml(it.namaBarang) + '</b></td>' +
+      '<td>' + fmtNum(it.qty) + ' ' + escapeHtml(it.satuan) + '</td>' +
+      '<td>' + fmt(it.hargaSatuan) + '</td>' +
+      '<td><b>' + fmt(it.subtotal) + '</b></td>' +
+      '<td><button type="button" class="btn btn-danger btn-sm" data-idx="' + idx + '">×</button></td>' +
+    '</tr>';
+  }).join('');
+  tbody.querySelectorAll('button[data-idx]').forEach(function (btn) {
+    btn.onclick = function () {
+      keranjangMebel.splice(Number(btn.getAttribute('data-idx')), 1);
+      renderKeranjangMebel();
+      updateTrxPreview();
+    };
+  });
 }
 function collectOrderItems(includeDraftRow) {
 var items = keranjangMebel.slice();
