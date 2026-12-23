@@ -4772,23 +4772,25 @@ function saveLocalState(st) {
         `
           <div class="sec">Daftar Transaksi & Piutang</div>
           <table class="full-table" align="left">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Tanggal</th>
-                <th>Pelanggan</th>
-                <th>No. WA</th>
-                <th>Barang</th>
-                <th>Qty</th>
-                <th>Pembayaran</th>
-                <th>Total (Rp)</th>
-                <th>Laba Bersih (Rp)</th>
-                <th>Belum Dibayar (Piutang) (Rp)</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>${rows || '<tr><td colspan="12">Tidak ada data</td></tr>'}${totalRow}</tbody>
-          </table>
+            <table>
+  <thead>
+    <tr>
+      <th>No</th>
+      <th>Tanggal</th>
+      <th>Pelanggan</th>
+      <th>Produk</th>
+      <th>Qty</th>
+      <th>Subtotal</th>
+      <th>Diskon</th>
+      <th>Total</th>
+      <th>Status Bayar</th>
+      <th>Pengiriman</th>
+      <th>Catatan</th>
+      <th>Aksi</th>
+    </tr>
+  </thead>
+  <tbody id="trxTableBody"></tbody>
+</table>
         `
       );
       triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
@@ -5871,9 +5873,50 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   };
  function bungkusFormKeTigaKotakMebel() {
+  const form = document.getElementById('trxForm'); // sesuaikan ID form kamu
+  if (!form || form.dataset.wrapped3Kotak === '1') return;
+
+  // Pindahkan / kelompokkan field ke 3 kotak langkah di sini
+  // ...
+
+  form.dataset.wrapped3Kotak = '1';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  bungkusFormKeTigaKotakMebel();
+  if (typeof renderDashboard === 'function') {
+    renderDashboard();
+  }
+});
+
   const form =
     document.getElementById('formTransaksiPenjualan') ||
     document.getElementById('formTransaksi') ||
+    <!-- Di dalam form transaksi -->
+<div id="trxStepBoxes">
+  <section class="trx-step-box" data-step="1">
+    <h4>1. Pelanggan & Produk</h4>
+    <!-- input pelanggan, produk, qty, dll. -->
+  </section>
+
+  <section class="trx-step-box" data-step="2">
+    <h4>2. Alamat & Pengiriman</h4>
+    <input type="text" id="trxAlamat" placeholder="Alamat pengiriman mebel" />
+  </section>
+
+  <section class="trx-step-box" data-step="3">
+    <h4>3. Diskon & Pembayaran</h4>
+    <input type="number" id="trxDiskon" min="0" value="0" placeholder="Diskon (Rp)" />
+  </section>
+</div>
+
+<!-- Di toolbar filter transaksi -->
+<select id="shipStatusFilter">
+  <option value="">Semua Status Kirim</option>
+  <option value="menunggu">Menunggu</option>
+  <option value="dikirim">Dikirim</option>
+  <option value="selesai">Selesai</option>
+</select>
     document.querySelector('#tab-transaksi form, #section-transaksi form, form');
 
   if (!form) return;
