@@ -5844,7 +5844,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!formGrid || document.getElementById('trxCleanWrapper')) return;
 
     var elKode = document.getElementById('trxKode');
-    if (elKode && elKode.closest('.field-group')) elKode.closest('.field-group').remove();
+    if (elKode && elKode.closest('.field-group')) elKode.closest('.field-group').style.display = 'none';
     var elOngkir = document.getElementById('trxOngkir');
     if (elOngkir && elOngkir.closest('.field-group')) elOngkir.closest('.field-group').remove();
 
@@ -6194,37 +6194,57 @@ saveLocalState(st);
 loadDashboard();
 };
 var _prevRenderDash = window.renderDashboard;
-window.renderDashboard = function (res) {
-var shipFilter = (document.getElementById('shipStatusFilter') || {}).value || 'ALL';
-if (res && Array.isArray(res.transaksiList) && shipFilter !== 'ALL') {
-res = Object.assign({}, res, {
-transaksiList: res.transaksiList.filter(function (t) {
-var stKirim = (t.statusKirim === 'Dikirim' || t.statusKirim === 'Siap Kirim') ? 'Dikirim' : 'Selesai / Diambil';
-return stKirim === shipFilter;
-})
-});
-}
-_prevRenderDash(res);
-document.getElementById('btnJsonBackup')?.remove();
-document.getElementById('btnJsonRestore')?.remove();
-var kpiOpsLabel = document.getElementById('kpiOps')?.previousElementSibling;
-if (kpiOpsLabel) kpiOpsLabel.textContent = 'Biaya Harian';
-var trxList = (res && res.transaksiList) || [];
-document.querySelectorAll('#trxTableBody tr').forEach(function (tr, idx) {
-var t = trxList[idx];
-if (!t || t.dibatalkan || Number(t.sisaPiutang || 0) <= 0) return;
-var actionBox = tr.querySelector('td:last-child div');
-if (actionBox && !actionBox.querySelector('.btn-lunas-cepat')) {
-var btnLunas = document.createElement('button');
-btnLunas.type = 'button';
-btnLunas.className = 'btn btn-success btn-sm btn-lunas-cepat';
-btnLunas.textContent = '✓ Lunas';
-btnLunas.onclick = function () { lunasiPiutangCepat(t.idTransaksi); };
-actionBox.prepend(btnLunas);
-}
-});
-};
-window.addEventListener('DOMContentLoaded', rapikanFormTransaksiProdukJadi);
+  window.renderDashboard = function (res) {
+    var shipFilter = (document.getElementById('shipStatusFilter') || {}).value || 'ALL';
+    if (res && Array.isArray(res.transaksiList) && shipFilter !== 'ALL') {
+      res = Object.assign({}, res, {
+        transaksiList: res.transaksiList.filter(function (t) {
+          var stKirim = (t.statusKirim === 'Dikirim' || t.statusKirim === 'Siap Kirim') ? 'Dikirim' : 'Selesai / Diambil';
+          return stKirim === shipFilter;
+        })
+      });
+    }
+    _prevRenderDash(res);
+    document.getElementById('btnJsonBackup')?.remove();
+    document.getElementById('btnJsonRestore')?.remove();
+    var kpiOpsLabel = document.getElementById('kpiOps')?.previousElementSibling;
+    if (kpiOpsLabel) kpiOpsLabel.textContent = 'Biaya Harian';
+
+    var trxList = (res && res.transaksiList) || [];
+    document.querySelectorAll('#trxTableBody tr').forEach(function (tr, idx) {
+      var t = trxList[idx];
+      if (!t || tr.querySelector('td.empty-row')) return;
+      var actionBox = tr.querySelector('td:last-child div');
+      if (!actionBox) return;
+
+      // Tambahkan tombol Lunas jika belum lunas
+      if (!t.dibatalkan && Number(t.sisaPiutang || 0) > 0 && !actionBox.querySelector('.btn-lunas-cepat')) {
+        var btnLunas = document.createElement('button');
+        btnLunas.type = 'button';
+        btnLunas.className = 'btn btn-success btn-sm btn-lunas-cepat';
+        btnLunas.textContent = '✓ Lunas';
+        btnLunas.onclick = function () { lunasiPiutangCepat(t.idTransaksi); };
+        actionBox.prepend(btnLunas);
+      }
+
+      // Rapikan semua tombol di kolom Aksi menjadi grid 2 kolom sejajar & seragam
+      actionBox.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(74px, 1fr));gap:5px;min-width:155px;max-width:175px;margin:0 auto;';
+      actionBox.querySelectorAll('button').forEach(function (b) {
+        b.style.width = '100%';
+        b.style.minHeight = '28px';
+        b.style.padding = '3px 6px';
+        b.style.fontSize = '11px';
+      });
+
+      // Jika jumlah tombol ganjil (misal 3 atau 5 tombol), tombol terakhir (Nota) melebar penuh agar simetris
+      var allBtns = actionBox.querySelectorAll('button');
+      if (allBtns.length % 2 === 1 && allBtns.length > 1) {
+        allBtns[allBtns.length - 1].style.gridColumn = '1 / -1';
+      }
+    });
+  };
+
+  window.addEventListener('DOMContentLoaded', rapikanFormTransaksiProdukJadi);
 })();
 </script>
 </body>
