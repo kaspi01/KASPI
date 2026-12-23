@@ -6217,95 +6217,86 @@ window.addEventListener('DOMContentLoaded', () => {
   </script>
 <script>
 (function () {
-// 1. Rapikan Form Input Transaksi Menjadi 3 Bagian Bersih + Opsi Lipat
-  function rapikanFormTransaksiAwam() {
+// 1. Rapikan Form Input Transaksi Produk Jadi (Semua Kolom Terbuka, Tanpa Opsi Custom/Spek/Ongkir/Diskon)
+  function rapikanFormTransaksiProdukJadi() {
     const pageTrx = document.getElementById('page-transaksi');
     if (!pageTrx) return;
     const formCard = pageTrx.querySelector('.card');
     const formGrid = formCard ? formCard.querySelector('.form-grid') : null;
     if (!formGrid || document.getElementById('trxCleanWrapper')) return;
 
-    // Sembunyikan kotak Kode Barang (karena sudah otomatis terisi di balik layar)
-    const kodeGroup = document.getElementById('trxKode')?.closest('.field-group');
-    if (kodeGroup) kodeGroup.style.display = 'none';
+    // Hapus/sembunyikan kolom yang tidak dipakai untuk toko mebel produk jadi
+    document.getElementById('trxKode')?.closest('.field-group')?.remove();
+    document.getElementById('trxSpekGroup')?.remove();
+    document.getElementById('trxOngkir')?.closest('.field-group')?.remove();
 
-    // Buat wadah 3 langkah yang bersih
+    // Ubah pilihan Status Pesanan / Kirim menjadi 2 opsi saja: Selesai / Diambil & Dikirim
+    const statusKirimEl = document.getElementById('trxStatusKirim');
+    if (statusKirimEl) {
+      statusKirimEl.innerHTML = `
+        <option value="Selesai / Diambil">Selesai / Diambil</option>
+        <option value="Dikirim">Dikirim</option>
+      `;
+    }
+
+    // Buat wadah 3 langkah dengan semua kolom terbuka rapi
     const wrapper = document.createElement('div');
     wrapper.id = 'trxCleanWrapper';
     wrapper.style.cssText = 'display:flex;flex-direction:column;gap:12px;margin-bottom:10px;';
 
     wrapper.innerHTML = `
-      <!-- BAGIAN 1: PEMBELI -->
       <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-          <strong style="font-size:12.5px;color:var(--blue);">1. Data Pembeli & Pesanan</strong>
-          <button type="button" id="btnToggleKontak" class="btn btn-light btn-sm" style="min-height:26px;padding:2px 9px;font-size:11px;">+ No. WA & Alamat</button>
+        <div style="margin-bottom:8px;">
+          <strong style="font-size:12.5px;color:var(--blue);">1. Data Pembeli & Pengiriman</strong>
         </div>
         <div id="gridStep1" class="form-grid" style="margin-bottom:0;"></div>
-        <div id="extraStep1" class="form-grid hidden-section" style="margin-top:8px;margin-bottom:0;padding-top:8px;border-top:1px dashed var(--border);"></div>
       </div>
 
-      <!-- BAGIAN 2: BARANG -->
       <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+        <div style="margin-bottom:8px;">
           <strong style="font-size:12.5px;color:var(--blue);">2. Pilih Barang Mebel</strong>
-          <button type="button" id="btnToggleSpek" class="btn btn-light btn-sm" style="min-height:26px;padding:2px 9px;font-size:11px;">+ Catatan Kayu / Ukuran</button>
         </div>
         <div id="gridStep2" class="form-grid" style="margin-bottom:0;"></div>
-        <div id="extraStep2" class="hidden-section" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);"></div>
       </div>
 
-      <!-- BAGIAN 3: PEMBAYARAN -->
       <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+        <div style="margin-bottom:8px;">
           <strong style="font-size:12.5px;color:var(--blue);">3. Pembayaran</strong>
-          <button type="button" id="btnToggleBiaya" class="btn btn-light btn-sm" style="min-height:26px;padding:2px 9px;font-size:11px;">+ Ongkir & Diskon Nego</button>
         </div>
         <div id="gridStep3" class="form-grid" style="margin-bottom:0;"></div>
-        <div id="extraStep3" class="form-grid hidden-section" style="margin-top:8px;margin-bottom:0;padding-top:8px;border-top:1px dashed var(--border);"></div>
       </div>
     `;
 
     formGrid.insertAdjacentElement('beforebegin', wrapper);
 
-    // Pindahkan elemen ke kelompok masing-masing
     const g1 = document.getElementById('gridStep1');
-    const ex1 = document.getElementById('extraStep1');
     const g2 = document.getElementById('gridStep2');
-    const ex2 = document.getElementById('extraStep2');
     const g3 = document.getElementById('gridStep3');
-    const ex3 = document.getElementById('extraStep3');
-
     const moveEl = (el, target) => { if (el && target) target.appendChild(el); };
 
-    // Step 1
+    // Step 1: Pembeli, No. WA, Alamat Kirim, Status Pesanan
     moveEl(document.getElementById('trxPelanggan')?.closest('.field-group'), g1);
-    moveEl(document.getElementById('trxStatusKirim')?.closest('.field-group'), g1);
-    moveEl(document.getElementById('trxWa')?.closest('.field-group'), ex1);
+    moveEl(document.getElementById('trxWa')?.closest('.field-group'), g1);
 
-    // Tambah input Alamat di extra Step 1
     if (!document.getElementById('trxAlamat')) {
       const alamatDiv = document.createElement('div');
       alamatDiv.className = 'field-group';
       alamatDiv.innerHTML = `
-        <label class="field-label" for="trxAlamat">Alamat Kirim (Opsional)</label>
+        <label class="field-label" for="trxAlamat">Alamat Pengiriman (Opsional)</label>
         <div class="input-with-clear">
           <input id="trxAlamat" placeholder="Contoh: Jl. Merdeka No. 12..." oninput="onClearableInput(this)" />
           <button type="button" class="clear-inline-btn" onclick="clearFieldAndRun('trxAlamat')">×</button>
         </div>`;
-      ex1.appendChild(alamatDiv);
+      g1.appendChild(alamatDiv);
     }
+    moveEl(statusKirimEl?.closest('.field-group'), g1);
 
-    // Step 2
+    // Step 2: Pilih Barang, Qty, Harga Satuan, Tombol Tambah Barang Lain
     moveEl(document.getElementById('trxProdukPicker')?.closest('.field-group'), g2);
     moveEl(document.getElementById('trxQty')?.closest('.field-group'), g2);
     moveEl(document.getElementById('trxHargaSatuan')?.closest('.field-group'), g2);
 
-    const spekGroup = document.getElementById('trxSpekGroup');
     const btnCartGroup = document.getElementById('btnTambahKeranjangMebel')?.closest('.field-group');
-    moveEl(spekGroup, ex2);
-
-    // Buat tombol "+ Tambah ke Daftar Pesanan" lebih ringkas di bawah Step 2
     if (btnCartGroup) {
       const lbl = btnCartGroup.querySelector('label');
       if (lbl) lbl.remove();
@@ -6316,187 +6307,129 @@ window.addEventListener('DOMContentLoaded', () => {
         btnCart.style.width = 'auto';
         btnCart.textContent = '+ Tambah Barang Lain ke Nota Ini';
       }
-      document.getElementById('gridStep2').parentElement.appendChild(btnCartGroup);
+      g2.parentElement.appendChild(btnCartGroup);
     }
 
-    // Step 3
+    // Step 3: Metode Bayar, DP, Jatuh Tempo
     moveEl(document.getElementById('trxMetode')?.closest('.field-group'), g3);
     moveEl(document.getElementById('trxDpGroup'), g3);
     moveEl(document.getElementById('trxTempoGroup'), g3);
-    moveEl(document.getElementById('trxOngkir')?.closest('.field-group'), ex3);
-
-    // Tambah Diskon di extra Step 3
-    if (!document.getElementById('trxDiskon')) {
-      const diskonDiv = document.createElement('div');
-      diskonDiv.className = 'field-group';
-      diskonDiv.innerHTML = `
-        <label class="field-label" for="trxDiskon">Diskon / Potongan Nego (Rp)</label>
-        <div class="input-with-clear">
-          <input id="trxDiskon" type="number" min="0" placeholder="0 jika tidak ada" oninput="onClearableInput(this, updateTrxPreview)" />
-          <button type="button" class="clear-inline-btn" onclick="clearFieldAndRun('trxDiskon', updateTrxPreview)">×</button>
-        </div>`;
-      ex3.appendChild(diskonDiv);
-    }
 
     // Hapus form-grid lama yang sudah kosong
     formGrid.remove();
 
-    // Event tombol buka/tutup opsi tambahan
-    const setupToggle = (btnId, targetId, labelShow, labelHide) => {
-      const btn = document.getElementById(btnId);
-      const box = document.getElementById(targetId);
-      if (!btn || !box) return;
-      btn.onclick = () => {
-        const isHidden = box.classList.toggle('hidden-section');
-        btn.textContent = isHidden ? labelShow : labelHide;
-      };
-    };
-    setupToggle('btnToggleKontak', 'extraStep1', '+ No. WA & Alamat', '− Sembunyikan Kontak');
-    setupToggle('btnToggleSpek', 'extraStep2', '+ Catatan Kayu / Ukuran', '− Sembunyikan Catatan');
-    setupToggle('btnToggleBiaya', 'extraStep3', '+ Ongkir & Diskon Nego', '− Sembunyikan Ongkir/Diskon');
-
-    // Sembunyikan kotak keranjang jika masih 0 item agar tidak memenuhi layar
+    // Sembunyikan kolom Spesifikasi pada tabel keranjang sementara
     const cartBox = document.getElementById('keranjangMebelBox');
-    if (cartBox) cartBox.style.display = 'none';
+    if (cartBox) {
+      cartBox.style.display = 'none';
+      const thSpek = cartBox.querySelector('th:nth-child(2)');
+      if (thSpek && thSpek.textContent.trim() === 'Spesifikasi') thSpek.style.display = 'none';
+    }
 
-    // Tambah filter status kirim di bagian daftar transaksi bawah
+    // Filter Status Kirim di daftar transaksi bawah (tanpa Proses Produksi)
     const statusFilterGroup = document.getElementById('statusFilter')?.closest('.field-group');
     if (statusFilterGroup && !document.getElementById('shipStatusFilter')) {
       const shipFilterDiv = document.createElement('div');
       shipFilterDiv.className = 'field-group';
       shipFilterDiv.innerHTML = `
-        <label class="field-label" for="shipStatusFilter">Status Kirim / Produksi</label>
+        <label class="field-label" for="shipStatusFilter">Status Kirim</label>
         <select id="shipStatusFilter" onchange="loadDashboard()">
           <option value="ALL">Semua Pengiriman</option>
-          <option value="Proses Produksi (Custom)">Proses Produksi</option>
-          <option value="Siap Kirim">Siap Kirim</option>
+          <option value="Dikirim">Dikirim</option>
           <option value="Selesai / Diambil">Selesai / Diambil</option>
         </select>`;
       statusFilterGroup.insertAdjacentElement('afterend', shipFilterDiv);
     }
   }
 
-  // Pantau keranjang: tampilkan kotak daftar item HANYA jika user menambahkan barang ke daftar
+  // Pantau keranjang multi-barang: tampilkan tabel jika ada item & sembunyikan kolom spek
   const observerCart = new MutationObserver(() => {
     const countEl = document.getElementById('cartItemCount');
     const cartBox = document.getElementById('keranjangMebelBox');
     if (countEl && cartBox) {
       cartBox.style.display = Number(countEl.textContent || 0) > 0 ? 'block' : 'none';
+      cartBox.querySelectorAll('tbody tr').forEach(tr => {
+        if (tr.children.length === 6) tr.children[1].style.display = 'none';
+      });
     }
   });
 
-  // 2. Perbarui Preview Hitungan (Subtotal + Ongkir - Diskon)
+  // 2. Ubah Label Preview Total Tanpa "+Ongkir"
   const _prevUpdateTrxPreview = window.updateTrxPreview;
   window.updateTrxPreview = function () {
     if (typeof _prevUpdateTrxPreview === 'function') _prevUpdateTrxPreview();
-    const diskon = Math.max(0, Number((document.getElementById('trxDiskon') || {}).value || 0));
-    if (diskon > 0) {
-      const totEl = document.getElementById('trxTotalPreview');
-      const sisaEl = document.getElementById('trxSisaPreview');
-      const metode = (document.getElementById('trxMetode') || {}).value || 'Tunai';
-      const dp = Math.max(0, Number((document.getElementById('trxDp') || {}).value || 0));
-      const angkaLama = Number((totEl.textContent || '').replace(/\D/g, '')) || 0;
-      const totalBaru = Math.max(0, angkaLama - diskon);
-      totEl.textContent = 'Total Akhir: ' + fmt(totalBaru);
-      if (metode === 'Piutang') {
-        sisaEl.textContent = 'Sisa Piutang: ' + fmt(Math.max(0, totalBaru - dp));
-      }
+    const totEl = document.getElementById('trxTotalPreview');
+    if (totEl) {
+      totEl.textContent = totEl.textContent.replace('Total (+Ongkir):', 'Total:');
     }
   };
- 
-  // 3. Simpan Alamat & Diskon saat Transaksi Disimpan
-const _prevSimpanTrx = window.simpanTransaksi;
-window.simpanTransaksi = function () {
-const alamatVal = ((document.getElementById('trxAlamat') || {}).value || '').trim();
-const diskonVal = Math.max(0, Number((document.getElementById('trxDiskon') || {}).value || 0));
-const idSebelum = ((loadLocalState().transaksi || [])[0] || {}).idTransaksi || '';
-_prevSimpanTrx();
-setTimeout(function () {
-const st = loadLocalState();
-const terbaru = (st.transaksi || [])[0];
-if (terbaru && terbaru.idTransaksi !== idSebelum) {
-terbaru.alamatKirim = alamatVal;
-if (diskonVal > 0) {
-terbaru.diskonPajak = diskonVal;
-terbaru.totalPenjualan = Math.max(0, Number(terbaru.totalPenjualan || 0) - diskonVal);
-terbaru.labaBersih = Number(terbaru.labaBersih || 0) - diskonVal;
-if (terbaru.metodeBayar === 'Piutang') {
-terbaru.sisaPiutang = Math.max(0, terbaru.totalPenjualan - Number(terbaru.dp || 0));
-terbaru.statusPiutang = terbaru.sisaPiutang <= 0 ? 'Lunas' : terbaru.statusPiutang;
-} else {
-terbaru.dp = terbaru.totalPenjualan;
-}
-}
-saveLocalState(st);
-if (document.getElementById('trxAlamat')) document.getElementById('trxAlamat').value = '';
-if (document.getElementById('trxDiskon')) document.getElementById('trxDiskon').value = '';
-loadDashboard();
-}
-}, 650);
-};
-// 4. Potong Stok Otomatis Saat Pesanan Custom Selesai Produksi
-const _prevUbahStatus = window.ubahStatusPengiriman;
-window.ubahStatusPengiriman = function (idTrx, statusBaru) {
-const st = loadLocalState();
-const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
-if (trx && trx.statusKirim === 'Proses Produksi (Custom)' && statusBaru !== 'Proses Produksi (Custom)' && !trx.stokSudahDipotong) {
-if (confirm('Pesanan custom selesai produksi. Potong stok barang jadi dari kartu stok sekarang?')) {
-const items = Array.isArray(trx.items) && trx.items.length ? trx.items : [{ kodeBarang: trx.kodeBarang, qty: trx.qty }];
-items.forEach(it => {
-const prod = (st.produk || []).find(p => p.kodeBarang === it.kodeBarang);
-if (prod) {
-prod.stokSistem = Math.max(0, Number(prod.stokSistem || 0) - Number(it.qty || 0));
-st.mutasi.unshift({
-mutasiId: 'MUT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-waktu: nowFormatted(),
-kodeBarang: prod.kodeBarang,
-namaBarang: prod.namaBarang,
-jenis: 'PENJUALAN',
-perubahan: -Number(it.qty || 0),
-stokAkhir: prod.stokSistem,
-keterangan: 'Custom Selesai ' + idTrx + ' (' + trx.pelanggan + ')'
-});
-}
-});
-trx.stokSudahDipotong = true;
-saveLocalState(st);
-}
-}
-_prevUbahStatus(idTrx, statusBaru);
-};
-// 5. Tombol Cepat "Lunas" & Bersihkan Tombol Backup/Restore JSON di Sidebar
-window.lunasiPiutangCepat = function (idTrx) {
-const st = loadLocalState();
-const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
-if (!trx || trx.dibatalkan || Number(trx.sisaPiutang || 0) <= 0) return;
-if (!confirm('Tandai nota ' + idTrx + ' (' + trx.pelanggan + ') LUNAS sebesar ' + fmt(trx.sisaPiutang) + '?')) return;
-const sisa = Number(trx.sisaPiutang || 0);
-trx.dp = Number(trx.dp || 0) + sisa;
-trx.sisaPiutang = 0;
-trx.statusPiutang = 'Lunas';
-appendLocalLog(st, 'CICILAN', 'Pelunasan cepat ' + fmt(sisa) + ' untuk ' + idTrx);
-saveLocalState(st);
-loadDashboard();
-};
-const _prevRenderDash = window.renderDashboard;
-window.renderDashboard = function (res) {
-const shipFilter = (document.getElementById('shipStatusFilter') || {}).value || 'ALL';
-if (res && Array.isArray(res.transaksiList) && shipFilter !== 'ALL') {
-res = Object.assign({}, res, {
-transaksiList: res.transaksiList.filter(t => (t.statusKirim || 'Selesai / Diambil') === shipFilter)
-});
-}
-_prevRenderDash(res);
-// Pastikan tombol Backup/Restore JSON tidak muncul di sidebar
-document.getElementById('btnJsonBackup')?.remove();
-document.getElementById('btnJsonRestore')?.remove();
-// Pastikan label di Dashboard tetap "Biaya Harian"
-const kpiOpsLabel = document.getElementById('kpiOps')?.previousElementSibling;
-if (kpiOpsLabel) kpiOpsLabel.textContent = 'Biaya Harian';
-const trxList = (res && res.transaksiList) || [];
-document.querySelectorAll('#trxTableBody tr').forEach((tr, idx) => {
-const t = trxList[idx];
-if (!t || t.dibatalkan || Number(t.sisaPiutang || 0) <= 0) return;
+
+  // 3. Simpan Alamat Kirim saat Transaksi Disimpan
+  const _prevSimpanTrx = window.simpanTransaksi;
+  window.simpanTransaksi = function () {
+    const alamatVal = ((document.getElementById('trxAlamat') || {}).value || '').trim();
+    const idSebelum = ((loadLocalState().transaksi || [])[0] || {}).idTransaksi || '';
+    _prevSimpanTrx();
+    setTimeout(function () {
+      const st = loadLocalState();
+      const terbaru = (st.transaksi || [])[0];
+      if (terbaru && terbaru.idTransaksi !== idSebelum) {
+        terbaru.alamatKirim = alamatVal;
+        saveLocalState(st);
+        if (document.getElementById('trxAlamat')) document.getElementById('trxAlamat').value = '';
+        loadDashboard();
+      }
+    }, 650);
+  };
+
+  // 4. Tombol Cepat "Lunas" & Rapikan Dropdown Pengiriman di Tabel
+  window.lunasiPiutangCepat = function (idTrx) {
+    const st = loadLocalState();
+    const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
+    if (!trx || trx.dibatalkan || Number(trx.sisaPiutang || 0) <= 0) return;
+    if (!confirm('Tandai nota ' + idTrx + ' (' + trx.pelanggan + ') LUNAS sebesar ' + fmt(trx.sisaPiutang) + '?')) return;
+    const sisa = Number(trx.sisaPiutang || 0);
+    trx.dp = Number(trx.dp || 0) + sisa;
+    trx.sisaPiutang = 0;
+    trx.statusPiutang = 'Lunas';
+    appendLocalLog(st, 'CICILAN', 'Pelunasan cepat ' + fmt(sisa) + ' untuk ' + idTrx);
+    saveLocalState(st);
+    loadDashboard();
+  };
+
+  const _prevRenderDash = window.renderDashboard;
+  window.renderDashboard = function (res) {
+    const shipFilter = (document.getElementById('shipStatusFilter') || {}).value || 'ALL';
+    if (res && Array.isArray(res.transaksiList) && shipFilter !== 'ALL') {
+      res = Object.assign({}, res, {
+        transaksiList: res.transaksiList.filter(t => (t.statusKirim || 'Selesai / Diambil') === shipFilter)
+      });
+    }
+    _prevRenderDash(res);
+
+    // Pastikan tombol Backup/Restore JSON tidak muncul di sidebar
+    document.getElementById('btnJsonBackup')?.remove();
+    document.getElementById('btnJsonRestore')?.remove();
+
+    // Pastikan label di Dashboard tetap "Biaya Harian"
+    const kpiOpsLabel = document.getElementById('kpiOps')?.previousElementSibling;
+    if (kpiOpsLabel) kpiOpsLabel.textContent = 'Biaya Harian';
+
+    const trxList = (res && res.transaksiList) || [];
+    document.querySelectorAll('#trxTableBody tr').forEach((tr, idx) => {
+      const t = trxList[idx];
+      if (!t || tr.querySelector('td.empty-row')) return;
+
+      // Perbarui dropdown status kirim di kolom Pengiriman tabel menjadi 2 opsi saja
+      const shipSel = tr.querySelector('.ship-cell select');
+      if (shipSel) {
+        const cur = (t.statusKirim === 'Dikirim' || t.statusKirim === 'Siap Kirim') ? 'Dikirim' : 'Selesai / Diambil';
+        shipSel.innerHTML = `
+          <option value="Selesai / Diambil" ${cur === 'Selesai / Diambil' ? 'selected' : ''}>Selesai / Diambil</option>
+          <option value="Dikirim" ${cur === 'Dikirim' ? 'selected' : ''}>Dikirim</option>
+        `;
+      }
+if (!t.dibatalkan && Number(t.sisaPiutang || 0) > 0) {
 const actionBox = tr.querySelector('td:last-child div');
 if (actionBox && !actionBox.querySelector('.btn-lunas-cepat')) {
 const btnLunas = document.createElement('button');
@@ -6506,11 +6439,46 @@ btnLunas.textContent = '✓ Lunas';
 btnLunas.onclick = () => lunasiPiutangCepat(t.idTransaksi);
 actionBox.prepend(btnLunas);
 }
+}
 });
+};
+// 5. Sesuaikan Cetak Nota Pelanggan Tanpa Baris Ongkos Kirim & Tanpa Label Spek
+window.cetakNotaMebel = function (idTrx) {
+const st = loadLocalState();
+const t = (st.transaksi || []).find(x => x.idTransaksi === idTrx);
+if (!t) return;
+const items = Array.isArray(t.items) && t.items.length
+? t.items
+: [{ namaBarang: t.namaBarang, qty: t.qty, satuan: t.satuan || 'unit', subtotal: t.subtotal }];
+const rowsItemHtml = items.map(it =>
+<tr><td>${escapeHtml(it.namaBarang)} (${fmtNum(it.qty)} ${escapeHtml(it.satuan || 'unit')})</td><td class="r">${fmt(it.subtotal)}</td></tr>
+).join('');
+const alamatHtml = t.alamatKirim ? <div><b>Alamat Kirim:</b> ${escapeHtml(t.alamatKirim)}</div> : '';
+const win = window.open('', '_blank', 'width=460,height=680');
+if (!win) return;
+win.document.write(
+'Nota ' + escapeHtml(t.idTransaksi) + '' +
+'body{font-family:Arial,sans-serif;padding:18px;font-size:12px;color:#0f172a;line-height:1.5;}h2{margin:0 0 3px;text-align:center;font-size:16px;}.sub{text-align:center;color:#64748b;margin-bottom:12px;border-bottom:1px dashed #94a3b8;padding-bottom:8px;}table{width:100%;border-collapse:collapse;margin:12px 0;}td{padding:6px 0;border-bottom:1px solid #f1f5f9;vertical-align:top;}.r{text-align:right;white-space:nowrap;padding-left:10px;}.tot td{border-top:1px dashed #94a3b8;border-bottom:none;font-weight:bold;font-size:13px;padding-top:7px;}@media print{.no-print{display:none;}}' +
+'NOTA PEMESANAN & SURAT JALAN' +
+'No: ' + escapeHtml(t.idTransaksi) + ' | Tanggal: ' + formatDateID(t.tanggal) + '' +
+'Pelanggan: ' + escapeHtml(t.pelanggan) + ' (' + escapeHtml(t.noWa || '-') + ')' +
+alamatHtml +
+'Status Pesanan: ' + escapeHtml(t.statusKirim || 'Selesai / Diambil') + '' +
+(t.jatuhTempo ? 'Jatuh Tempo: ' + formatDateID(t.jatuhTempo) + '' : '') +
+'' + rowsItemHtml +
+'Total Tagihan' + fmt(t.totalPenjualan) + '' +
+'Sudah Dibayar (DP / Lunas)' + fmt(t.dp || 0) + '' +
+'Sisa Tagihan' + fmt(t.sisaPiutang) + '' +
+'' +
+'Terima kasih telah berbelanja.' +
+'Cetak / Simpan PDF' +
+''
+);
+win.document.close();
 };
 window.addEventListener('DOMContentLoaded', () => {
 setTimeout(() => {
-rapikanFormTransaksiAwam();
+rapikanFormTransaksiProdukJadi();
 const countEl = document.getElementById('cartItemCount');
 if (countEl) observerCart.observe(countEl, { childList: true, characterData: true, subtree: true });
 }, 50);
