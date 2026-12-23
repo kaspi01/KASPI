@@ -5800,149 +5800,161 @@ window.addEventListener('DOMContentLoaded', () => {
         '<label class="field-label" for="cicilNominal">Nominal Bayar (Rp)</label>' +
         '<input id="cicilNominal" type="number" min="1" max="' + sisa + '" value="' + sisa + '" />' +
       '</div>' +
-'' +
-'Catatan (Opsional)' +
-'' +
-'' +
-'' +
-'Batal' +
-'Simpan Pembayaran' +
-'';
-openModal();
-document.getElementById('btnKonfirmasiCicil').onclick = function () {
-var nominal = Number(document.getElementById('cicilNominal').value || 0);
-var catatan = (document.getElementById('cicilCatatan').value || '').trim();
-if (!nominal || nominal <= 0) {
-alert('Nominal pembayaran harus lebih dari 0.');
-return;
-}
-closeModal();
-runWithInputLoading('Mencatat Cicilan...', function () {
-var curState = loadLocalState();
-var target = (curState.transaksi || []).find(function (t) { return t.idTransaksi === idTrx; });
-if (!target || target.dibatalkan) return;
-var bayar = Math.min(nominal, Number(target.sisaPiutang || 0));
-target.sisaPiutang = Math.max(0, Number(target.sisaPiutang || 0) - bayar);
-target.dp = Number(target.dp || 0) + bayar;
-target.cicilanHistory = Array.isArray(target.cicilanHistory) ? target.cicilanHistory : [];
-target.cicilanHistory.push({ tanggal: todayISO(), waktu: nowFormatted(), nominal: bayar, catatan: catatan || 'Cicilan' });
-if (target.sisaPiutang <= 0) target.statusPiutang = 'Lunas';
-else if (target.jatuhTempo && target.jatuhTempo <= todayISO()) target.statusPiutang = 'Jatuh Tempo';
-else target.statusPiutang = 'Belum Lunas';
-appendLocalLog(curState, 'CICILAN', 'Cicilan ' + fmt(bayar) + ' untuk ' + idTrx + ' (Sisa: ' + fmt(target.sisaPiutang) + ')');
-saveLocalState(curState);
-loadDashboard();
-});
-};
-};
-function rapikanFormTransaksiProdukJadi() {
-var pageTrx = document.getElementById('page-transaksi');
-if (!pageTrx) return;
-var formCard = pageTrx.querySelector('.card');
-var formGrid = formCard ? formCard.querySelector('.form-grid') : null;
-if (!formGrid || document.getElementById('trxCleanWrapper')) return;
-// Hapus kolom yang tidak dipakai
-var elKode = document.getElementById('trxKode');
-if (elKode && elKode.closest('.field-group')) elKode.closest('.field-group').remove();
-var elOngkir = document.getElementById('trxOngkir');
-if (elOngkir && elOngkir.closest('.field-group')) elOngkir.closest('.field-group').remove();
-// Ubah pilihan Status Pesanan menjadi 2 opsi saja
-var statusKirimEl = document.getElementById('trxStatusKirim');
-if (statusKirimEl) {
-statusKirimEl.innerHTML =
-'Selesai / Diambil' +
-'Dikirim';
-}
-// Buat 3 kotak bagian dengan semua kolom terbuka
-var wrapper = document.createElement('div');
-wrapper.id = 'trxCleanWrapper';
-wrapper.style.cssText = 'display:flex;flex-direction:column;gap:12px;margin-bottom:10px;';
-wrapper.innerHTML =
-'' +
-'1. Data Pembeli & Pengiriman' +
-'' +
-'' +
-'' +
-'2. Pilih Barang Mebel' +
-'' +
-'' +
-'' +
-'3. Pembayaran' +
-'' +
-'';
-formGrid.insertAdjacentElement('beforebegin', wrapper);
-var g1 = document.getElementById('gridStep1');
-var g2 = document.getElementById('gridStep2');
-var g3 = document.getElementById('gridStep3');
-function moveEl(el, target) { if (el && target) target.appendChild(el); }
-moveEl(document.getElementById('trxPelanggan') && document.getElementById('trxPelanggan').closest('.field-group'), g1);
-moveEl(document.getElementById('trxWa') && document.getElementById('trxWa').closest('.field-group'), g1);
-if (!document.getElementById('trxAlamat')) {
-var alamatDiv = document.createElement('div');
-alamatDiv.className = 'field-group';
-alamatDiv.innerHTML =
-'Alamat Pengiriman (Opsional)' +
-'' +
-'' +
-'×' +
-'';
-g1.appendChild(alamatDiv);
-}
-moveEl(statusKirimEl && statusKirimEl.closest('.field-group'), g1);
-moveEl(document.getElementById('trxProdukPicker') && document.getElementById('trxProdukPicker').closest('.field-group'), g2);
-moveEl(document.getElementById('trxQty') && document.getElementById('trxQty').closest('.field-group'), g2);
-moveEl(document.getElementById('trxHargaSatuan') && document.getElementById('trxHargaSatuan').closest('.field-group'), g2);
-var btnCartDiv = document.createElement('div');
-btnCartDiv.style.marginTop = '8px';
-btnCartDiv.innerHTML = '+ Tambah Barang Lain ke Nota Ini';
-g2.parentElement.appendChild(btnCartDiv);
-document.getElementById('btnTambahKeranjangMebel').onclick = tambahItemKeKeranjangMebel;
-var previewBox = pageTrx.querySelector('.preview-box');
-if (previewBox && !document.getElementById('keranjangMebelBox')) {
-var cartBox = document.createElement('div');
-cartBox.id = 'keranjangMebelBox';
-cartBox.style.cssText = 'display:none;margin-bottom:10px;border:1px solid var(--border);border-radius:9px;padding:10px;background:#f8fafc;';
-cartBox.innerHTML =
-'' +
-'Daftar Barang dalam 1 Nota (0 item)' +
-'Kosongkan' +
-'' +
-'' +
-'' +
-'BarangQtyHarga SatuanSubtotalHapus' +
-'' +
-'' +
-'';
-previewBox.insertAdjacentElement('beforebegin', cartBox);
-document.getElementById('btnKosongkanKeranjangMebel').onclick = kosongkanKeranjangMebel;
-}
-moveEl(document.getElementById('trxMetode') && document.getElementById('trxMetode').closest('.field-group'), g3);
-moveEl(document.getElementById('trxDpGroup'), g3);
-moveEl(document.getElementById('trxTempoGroup'), g3);
-formGrid.remove();
-var statusFilterGroup = document.getElementById('statusFilter') && document.getElementById('statusFilter').closest('.field-group');
-if (statusFilterGroup && !document.getElementById('shipStatusFilter')) {
-var shipFilterDiv = document.createElement('div');
-shipFilterDiv.className = 'field-group';
-shipFilterDiv.innerHTML =
-'Status Kirim' +
-'' +
-'Semua Pengiriman' +
-'Dikirim' +
-'Selesai / Diambil' +
-'';
-statusFilterGroup.insertAdjacentElement('afterend', shipFilterDiv);
-}
-}
-function tambahItemKeKeranjangMebel() {
-var picked = (document.getElementById('trxProdukPicker').value || '').trim();
-var prod = findProductByCodeOrName(picked);
-var qty = Math.max(0, Number(document.getElementById('trxQty').value || 0));
-if (!prod || qty < 1) {
-alert('Pilih barang dan masukkan jumlah (Qty) minimal 1.');
-return;
-}
-var qtyDiKeranjang = keranjangMebel
+      '<div class="field-group" style="margin-bottom:12px;">' +
+        '<label class="field-label" for="cicilCatatan">Catatan (Opsional)</label>' +
+        '<input id="cicilCatatan" placeholder="Contoh: Transfer BCA / Pelunasan saat kirim" />' +
+      '</div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:7px;">' +
+        '<button type="button" class="btn btn-light" onclick="closeModal()">Batal</button>' +
+        '<button type="button" class="btn btn-success" id="btnKonfirmasiCicil">Simpan Pembayaran</button>' +
+      '</div>';
+    openModal();
+    document.getElementById('btnKonfirmasiCicil').onclick = function () {
+      var nominal = Number(document.getElementById('cicilNominal').value || 0);
+      var catatan = (document.getElementById('cicilCatatan').value || '').trim();
+      if (!nominal || nominal <= 0) {
+        alert('Nominal pembayaran harus lebih dari 0.');
+        return;
+      }
+      closeModal();
+      runWithInputLoading('Mencatat Cicilan...', function () {
+        var curState = loadLocalState();
+        var target = (curState.transaksi || []).find(function (t) { return t.idTransaksi === idTrx; });
+        if (!target || target.dibatalkan) return;
+        var bayar = Math.min(nominal, Number(target.sisaPiutang || 0));
+        target.sisaPiutang = Math.max(0, Number(target.sisaPiutang || 0) - bayar);
+        target.dp = Number(target.dp || 0) + bayar;
+        target.cicilanHistory = Array.isArray(target.cicilanHistory) ? target.cicilanHistory : [];
+        target.cicilanHistory.push({ tanggal: todayISO(), waktu: nowFormatted(), nominal: bayar, catatan: catatan || 'Cicilan' });
+        if (target.sisaPiutang <= 0) target.statusPiutang = 'Lunas';
+        else if (target.jatuhTempo && target.jatuhTempo <= todayISO()) target.statusPiutang = 'Jatuh Tempo';
+        else target.statusPiutang = 'Belum Lunas';
+        appendLocalLog(curState, 'CICILAN', 'Cicilan ' + fmt(bayar) + ' untuk ' + idTrx + ' (Sisa: ' + fmt(target.sisaPiutang) + ')');
+        saveLocalState(curState);
+        loadDashboard();
+      });
+    };
+  };
+
+  function rapikanFormTransaksiProdukJadi() {
+    var pageTrx = document.getElementById('page-transaksi');
+    if (!pageTrx) return;
+    var formCard = pageTrx.querySelector('.card');
+    var formGrid = formCard ? formCard.querySelector('.form-grid') : null;
+    if (!formGrid || document.getElementById('trxCleanWrapper')) return;
+
+    var elKode = document.getElementById('trxKode');
+    if (elKode && elKode.closest('.field-group')) elKode.closest('.field-group').remove();
+    var elOngkir = document.getElementById('trxOngkir');
+    if (elOngkir && elOngkir.closest('.field-group')) elOngkir.closest('.field-group').remove();
+
+    var statusKirimEl = document.getElementById('trxStatusKirim');
+    if (statusKirimEl) {
+      statusKirimEl.innerHTML =
+        '<option value="Selesai / Diambil">Selesai / Diambil</option>' +
+        '<option value="Dikirim">Dikirim</option>';
+    }
+
+    var wrapper = document.createElement('div');
+    wrapper.id = 'trxCleanWrapper';
+    wrapper.style.cssText = 'display:flex;flex-direction:column;gap:12px;margin-bottom:10px;';
+    wrapper.innerHTML =
+      '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">' +
+        '<div style="margin-bottom:8px;"><strong style="font-size:12.5px;color:var(--blue);">1. Data Pembeli & Pengiriman</strong></div>' +
+        '<div id="gridStep1" class="form-grid" style="margin-bottom:0;"></div>' +
+      '</div>' +
+      '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">' +
+        '<div style="margin-bottom:8px;"><strong style="font-size:12.5px;color:var(--blue);">2. Pilih Barang Mebel</strong></div>' +
+        '<div id="gridStep2" class="form-grid" style="margin-bottom:0;"></div>' +
+      '</div>' +
+      '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">' +
+        '<div style="margin-bottom:8px;"><strong style="font-size:12.5px;color:var(--blue);">3. Pembayaran</strong></div>' +
+        '<div id="gridStep3" class="form-grid" style="margin-bottom:0;"></div>' +
+      '</div>';
+
+    formGrid.insertAdjacentElement('beforebegin', wrapper);
+
+    var g1 = document.getElementById('gridStep1');
+    var g2 = document.getElementById('gridStep2');
+    var g3 = document.getElementById('gridStep3');
+    function moveEl(el, target) { if (el && target) target.appendChild(el); }
+
+    moveEl(document.getElementById('trxPelanggan') && document.getElementById('trxPelanggan').closest('.field-group'), g1);
+    moveEl(document.getElementById('trxWa') && document.getElementById('trxWa').closest('.field-group'), g1);
+
+    if (!document.getElementById('trxAlamat')) {
+      var alamatDiv = document.createElement('div');
+      alamatDiv.className = 'field-group';
+      alamatDiv.innerHTML =
+        '<label class="field-label" for="trxAlamat">Alamat Pengiriman (Opsional)</label>' +
+        '<div class="input-with-clear">' +
+          '<input id="trxAlamat" placeholder="Contoh: Jl. Merdeka No. 12..." oninput="onClearableInput(this)" />' +
+          '<button type="button" class="clear-inline-btn" onclick="clearFieldAndRun(\'trxAlamat\')">×</button>' +
+        '</div>';
+      g1.appendChild(alamatDiv);
+    }
+    moveEl(statusKirimEl && statusKirimEl.closest('.field-group'), g1);
+
+    moveEl(document.getElementById('trxProdukPicker') && document.getElementById('trxProdukPicker').closest('.field-group'), g2);
+    moveEl(document.getElementById('trxQty') && document.getElementById('trxQty').closest('.field-group'), g2);
+    moveEl(document.getElementById('trxHargaSatuan') && document.getElementById('trxHargaSatuan').closest('.field-group'), g2);
+
+    var btnCartDiv = document.createElement('div');
+    btnCartDiv.style.marginTop = '8px';
+    btnCartDiv.innerHTML = '<button type="button" class="btn btn-light btn-sm" id="btnTambahKeranjangMebel">+ Tambah Barang Lain ke Nota Ini</button>';
+    g2.parentElement.appendChild(btnCartDiv);
+    document.getElementById('btnTambahKeranjangMebel').onclick = tambahItemKeKeranjangMebel;
+
+    var previewBox = pageTrx.querySelector('.preview-box');
+    if (previewBox && !document.getElementById('keranjangMebelBox')) {
+      var cartBox = document.createElement('div');
+      cartBox.id = 'keranjangMebelBox';
+      cartBox.style.cssText = 'display:none;margin-bottom:10px;border:1px solid var(--border);border-radius:9px;padding:10px;background:#f8fafc;';
+      cartBox.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+          '<strong style="font-size:12.5px;color:var(--text-main);">Daftar Barang dalam 1 Nota (<span id="cartItemCount">0</span> item)</strong>' +
+          '<button type="button" class="btn btn-light btn-sm" style="min-height:26px;padding:2px 8px;font-size:11px;" id="btnKosongkanKeranjangMebel">Kosongkan</button>' +
+        '</div>' +
+        '<div class="table-wrap">' +
+          '<table style="min-width:480px;">' +
+            '<thead><tr><th>Barang</th><th>Qty</th><th>Harga Satuan</th><th>Subtotal</th><th>Hapus</th></tr></thead>' +
+            '<tbody id="keranjangMebelBody"></tbody>' +
+          '</table>' +
+        '</div>';
+      previewBox.insertAdjacentElement('beforebegin', cartBox);
+      document.getElementById('btnKosongkanKeranjangMebel').onclick = kosongkanKeranjangMebel;
+    }
+
+    moveEl(document.getElementById('trxMetode') && document.getElementById('trxMetode').closest('.field-group'), g3);
+    moveEl(document.getElementById('trxDpGroup'), g3);
+    moveEl(document.getElementById('trxTempoGroup'), g3);
+
+    formGrid.remove();
+
+    var statusFilterGroup = document.getElementById('statusFilter') && document.getElementById('statusFilter').closest('.field-group');
+    if (statusFilterGroup && !document.getElementById('shipStatusFilter')) {
+      var shipFilterDiv = document.createElement('div');
+      shipFilterDiv.className = 'field-group';
+      shipFilterDiv.innerHTML =
+        '<label class="field-label" for="shipStatusFilter">Status Kirim</label>' +
+        '<select id="shipStatusFilter" onchange="loadDashboard()">' +
+          '<option value="ALL">Semua Pengiriman</option>' +
+          '<option value="Dikirim">Dikirim</option>' +
+          '<option value="Selesai / Diambil">Selesai / Diambil</option>' +
+        '</select>';
+      statusFilterGroup.insertAdjacentElement('afterend', shipFilterDiv);
+    }
+  }
+
+  function tambahItemKeKeranjangMebel() {
+    var picked = (document.getElementById('trxProdukPicker').value || '').trim();
+    var prod = findProductByCodeOrName(picked);
+    var qty = Math.max(0, Number(document.getElementById('trxQty').value || 0));
+    if (!prod || qty < 1) {
+      alert('Pilih barang dan masukkan jumlah (Qty) minimal 1.');
+      return;
+    }
+    var qtyDiKeranjang = keranjangMebel
 .filter(function (it) { return it.kodeBarang === prod.kodeBarang; })
 .reduce(function (s, it) { return s + it.qty; }, 0);
 if ((qtyDiKeranjang + qty) > Number(prod.stokSistem || 0)) {
