@@ -4768,31 +4768,22 @@ function saveLocalState(st) {
         </tr>
       ` : '';
       const htmlDoc = wrapSimpleExcel(
-        'Laporan Transaksi & Piutang',
-        `
-          <div class="sec">Daftar Transaksi & Piutang</div>
-          <table class="full-table" align="left">
-            <table>
-  <thead>
-    <tr>
-      <th>No</th>
-      <th>Tanggal</th>
-      <th>Pelanggan</th>
-      <th>Produk</th>
-      <th>Qty</th>
-      <th>Subtotal</th>
-      <th>Diskon</th>
-      <th>Total</th>
-      <th>Status Bayar</th>
-      <th>Pengiriman</th>
-      <th>Catatan</th>
-      <th>Aksi</th>
-    </tr>
-  </thead>
-  <tbody id="trxTableBody"></tbody>
-</table>
-        `
-      );
+  'Laporan Transaksi & Piutang',
+  `
+    <div class="sec">Daftar Transaksi & Piutang</div>
+    <table class="full-table" align="left">
+      <thead>
+        <tr>
+          <th>ID</th><th>Tanggal</th><th>Pelanggan</th><th>No. WA</th>
+          <th>Barang</th><th>Qty</th><th>Pembayaran</th>
+          <th>Total (Rp)</th><th>Laba Bersih (Rp)</th><th>Sisa Piutang (Rp)</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>${rows || '<tr><td colspan="11">Tidak ada data</td></tr>'}${totalRow}</tbody>
+    </table>
+  `
+);
+    
       triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
       showExportNotification('Laporan Excel (.xls)', notifDesc);
     }
@@ -5940,31 +5931,10 @@ window.addEventListener('DOMContentLoaded', () => {
   fragment.appendChild(step3.box);
   formGrid.replaceWith(fragment);
 }
-  [kotak1, kotak2, kotak3].forEach((box) => {
-    if (box.children.length > 1) form.appendChild(box);
-  });
-}
-window.initMultiBarangMebelUI = function () {
-  if (typeof window.initMultiBarangMebelUILegacy === 'function') {
-    window.initMultiBarangMebelUILegacy();
-  }
+ 
   if (typeof bungkusFormKeTigaKotakMebel === 'function') {
-    bungkusFormKeTigaKotakMebel();
   }
 };
-
-window.pasangFieldMebelTambahan = function () {
-  if (typeof window.pasangFieldMebelTambahanLegacy === 'function') {
-    window.pasangFieldMebelTambahanLegacy();
-  }
-  if (typeof bungkusFormKeTigaKotakMebel === 'function') {
-    bungkusFormKeTigaKotakMebel();
-  }
-};
-
-window.addEventListener('DOMContentLoaded', function () {
-  window.pasangFieldMebelTambahan();
-});
 
   function tambahItemKeKeranjangMebel() {
     var kodeBarang = (document.getElementById('trxKode').value || '').trim();
