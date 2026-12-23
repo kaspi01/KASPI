@@ -5873,123 +5873,73 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   };
  function bungkusFormKeTigaKotakMebel() {
-  const form = document.getElementById('trxForm'); // sesuaikan ID form kamu
-  if (!form || form.dataset.wrapped3Kotak === '1') return;
+  var pageTrx = document.getElementById('page-transaksi');
+  if (!pageTrx) return;
 
-  // Pindahkan / kelompokkan field ke 3 kotak langkah di sini
-  // ...
+  var formGrid = pageTrx.querySelector('.form-grid');
+  var cardInput = formGrid ? formGrid.closest('.card') : null;
+  if (!formGrid || !cardInput || cardInput.querySelector('.trx-step-box')) return;
 
-  form.dataset.wrapped3Kotak = '1';
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  bungkusFormKeTigaKotakMebel();
-  if (typeof renderDashboard === 'function') {
-    renderDashboard();
-  }
-});
-
-  const form =
-    document.getElementById('formTransaksiPenjualan') ||
-    document.getElementById('formTransaksi') ||
-    <!-- Di dalam form transaksi -->
-<div id="trxStepBoxes">
-  <section class="trx-step-box" data-step="1">
-    <h4>1. Pelanggan & Produk</h4>
-    <!-- input pelanggan, produk, qty, dll. -->
-  </section>
-
-  <section class="trx-step-box" data-step="2">
-    <h4>2. Alamat & Pengiriman</h4>
-    <input type="text" id="trxAlamat" placeholder="Alamat pengiriman mebel" />
-  </section>
-
-  <section class="trx-step-box" data-step="3">
-    <h4>3. Diskon & Pembayaran</h4>
-    <input type="number" id="trxDiskon" min="0" value="0" placeholder="Diskon (Rp)" />
-  </section>
-</div>
-
-<!-- Di toolbar filter transaksi -->
-<select id="shipStatusFilter">
-  <option value="">Semua Status Kirim</option>
-  <option value="menunggu">Menunggu</option>
-  <option value="dikirim">Dikirim</option>
-  <option value="selesai">Selesai</option>
-</select>
-    document.querySelector('#tab-transaksi form, #section-transaksi form, form');
-
-  if (!form) return;
-
-  // Hindari duplikasi kalau dipanggil ulang
-  if (form.querySelector('.trx-step-box')) return;
-
-  const buatKotak = (judul) => {
-    const box = document.createElement('div');
+  var buatKotak = function (judul) {
+    var box = document.createElement('div');
     box.className = 'trx-step-box';
+    box.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:12px 13px;background:#f8fafc;margin-bottom:11px;';
 
-    const title = document.createElement('h4');
+    var title = document.createElement('h4');
     title.className = 'trx-step-title';
+    title.style.cssText = 'font-size:12px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:0.4px;margin:0 0 9px;';
     title.textContent = judul;
 
+    var grid = document.createElement('div');
+    grid.className = 'form-grid';
+
     box.appendChild(title);
-    return box;
+    box.appendChild(grid);
+    return { box: box, grid: grid };
   };
 
-  const kotak1 = buatKotak('1. Data Pelanggan & Tanggal');
-  const kotak2 = buatKotak('2. Barang Mebel & Pembayaran');
-  const kotak3 = buatKotak('3. Catatan & Simpan');
+  var step1 = buatKotak('1. Data Pelanggan & Alamat');
+  var step2 = buatKotak('2. Pilih Barang Mebel');
+  var step3 = buatKotak('3. Pengiriman, Pembayaran & Simpan');
 
-  const elemen = Array.from(form.children).filter((el) => {
-    const tag = el.tagName;
-    return tag !== 'SCRIPT' && tag !== 'STYLE' && !el.classList.contains('trx-step-box');
-  });
+  Array.from(formGrid.children).forEach(function (el) {
+    var idGabung = (
+      el.id + ' ' +
+      Array.from(el.querySelectorAll('input, select, textarea, button'))
+        .map(function (f) { return f.id || ''; })
+        .join(' ')
+    ).toLowerCase();
 
-  if (elemen.length === 0) return;
-
-  // Kelompokkan elemen berdasarkan keyword nama/id/teks, sisanya fallback ke 3 bagian
-  elemen.forEach((el, idx) => {
-    const teks = (el.id + ' ' + el.className + ' ' + el.textContent).toLowerCase();
-
-    if (
-      teks.includes('pelanggan') ||
-      teks.includes('customer') ||
-      teks.includes('tanggal') ||
-      teks.includes('tgl') ||
-      teks.includes('nota') ||
-      teks.includes('invoice')
-    ) {
-      kotak1.appendChild(el);
+    if (idGabung.includes('pelanggan') || idGabung.includes('wa') || idGabung.includes('alamat')) {
+      step1.grid.appendChild(el);
     } else if (
-      teks.includes('simpan') ||
-      teks.includes('submit') ||
-      teks.includes('batal') ||
-      teks.includes('catatan') ||
-      teks.includes('keterangan') ||
-      teks.includes('note')
+      idGabung.includes('produk') ||
+      idGabung.includes('kode') ||
+      idGabung.includes('qty') ||
+      idGabung.includes('harga') ||
+      idGabung.includes('spek') ||
+      idGabung.includes('keranjang')
     ) {
-      kotak3.appendChild(el);
-    } else if (
-      teks.includes('barang') ||
-      teks.includes('produk') ||
-      teks.includes('mebel') ||
-      teks.includes('qty') ||
-      teks.includes('jumlah') ||
-      teks.includes('harga') ||
-      teks.includes('bayar') ||
-      teks.includes('dp') ||
-      teks.includes('piutang') ||
-      teks.includes('total')
-    ) {
-      kotak2.appendChild(el);
+      step2.grid.appendChild(el);
     } else {
-      // Fallback proporsional ke 3 kotak
-      if (idx === 0) kotak1.appendChild(el);
-      else if (idx === elemen.length - 1) kotak3.appendChild(el);
-      else kotak2.appendChild(el);
+      step3.grid.appendChild(el);
     }
   });
 
+  var cartWrap = document.getElementById('keranjangMebelWrap');
+  var previewBox = cardInput.querySelector('.preview-box');
+  var btnSimpan = document.getElementById('btnSimpanTrx');
+
+  if (cartWrap) step2.box.appendChild(cartWrap);
+  if (previewBox) step3.box.appendChild(previewBox);
+  if (btnSimpan) step3.box.appendChild(btnSimpan);
+
+  var fragment = document.createDocumentFragment();
+  fragment.appendChild(step1.box);
+  fragment.appendChild(step2.box);
+  fragment.appendChild(step3.box);
+  formGrid.replaceWith(fragment);
+}
   [kotak1, kotak2, kotak3].forEach((box) => {
     if (box.children.length > 1) form.appendChild(box);
   });
