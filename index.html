@@ -5634,40 +5634,6 @@ function cetakNotaMebel(idTrx) {
   `);
   win.document.close();
 }
-// 3. Ekspor & Restore Backup JSON (Perlindungan Data Jangka Panjang)
-function eksporBackupJson() {
-  const st = loadLocalState();
-  const payload = JSON.stringify(st, null, 2);
-  triggerDownload(payload, `KASPI_FullBackup_${todayISO()}.json`, 'application/json;charset=utf-8;');
-  showExportNotification('Backup JSON', 'File cadangan penuh berhasil diunduh. Simpan file ini di tempat aman.');
-}
-function triggerRestoreJson() {
-  const inp = document.createElement('input');
-  inp.type = 'file';
-  inp.accept = '.json,application/json';
-  inp.onchange = e => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      try {
-        const parsed = JSON.parse(String(ev.target.result || ''));
-        if (!Array.isArray(parsed.produk) || !Array.isArray(parsed.transaksi)) {
-          throw new Error('Struktur tidak cocok');
-        }
-        if (confirm('Pulihkan seluruh data dari file backup ini? Data saat ini akan diganti.')) {
-          saveLocalState(parsed);
-          loadDashboard();
-          alert('Seluruh data berhasil dipulihkan!');
-        }
-      } catch (err) {
-        alert('File backup tidak valid. Pastikan Anda memilih file .json hasil backup KASPI.');
-      }
-    };
-    reader.readAsText(file);
-  };
-  inp.click();
-}
 // 4. Suntikkan Kolom Pengiriman, Tombol Nota, & Tombol Backup/Restore ke UI
 const _renderDashboardFinal = renderDashboard;
 renderDashboard = function(res) {
@@ -5704,25 +5670,6 @@ renderDashboard = function(res) {
       actionBox.appendChild(btn);
     }
   });
-  const footer = document.querySelector('.sidebar-footer');
-  if (footer && !document.getElementById('btnJsonBackup')) {
-    const bkpBtn = document.createElement('button');
-    bkpBtn.id = 'btnJsonBackup';
-    bkpBtn.type = 'button';
-    bkpBtn.className = 'btn btn-ghost-dark btn-sm';
-    bkpBtn.title = 'Simpan Cadangan Data (.json)';
-    bkpBtn.innerHTML = '<span>📥</span><span class="footer-label">Backup JSON</span>';
-    bkpBtn.onclick = eksporBackupJson;
-    const rstBtn = document.createElement('button');
-    rstBtn.id = 'btnJsonRestore';
-    rstBtn.type = 'button';
-    rstBtn.className = 'btn btn-ghost-dark btn-sm';
-    rstBtn.title = 'Pulihkan Data (.json)';
-    rstBtn.innerHTML = '<span>📤</span><span class="footer-label">Restore JSON</span>';
-    rstBtn.onclick = triggerRestoreJson;
-    footer.prepend(rstBtn);
-    footer.prepend(bkpBtn);
-  }
 };
 
 // ============================================================================
