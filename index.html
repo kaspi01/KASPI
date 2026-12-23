@@ -1768,6 +1768,21 @@
                   <button type="button" class="clear-inline-btn" title="Hapus" aria-label="Hapus harga jual satuan" onclick="clearFieldAndRun('trxHargaSatuan', updateTrxPreview)">×</button>
                 </div>
               </div>
+             <div class="field-group">
+  <label class="field-label" for="trxOngkir">Ongkos Kirim / Pasang (Rp)</label>
+  <div class="input-with-clear">
+    <input id="trxOngkir" type="number" placeholder="0 jika gratis" min="0" oninput="onClearableInput(this, updateTrxPreview)" />
+    <button type="button" class="clear-inline-btn" title="Hapus" onclick="clearFieldAndRun('trxOngkir', updateTrxPreview)">×</button>
+  </div>
+</div>
+<div class="field-group">
+  <label class="field-label" for="trxStatusKirim">Status Pesanan / Kirim</label>
+  <select id="trxStatusKirim" onchange="updateTrxPreview()">
+    <option value="Selesai / Diambil">Selesai / Diambil</option>
+    <option value="Siap Kirim">Siap Kirim</option>
+    <option value="Proses Produksi (Custom)">Proses Produksi (Custom)</option>
+  </select>
+</div>
               <div class="field-group">
                 <label class="field-label" for="trxMetode">Metode Pembayaran</label>
                 <select id="trxMetode" onchange="toggleTrxCreditFields()">
@@ -1863,11 +1878,11 @@
             <div class="table-wrap">
               <table>
                 <thead>
-                  <tr>
-                    <th>ID</th><th>Tanggal</th><th>Pelanggan</th><th>No. WA</th><th>Barang</th><th>Qty</th>
-                    <th>Total</th><th>Laba Bersih</th><th>Sisa Piutang</th><th>Status</th><th>Aksi</th>
-                  </tr>
-                </thead>
+  <tr>
+    <th>ID</th><th>Tanggal</th><th>Pelanggan</th><th>No. WA</th><th>Barang</th><th>Qty</th>
+    <th>Total</th><th>Laba Bersih</th><th>Sisa Piutang</th><th>Status Bayar</th><th>Pengiriman</th><th>Aksi</th>
+  </tr>
+</thead>
                 <tbody id="trxTableBody"></tbody>
               </table>
             </div>
@@ -1940,11 +1955,13 @@
                 <div class="field-group">
                   <label class="field-label" for="prodSatuan">Satuan</label>
                   <select id="prodSatuan">
-                    <option value="pcs">pcs</option>
-                    <option value="box">box</option>
-                    <option value="kg">kg</option>
-                    <option value="liter">liter</option>
-                  </select>
+  <option value="unit">unit</option>
+  <option value="set">set (1 set kursi/meja)</option>
+  <option value="pcs">pcs</option>
+  <option value="lembar">lembar (triplek/kaca)</option>
+  <option value="batang">batang (kayu/besi)</option>
+  <option value="meter">meter</option>
+</select>
                 </div>
                 <div class="field-group">
                   <label class="field-label" for="prodModal">Harga Modal (Rp)</label>
@@ -3642,7 +3659,7 @@ function saveLocalState(st) {
               <td><div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;">${actions.join('') || '-'}</div></td>
             </tr>`;
           }).join('')
-        : '<tr><td class="empty-row" colspan="11">Belum ada transaksi.</td></tr>';
+        : '<tr><td class="empty-row" colspan="12">Belum ada transaksi.</td></tr>';
       document.getElementById('produkDatalist').innerHTML = prodList
         .map(p => `<option value="${escapeHtml(p.namaBarang)}">Stok: ${fmtNum(p.stokSistem)} ${escapeHtml(p.satuan || 'pcs')} · Kode: ${escapeHtml(p.kodeBarang)}</option>`)
         .join('');
@@ -3714,21 +3731,28 @@ function saveLocalState(st) {
       updateTrxPreview();
     }
     function updateTrxPreview() {
-      const code = document.getElementById('trxKode').value;
-      const prod = findProductByCodeOrName(code);
-      const qty = Math.max(0, Number(document.getElementById('trxQty').value || 0));
-      const hargaInput = Number(document.getElementById('trxHargaSatuan').value);
-      const harga = !isNaN(hargaInput) && hargaInput > 0 ? hargaInput : (prod ? Number(prod.hargaJual || 0) : 0);
-      const metode = document.getElementById('trxMetode').value;
-      const dp = Math.max(0, Number(document.getElementById('trxDp').value || 0));
-      const totalPenjualan = Math.max(0, qty * harga);
-      const sisa = metode === 'Piutang' ? Math.max(0, totalPenjualan - dp) : 0;
-      document.getElementById('trxStokInfo').textContent = prod
-        ? `Stok Tersedia (${prod.namaBarang}): ${fmtNum(prod.stokSistem)} ${prod.satuan || 'pcs'} | Harga: ${fmt(prod.hargaJual)}`
-        : 'Stok Tersedia: pilih barang terlebih dahulu';
-      document.getElementById('trxTotalPreview').textContent = `Total: ${fmt(totalPenjualan)}`;
-      document.getElementById('trxSisaPreview').textContent = `Sisa Piutang: ${fmt(sisa)}`;
-    }
+  const code = document.getElementById('trxKode').value;
+  const prod = findProductByCodeOrName(code);
+  const qty = Math.max(0, Number(document.getElementById('trxQty').value || 0));
+  const hargaInput = Number(document.getElementById('trxHargaSatuan').value);
+  const harga = !isNaN(hargaInput) && hargaInput > 0 ? hargaInput : (prod ? Number(prod.hargaJual || 0) : 0);
+  const ongkir = Math.max(0, Number((document.getElementById('trxOngkir') || {}).value || 0));
+  const statusKirim = (document.getElementById('trxStatusKirim') || {}).value || 'Selesai / Diambil';
+  const metode = document.getElementById('trxMetode').value;
+  const dp = Math.max(0, Number(document.getElementById('trxDp').value || 0));
+  const totalPenjualan = Math.max(0, (qty * harga) + ongkir);
+  const sisa = metode === 'Piutang' ? Math.max(0, totalPenjualan - dp) : 0;
+
+  let stokText = 'Stok Tersedia: pilih barang terlebih dahulu';
+  if (prod) {
+    stokText = statusKirim === 'Proses Produksi (Custom)'
+      ? `Mode Custom: Stok gudang (${fmtNum(prod.stokSistem)}) tidak dipotong`
+      : `Stok Tersedia (${prod.namaBarang}): ${fmtNum(prod.stokSistem)} ${prod.satuan || 'unit'}`;
+  }
+  document.getElementById('trxStokInfo').textContent = stokText;
+  document.getElementById('trxTotalPreview').textContent = `Total (+Ongkir): ${fmt(totalPenjualan)}`;
+  document.getElementById('trxSisaPreview').textContent = `Sisa Piutang: ${fmt(sisa)}`;
+}
     function runWithInputLoading(label, actionFn, delayMs = 600) {
       showKaspiLoading(label);
       requestAnimationFrame(() => {
@@ -3742,14 +3766,18 @@ function saveLocalState(st) {
       });
     }
     
-    function simpanTransaksi() {
+   function simpanTransaksi() {
   const pelanggan = document.getElementById('trxPelanggan').value.trim();
   const noWa = document.getElementById('trxWa').value.trim();
   const kodeBarang = document.getElementById('trxKode').value.trim();
   const qty = Number(document.getElementById('trxQty').value);
+  const ongkir = Math.max(0, Number((document.getElementById('trxOngkir') || {}).value || 0));
+  const statusKirim = (document.getElementById('trxStatusKirim') || {}).value || 'Selesai / Diambil';
   const metode = document.getElementById('trxMetode').value;
   const dp = metode === 'Piutang' ? Number(document.getElementById('trxDp').value || 0) : 0;
   const tempo = metode === 'Piutang' ? document.getElementById('trxTempo').value : '';
+  const isCustom = statusKirim === 'Proses Produksi (Custom)';
+
   if (!pelanggan || !kodeBarang || !qty || qty < 1) {
     alert('Lengkapi nama pelanggan, pilih barang, dan jumlah barang (minimal 1).');
     return;
@@ -3762,35 +3790,48 @@ function saveLocalState(st) {
       alert(`Produk dengan kode "${kodeBarang}" tidak ditemukan.`);
       return;
     }
-    if (Number(prod.stokSistem) < qty) {
-      alert(`Stok "${prod.namaBarang}" tidak mencukupi (tersisa ${fmtNum(prod.stokSistem)}).`);
+    if (!isCustom && Number(prod.stokSistem) < qty) {
+      alert(`Stok "${prod.namaBarang}" kurang (tersisa ${fmtNum(prod.stokSistem)}). Ubah Status Pesanan menjadi "Proses Produksi (Custom)" jika barang baru akan dibuat.`);
       return;
     }
+
     const hargaInput = Number(document.getElementById('trxHargaSatuan').value);
     const hargaSatuan = !isNaN(hargaInput) && hargaInput > 0 ? hargaInput : Number(prod.hargaJual);
     const subtotal = qty * hargaSatuan;
-    const totalPenjualan = Math.max(0, subtotal);
+    const totalPenjualan = subtotal + ongkir;
     const totalModalItem = qty * Number(prod.hargaModal || 0);
-    const labaBersih = totalPenjualan - totalModalItem;
+    const labaBersih = subtotal - totalModalItem;
+
     let sisaPiutang = 0;
     let statusPiutang = 'Lunas';
     if (metode === 'Piutang') {
       if (dp > totalPenjualan) {
-        alert('Uang muka (DP) tidak boleh melebihi total penjualan.');
+        alert('Uang muka (DP) tidak boleh melebihi total tagihan.');
         return;
       }
       sisaPiutang = Math.max(0, totalPenjualan - dp);
-      if (sisaPiutang <= 0) {
-        statusPiutang = 'Lunas';
-      } else if (tempo && tempo <= todayISO()) {
-        statusPiutang = 'Jatuh Tempo';
-      } else {
-        statusPiutang = 'Belum Lunas';
-      }
+      if (sisaPiutang <= 0) statusPiutang = 'Lunas';
+      else if (tempo && tempo <= todayISO()) statusPiutang = 'Jatuh Tempo';
+      else statusPiutang = 'Belum Lunas';
     }
+
     const idTrx = 'TRX-' + Date.now().toString().slice(-6);
     const tgl = todayISO();
-    prod.stokSistem = Number(prod.stokSistem) - qty;
+
+    if (!isCustom) {
+      prod.stokSistem = Number(prod.stokSistem) - qty;
+      st.mutasi.unshift({
+        mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        waktu: nowFormatted(),
+        kodeBarang: prod.kodeBarang,
+        namaBarang: prod.namaBarang,
+        jenis: 'PENJUALAN',
+        perubahan: -qty,
+        stokAkhir: prod.stokSistem,
+        keterangan: `Transaksi ${idTrx} (${pelanggan})`
+      });
+    }
+
     st.transaksi.unshift({
       idTransaksi: idTrx,
       tanggal: tgl,
@@ -3798,10 +3839,12 @@ function saveLocalState(st) {
       noWa,
       kodeBarang: prod.kodeBarang,
       namaBarang: prod.namaBarang,
-      satuan: prod.satuan || 'pcs',
+      satuan: prod.satuan || 'unit',
       qty,
       hargaSatuan,
       subtotal,
+      ongkir,
+      statusKirim,
       diskonPajak: 0,
       biayaOperasional: 0,
       metodeBayar: metode,
@@ -3813,35 +3856,20 @@ function saveLocalState(st) {
       statusPiutang,
       dibatalkan: false
     });
-    st.mutasi.unshift({
-      mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      waktu: nowFormatted(),
-      kodeBarang: prod.kodeBarang,
-      namaBarang: prod.namaBarang,
-      jenis: 'PENJUALAN',
-      perubahan: -qty,
-      stokAkhir: prod.stokSistem,
-      keterangan: `Transaksi ${idTrx} (${pelanggan})`
-    });
-    appendLocalLog(st, 'TRANSAKSI', `Simpan ${idTrx} (${formatDateID(tgl)}) - ${pelanggan} (${prod.kodeBarang} x${fmtNum(qty)}) Total ${fmt(totalPenjualan)}`);
+
+    appendLocalLog(st, 'TRANSAKSI', `Simpan ${idTrx} - ${pelanggan} (${prod.namaBarang} x${fmtNum(qty)}) [${statusKirim}] Total ${fmt(totalPenjualan)}`);
     saveLocalState(st);
-    const methodFilterEl = document.getElementById('trxMethodFilter');
-    const statusFilterEl = document.getElementById('statusFilter');
-    if (methodFilterEl && methodFilterEl.value !== 'ALL' && methodFilterEl.value !== metode) {
-      methodFilterEl.value = 'ALL';
-    }
-    if (statusFilterEl && statusFilterEl.value !== 'ALL' && statusFilterEl.value !== statusPiutang) {
-      statusFilterEl.value = 'ALL';
-    }
-    ['trxPelanggan', 'trxWa', 'trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan', 'trxDp', 'trxTempo', 'trxTempoText'].forEach(id => {
+
+    ['trxPelanggan', 'trxWa', 'trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan', 'trxOngkir', 'trxDp', 'trxTempo', 'trxTempoText'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
     });
+    if (document.getElementById('trxStatusKirim')) document.getElementById('trxStatusKirim').value = 'Selesai / Diambil';
     syncAllClearButtons();
     syncAllDateDisplays();
     updateTrxPreview();
     loadDashboard();
-    alert(`Transaksi ${idTrx} berhasil disimpan (${formatDateID(tgl)}).`);
+    alert(`Transaksi ${idTrx} berhasil disimpan.`);
   });
 }
    function bayarCicilan(idTrx, sisaPiutang) {
@@ -4683,7 +4711,7 @@ function saveLocalState(st) {
                 <th>Status</th>
               </tr>
             </thead>
-            <tbody>${rows || '<tr><td colspan="11">Tidak ada data</td></tr>'}${totalRow}</tbody>
+            <tbody>${rows || '<tr><td colspan="12">Tidak ada data</td></tr>'}${totalRow}</tbody>
           </table>
         `
       );
@@ -5011,7 +5039,7 @@ function saveLocalState(st) {
                 <th>Status</th>
               </tr>
             </thead>
-            <tbody>${trxRows || '<tr><td colspan="11">Tidak ada data</td></tr>'}</tbody>
+            <tbody>${trxRows || '<tr><td colspan="12">Tidak ada data</td></tr>'}</tbody>
           </table>
           <div class="row-spacer">&nbsp;</div>
           <div class="sec">Stok Barang</div>
@@ -5492,5 +5520,157 @@ function saveLocalState(st) {
       registerOfflineSupport();
     };
   </script>
+<script>
+// 1. Ubah Status Pengiriman / Produksi Langsung dari Tabel
+function ubahStatusPengiriman(idTrx, statusBaru) {
+  const st = loadLocalState();
+  const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
+  if (!trx || trx.dibatalkan) return;
+  const statusLama = trx.statusKirim || 'Selesai / Diambil';
+  trx.statusKirim = statusBaru;
+  appendLocalLog(st, 'TRANSAKSI', `Ubah status kirim ${idTrx} (${trx.pelanggan}): ${statusLama} → ${statusBaru}`);
+  saveLocalState(st);
+  loadDashboard();
+}
+
+// 2. Cetak Nota / Surat Jalan Pelanggan Mebel
+function cetakNotaMebel(idTrx) {
+  const st = loadLocalState();
+  const t = (st.transaksi || []).find(x => x.idTransaksi === idTrx);
+  if (!t) return;
+  const win = window.open('', '_blank', 'width=440,height=650');
+  if (!win) return;
+  win.document.write(`
+    <!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Nota ${escapeHtml(t.idTransaksi)}</title>
+    <style>
+      body { font-family: Arial, sans-serif; padding: 18px; font-size: 12px; color: #0f172a; line-height: 1.5; }
+      h2 { margin: 0 0 3px; text-align: center; font-size: 16px; }
+      .sub { text-align: center; color: #64748b; margin-bottom: 12px; border-bottom: 1px dashed #94a3b8; padding-bottom: 8px; }
+      table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+      td { padding: 5px 0; border-bottom: 1px solid #f1f5f9; }
+      .r { text-align: right; }
+      .tot td { border-top: 1px dashed #94a3b8; border-bottom: none; font-weight: bold; font-size: 13px; padding-top: 7px; }
+      @media print { .no-print { display: none; } }
+    </style></head><body>
+    <h2>NOTA PEMESANAN & SURAT JALAN</h2>
+    <div class="sub">No: <b>${escapeHtml(t.idTransaksi)}</b> | Tanggal: ${formatDateID(t.tanggal)}</div>
+    <div><b>Pelanggan:</b> ${escapeHtml(t.pelanggan)} (${escapeHtml(t.noWa || '-')})</div>
+    <div><b>Status Pesanan:</b> ${escapeHtml(t.statusKirim || 'Selesai / Diambil')}</div>
+    ${t.jatuhTempo ? `<div><b>Jatuh Tempo:</b> ${formatDateID(t.jatuhTempo)}</div>` : ''}
+    <table>
+      <tr><td>${escapeHtml(t.namaBarang)} (${fmtNum(t.qty)} ${escapeHtml(t.satuan || 'unit')})</td><td class="r">${fmt(t.subtotal)}</td></tr>
+      <tr><td>Ongkos Kirim / Pasang</td><td class="r">${fmt(t.ongkir || 0)}</td></tr>
+      <tr class="tot"><td>Total Tagihan</td><td class="r">${fmt(t.totalPenjualan)}</td></tr>
+      <tr><td>Sudah Dibayar (DP / Lunas)</td><td class="r">${fmt(t.dp || 0)}</td></tr>
+      <tr class="tot"><td>Sisa Tagihan</td><td class="r">${fmt(t.sisaPiutang)}</td></tr>
+    </table>
+    <p style="text-align:center;color:#475569;margin-top:18px;">Terima kasih telah berbelanja.</p>
+    <button class="no-print" onclick="window.print()" style="width:100%;padding:9px;background:#2563eb;color:#fff;border:none;border-radius:7px;font-weight:bold;cursor:pointer;">Cetak / Simpan PDF</button>
+    </body></html>
+  `);
+  win.document.close();
+}
+
+// 3. Ekspor & Restore Backup JSON (Perlindungan Data Jangka Panjang)
+function eksporBackupJson() {
+  const st = loadLocalState();
+  const payload = JSON.stringify(st, null, 2);
+  triggerDownload(payload, `KASPI_FullBackup_${todayISO()}.json`, 'application/json;charset=utf-8;');
+  showExportNotification('Backup JSON', 'File cadangan penuh berhasil diunduh. Simpan file ini di tempat aman.');
+}
+
+function triggerRestoreJson() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.json,application/json';
+  inp.onchange = e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const parsed = JSON.parse(String(ev.target.result || ''));
+        if (!Array.isArray(parsed.produk) || !Array.isArray(parsed.transaksi)) {
+          throw new Error('Struktur tidak cocok');
+        }
+        if (confirm('Pulihkan seluruh data dari file backup ini? Data saat ini akan diganti.')) {
+          saveLocalState(parsed);
+          loadDashboard();
+          alert('Seluruh data berhasil dipulihkan!');
+        }
+      } catch (err) {
+        alert('File backup tidak valid. Pastikan Anda memilih file .json hasil backup KASPI.');
+      }
+    };
+    reader.readAsText(file);
+  };
+  inp.click();
+}
+
+// 4. Suntikkan Kolom Pengiriman, Tombol Nota, & Tombol Backup/Restore ke UI
+const _renderDashboardFinal = renderDashboard;
+renderDashboard = function(res) {
+  _renderDashboardFinal(res);
+  const trxList = (res && res.transaksiList) || [];
+  document.querySelectorAll('#trxTableBody tr').forEach((tr, idx) => {
+    const t = trxList[idx];
+    if (!t || tr.querySelector('td.empty-row')) return;
+
+    // Sisipkan sel kolom Pengiriman sebelum sel Aksi (sel terakhir)
+    if (!tr.querySelector('.ship-cell')) {
+      const actionTd = tr.querySelector('td:last-child');
+      const shipTd = document.createElement('td');
+      shipTd.className = 'ship-cell';
+      if (t.dibatalkan) {
+        shipTd.textContent = '-';
+      } else {
+        const cur = t.statusKirim || 'Selesai / Diambil';
+        shipTd.innerHTML = `
+          <select style="min-height:28px;padding:2px 6px;font-size:11.5px;width:auto;" onchange="ubahStatusPengiriman('${escapeHtml(t.idTransaksi)}', this.value)">
+            <option value="Selesai / Diambil" ${cur === 'Selesai / Diambil' ? 'selected' : ''}>Selesai / Diambil</option>
+            <option value="Siap Kirim" ${cur === 'Siap Kirim' ? 'selected' : ''}>Siap Kirim</option>
+            <option value="Proses Produksi (Custom)" ${cur === 'Proses Produksi (Custom)' ? 'selected' : ''}>Proses Produksi</option>
+          </select>
+        `;
+      }
+      tr.insertBefore(shipTd, actionTd);
+    }
+
+    // Sisipkan tombol Cetak Nota di kolom Aksi
+    const actionBox = tr.querySelector('td:last-child div');
+    if (actionBox && !actionBox.querySelector('.btn-nota')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-light btn-sm btn-nota';
+      btn.textContent = '🖨 Nota';
+      btn.onclick = () => cetakNotaMebel(t.idTransaksi);
+      actionBox.appendChild(btn);
+    }
+  });
+
+  // Sisipkan tombol Backup & Restore JSON di footer sidebar jika belum ada
+  const footer = document.querySelector('.sidebar-footer');
+  if (footer && !document.getElementById('btnJsonBackup')) {
+    const bkpBtn = document.createElement('button');
+    bkpBtn.id = 'btnJsonBackup';
+    bkpBtn.type = 'button';
+    bkpBtn.className = 'btn btn-ghost-dark btn-sm';
+    bkpBtn.title = 'Simpan Cadangan Data (.json)';
+    bkpBtn.innerHTML = '<span>📥</span><span class="footer-label">Backup JSON</span>';
+    bkpBtn.onclick = eksporBackupJson;
+
+    const rstBtn = document.createElement('button');
+    rstBtn.id = 'btnJsonRestore';
+    rstBtn.type = 'button';
+    rstBtn.className = 'btn btn-ghost-dark btn-sm';
+    rstBtn.title = 'Pulihkan Data (.json)';
+    rstBtn.innerHTML = '<span>📤</span><span class="footer-label">Restore JSON</span>';
+    rstBtn.onclick = triggerRestoreJson;
+
+    footer.prepend(rstBtn);
+    footer.prepend(bkpBtn);
+  }
+};
+</script>
 </body>
 </html>
