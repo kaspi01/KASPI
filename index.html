@@ -6177,42 +6177,57 @@ window.addEventListener('DOMContentLoaded', () => {
       loadDashboard();
     });
   };
-  window.cetakNotaMebel = function (idTrx) {
-    var st = loadLocalState();
-    var t = (st.transaksi || []).find(function (x) { return x.idTransaksi === idTrx; });
-    if (!t) return;
-    var items = Array.isArray(t.items) && t.items.length
-      ? t.items
-      : [{ namaBarang: t.namaBarang, qty: t.qty, satuan: t.satuan || 'unit', spesifikasi: '-', subtotal: t.subtotal }];
-    var rowsItemHtml = items.map(function (it) {
-      var spekHtml = (it.spesifikasi && it.spesifikasi !== '-')
-        ? '<br><small style="color:#64748b;">Spek: ' + escapeHtml(it.spesifikasi) + '</small>'
-        : '';
-      return '<tr><td>' + escapeHtml(it.namaBarang) + ' (' + fmtNum(it.qty) + ' ' + escapeHtml(it.satuan || 'unit') + ')' + spekHtml + '</td><td class="r">' + fmt(it.subtotal) + '</td></tr>';
-    }).join('');
-    var win = window.open('', '_blank', 'width=460,height=680');
-    if (!win) return;
-    win.document.write(
-      '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Nota ' + escapeHtml(t.idTransaksi) + '</title>' +
-      '<style>body{font-family:Arial,sans-serif;padding:18px;font-size:12px;color:#0f172a;line-height:1.5;}h2{margin:0 0 3px;text-align:center;font-size:16px;}.sub{text-align:center;color:#64748b;margin-bottom:12px;border-bottom:1px dashed #94a3b8;padding-bottom:8px;}table{width:100%;border-collapse:collapse;margin:12px 0;}td{padding:6px 0;border-bottom:1px solid #f1f5f9;vertical-align:top;}.r{text-align:right;white-space:nowrap;padding-left:10px;}.tot td{border-top:1px dashed #94a3b8;border-bottom:none;font-weight:bold;font-size:13px;padding-top:7px;}@media print{.no-print{display:none;}}</style></head><body>' +
-      '<h2>NOTA PEMESANAN & SURAT JALAN</h2>' +
-      '<div class="sub">No: <b>' + escapeHtml(t.idTransaksi) + '</b> | Tanggal: ' + formatDateID(t.tanggal) + '</div>' +
-      '<div><b>Pelanggan:</b> ' + escapeHtml(t.pelanggan) + ' (' + escapeHtml(t.noWa || '-') + ')</div>' +
-      '<div><b>Status Pesanan:</b> ' + escapeHtml(t.statusKirim || 'Selesai / Diambil') + '</div>' +
-      (t.jatuhTempo ? '<div><b>Jatuh Tempo:</b> ' + formatDateID(t.jatuhTempo) + '</div>' : '') +
-      '<table>' + rowsItemHtml +
-      '<tr><td>Ongkos Kirim / Pasang</td><td class="r">' + fmt(t.ongkir || 0) + '</td></tr>' +
-      '<tr class="tot"><td>Total Tagihan</td><td class="r">' + fmt(t.totalPenjualan) + '</td></tr>' +
-      '<tr><td>Sudah Dibayar (DP / Lunas)</td><td class="r">' + fmt(t.dp || 0) + '</td></tr>' +
-      '<tr class="tot"><td>Sisa Tagihan</td><td class="r">' + fmt(t.sisaPiutang) + '</td></tr>' +
-      '</table>' +
-      '<p style="text-align:center;color:#475569;margin-top:18px;">Terima kasih telah berbelanja.</p>' +
-      '<button class="no-print" onclick="window.print()" style="width:100%;padding:9px;background:#2563eb;color:#fff;border:none;border-radius:7px;font-weight:bold;cursor:pointer;">Cetak / Simpan PDF</button>' +
-      '</body></html>'
-    );
-    win.document.close();
-  };
-  window.addEventListener('DOMContentLoaded', initMultiBarangMebelUI);
+ window.cetakNotaMebel = function (idTrx) {
+  const st = loadLocalState();
+  const t = (st.transaksi || []).find(x => x.idTransaksi === idTrx);
+  if (!t) return;
+  const items = Array.isArray(t.items) && t.items.length
+    ? t.items
+    : [{ namaBarang: t.namaBarang, qty: t.qty, satuan: t.satuan || 'unit', subtotal: t.subtotal }];
+  const rowsItemHtml = items.map(it =>
+    `<tr><td>${escapeHtml(it.namaBarang)} (${fmtNum(it.qty)} ${escapeHtml(it.satuan || 'unit')})</td><td class="r">${fmt(it.subtotal)}</td></tr>`
+  ).join('');
+  const alamatHtml = t.alamatKirim ? `<div><b>Alamat Kirim:</b> ${escapeHtml(t.alamatKirim)}</div>` : '';
+  const win = window.open('', '_blank', 'width=460,height=680');
+  if (!win) return;
+  win.document.write(`
+    <!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Nota ${escapeHtml(t.idTransaksi)}</title>
+    <style>
+      body{font-family:Arial,sans-serif;padding:18px;font-size:12px;color:#0f172a;line-height:1.5;}
+      h2{margin:0 0 3px;text-align:center;font-size:16px;}
+      .sub{text-align:center;color:#64748b;margin-bottom:12px;border-bottom:1px dashed #94a3b8;padding-bottom:8px;}
+      table{width:100%;border-collapse:collapse;margin:12px 0;}
+      td{padding:6px 0;border-bottom:1px solid #f1f5f9;vertical-align:top;}
+      .r{text-align:right;white-space:nowrap;padding-left:10px;}
+      .tot td{border-top:1px dashed #94a3b8;border-bottom:none;font-weight:bold;font-size:13px;padding-top:7px;}
+      @media print{.no-print{display:none;}}
+    </style></head><body>
+    <h2>NOTA PEMESANAN & SURAT JALAN</h2>
+    <div class="sub">No: <b>${escapeHtml(t.idTransaksi)}</b> | Tanggal: ${formatDateID(t.tanggal)}</div>
+    <div><b>Pelanggan:</b> ${escapeHtml(t.pelanggan)} (${escapeHtml(t.noWa || '-')})</div>
+    ${alamatHtml}
+    <div><b>Status Pesanan:</b> ${escapeHtml(t.statusKirim || 'Selesai / Diambil')}</div>
+    ${t.jatuhTempo ? `<div><b>Jatuh Tempo:</b> ${formatDateID(t.jatuhTempo)}</div>` : ''}
+    <table>
+      ${rowsItemHtml}
+      <tr class="tot"><td>Total Tagihan</td><td class="r">${fmt(t.totalPenjualan)}</td></tr>
+      <tr><td>Sudah Dibayar (DP / Lunas)</td><td class="r">${fmt(t.dp || 0)}</td></tr>
+      <tr class="tot"><td>Sisa Tagihan</td><td class="r">${fmt(t.sisaPiutang)}</td></tr>
+    </table>
+    <p style="text-align:center;color:#475569;margin-top:18px;">Terima kasih telah berbelanja.</p>
+    <button class="no-print" onclick="window.print()" style="width:100%;padding:9px;background:#2563eb;color:#fff;border:none;border-radius:7px;font-weight:bold;cursor:pointer;">Cetak / Simpan PDF</button>
+    </body></html>
+  `);
+  win.document.close();
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    rapikanFormTransaksiProdukJadi();
+    const countEl = document.getElementById('cartItemCount');
+    if (countEl) observerCart.observe(countEl, { childList: true, characterData: true, subtree: true });
+  }, 50);
+});
 })();
   </script>
 <script>
