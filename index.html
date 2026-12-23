@@ -5710,7 +5710,7 @@ function buatKodeMebelOtomatis() {
       if (num > maxNum) maxNum = num;
     }
   });
-
+ 
   const nextCode = prefix + '-' + String(maxNum + 1).padStart(3, '0');
   const kodeInput = document.getElementById('prodKode');
   if (kodeInput) {
