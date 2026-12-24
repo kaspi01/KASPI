@@ -2854,26 +2854,21 @@ function showKaspiLoading(text = 'Memproses...') {
     overlay.classList.add('show');
   }
 }      
-    function hideKaspiLoading() {
-      const overlay = document.getElementById('kaspiLoadingOverlay');
-      if (!overlay) {
-        document.documentElement.classList.remove('kaspi-has-session');
-        document.documentElement.removeAttribute('data-init-page');
-        return;
-      }
-      if (overlay.classList.contains('show') || getComputedStyle(overlay).display !== 'none') {
-        overlay.classList.add('hiding');
-        setTimeout(() => {
-          document.documentElement.classList.remove('kaspi-has-session');
-          document.documentElement.removeAttribute('data-init-page');
-          overlay.classList.remove('show', 'hiding');
-          overlay.style.display = '';
-        }, 260);
-      } else {
-        document.documentElement.classList.remove('kaspi-has-session');
-        document.documentElement.removeAttribute('data-init-page');
-      }
-    }
+   function hideKaspiLoading() {
+  const overlay = document.getElementById('kaspiLoadingOverlay');
+  if (!overlay) {
+    document.documentElement.classList.remove('kaspi-has-session');
+    document.documentElement.removeAttribute('data-init-page');
+    return;
+  }
+  overlay.classList.add('hiding');
+  setTimeout(() => {
+    document.documentElement.classList.remove('kaspi-has-session');
+    document.documentElement.removeAttribute('data-init-page');
+    overlay.classList.remove('show', 'hiding');
+    overlay.style.display = '';
+  }, 280);
+}
     function runWithInputLoading(label, actionFn, delayMs = 450) {
       showKaspiLoading(label);
       setTimeout(() => {
