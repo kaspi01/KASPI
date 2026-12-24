@@ -1929,11 +1929,8 @@
               </div>
               <div class="form-grid">
                 <div class="field-group">
-                  <label class="field-label" for="prodKode">Kode Barang</label>
-                  <div class="input-with-clear">
-                    <input id="prodKode" placeholder="Contoh: BRG-001" oninput="onClearableInput(this, onProductCodeInput)" />
-                    <button type="button" class="clear-inline-btn" title="Hapus" aria-label="Hapus kode barang" onclick="clearFieldAndRun('prodKode', onProductCodeInput)">×</button>
-                  </div>
+                  <label class="field-label" for="prodKode">Kode Barang (Otomatis)</label>
+                  <input id="prodKode" class="locked-field" readonly tabindex="-1" aria-readonly="true" placeholder="Terisi otomatis" />
                 </div>
                 <div class="field-group">
                   <label class="field-label" for="prodNama">Nama Barang</label>
@@ -5681,15 +5678,14 @@ renderDashboard = function(res) {
 };
 
 // 4. Otomatisasi Kode Barang & DP Cepat
+// 4. Otomatisasi Kode Barang (Kosong saat Nama Kosong, Muncul Otomatis saat Nama Diisi)
 function buatSingkatanBarang(nama) {
   const bersih = String(nama || '').toUpperCase().replace(/[^A-Z0-9\s]/g, '').trim();
-  if (!bersih) return 'MBL';
+  if (!bersih) return '';
   const kata = bersih.split(/\s+/).filter(Boolean);
-  // Jika 2 kata atau lebih (misal: "Meja Makan" -> MM, "Kursi Tamu Jati" -> KTJ)
   if (kata.length >= 2) {
     return kata.slice(0, 3).map(k => k[0]).join('');
   }
-  // Jika 1 kata (misal: "Lemari" -> LMR, "Sofa" -> SFA, "Kasur" -> KSR)
   const w = kata[0];
   if (w.length <= 3) return w;
   const konsonan = w.slice(1).replace(/[AIUEO]/g, '');
@@ -5699,14 +5695,28 @@ function buatSingkatanBarang(nama) {
 
 function buatKodeMebelOtomatis(namaInput) {
   if (typeof editingProductCode !== 'undefined' && editingProductCode) return;
+  const kodeInput = document.getElementById('prodKode');
+  if (!kodeInput) return;
+
   const namaVal = namaInput !== undefined
     ? namaInput
     : ((document.getElementById('prodNama') || {}).value || '');
   const prefix = buatSingkatanBarang(namaVal);
+
+  // Jika Nama Barang kosong / dihapus, kosongkan kembali Kode Barang
+  if (!prefix) {
+    kodeInput.value = '';
+    if (typeof updateProductStockClarification === 'function') updateProductStockClarification();
+    return;
+  }
+
+  // Jika sudah punya kode dengan singkatan yang sama saat mengetik lanjutan nama, pertahankan angkanya agar tidak loncat-loncat
+  const kodeSekarang = String(kodeInput.value || '').toUpperCase();
+  if (kodeSekarang.startsWith(prefix + '-')) return;
+
   const prodList = (typeof getRegisteredProducts === 'function') ? getRegisteredProducts() : [];
   const existingCodes = new Set(prodList.map(p => String(p.kodeBarang || '').toUpperCase()));
 
-  // Buat angka 3 digit yang bervariasi (101 - 999) & pastikan belum pernah dipakai
   let nextCode = '';
   let attempts = 0;
   do {
@@ -5715,13 +5725,8 @@ function buatKodeMebelOtomatis(namaInput) {
     attempts++;
   } while (existingCodes.has(nextCode) && attempts < 200);
 
-  const kodeInput = document.getElementById('prodKode');
-  if (kodeInput) {
-    kodeInput.value = nextCode;
-    kodeInput.dataset.autoCode = '1';
-    if (typeof syncClearButtonState === 'function') syncClearButtonState(kodeInput);
-    if (typeof updateProductStockClarification === 'function') updateProductStockClarification();
-  }
+  kodeInput.value = nextCode;
+  if (typeof updateProductStockClarification === 'function') updateProductStockClarification();
 }
 
 function isiDpCepat(persen) {
@@ -5742,37 +5747,21 @@ function isiDpCepat(persen) {
 }
 
 function terapkanUxAwamMebel() {
-  const lblKode = document.querySelector('label[for="prodKode"]');
-  if (lblKode && !document.getElementById('btnAutoKodeMebel')) {
-    lblKode.style.display = 'flex';
-    lblKode.style.justifyContent = 'space-between';
-    lblKode.style.alignItems = 'center';
-    lblKode.innerHTML = `
-      <span>Kode Barang</span>
-      <button id="btnAutoKodeMebel" type="button" onclick="buatKodeMebelOtomatis()" 
-        style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;padding:2px 8px;font-size:10.5px;font-weight:700;cursor:pointer;">
-        ✨ Buat Otomatis
-      </button>
-    `;
-  }
-
-  // Otomatis ubah kode barang saat Nama Barang diketik (jika belum diubah manual oleh user)
   const namaInput = document.getElementById('prodNama');
-  const kodeInput = document.getElementById('prodKode');
-  if (kodeInput) {
-    kodeInput.addEventListener('input', () => {
-      kodeInput.dataset.autoCode = '0';
-    });
-  }
   if (namaInput && !namaInput.dataset.autoBind) {
     namaInput.dataset.autoBind = '1';
     namaInput.addEventListener('input', () => {
-      if (typeof editingProductCode !== 'undefined' && editingProductCode) return;
-      if (!kodeInput || !kodeInput.value.trim() || kodeInput.dataset.autoCode === '1') {
-        buatKodeMebelOtomatis(namaInput.value);
-      }
+      buatKodeMebelOtomatis(namaInput.value);
     });
+    // Pantau juga jika tombol X (hapus) di kotak Nama Barang diklik
+    const clearNamaBtn = namaInput.parentElement?.querySelector('.clear-inline-btn');
+    if (clearNamaBtn) {
+      clearNamaBtn.addEventListener('click', () => {
+        setTimeout(() => buatKodeMebelOtomatis(''), 10);
+      });
+    }
   }
+
   const dpGroup = document.getElementById('trxDpGroup');
   if (dpGroup && !document.getElementById('quickDpBtns')) {
     const btnRow = document.createElement('div');
@@ -5817,15 +5806,15 @@ function terapkanUxAwamMebel() {
 const _resetProductFormAsli = resetProductForm;
 resetProductForm = function() {
   _resetProductFormAsli();
-  buatKodeMebelOtomatis();
+  const kodeInput = document.getElementById('prodKode');
+  if (kodeInput) kodeInput.value = '';
 };
 
-window.addEventListener('DOMContentLoaded', () => {
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', terapkanUxAwamMebel);
+} else {
   terapkanUxAwamMebel();
-  const kodeInput = document.getElementById('prodKode');
-  if (kodeInput && !kodeInput.value.trim()) buatKodeMebelOtomatis();
-});
-
+}
 // 5. Multi-Barang, Cicilan, & Perapian Form Produk Jadi (Semua Terbuka)
 (function () {
   var keranjangMebel = [];
