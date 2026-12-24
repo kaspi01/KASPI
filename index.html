@@ -4617,7 +4617,7 @@ function saveLocalState(st) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
     /* Laporan Keuangan: Excel & PDF */
-    function eksporRingkasanExcel() {
+        function eksporRingkasanExcel() {
       const s = (latestData && latestData.summary) || {};
       const daily = [...((latestData && latestData.dailyCashflow) || [])]
         .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
@@ -4626,19 +4626,19 @@ function saveLocalState(st) {
       const dailyRows = daily.map(d => `
         <tr>
           <td>${escapeHtml(formatDateID(d.tanggal))}</td>
-          <td class="t-num">${fmtNum(d.penjualan)}</td>
-          <td class="t-num">${fmtNum(d.modal)}</td>
-          <td class="t-num">${fmtNum(d.biayaOps)}</td>
-          <td class="t-num">${fmtNum(d.labaBersih)}</td>
+          <td class="t-center">${fmtNum(d.penjualan)}</td>
+          <td class="t-center">${fmtNum(d.modal)}</td>
+          <td class="t-center">${fmtNum(d.biayaOps)}</td>
+          <td class="t-center">${fmtNum(d.labaBersih)}</td>
         </tr>
       `).join('');
       const totalRow = daily.length ? `
         <tr class="total-row">
           <td>Total</td>
-          <td class="t-num">${fmtNum(daily.reduce((a, b) => a + Number(b.penjualan || 0), 0))}</td>
-          <td class="t-num">${fmtNum(daily.reduce((a, b) => a + Number(b.modal || 0), 0))}</td>
-          <td class="t-num">${fmtNum(daily.reduce((a, b) => a + Number(b.biayaOps || 0), 0))}</td>
-          <td class="t-num">${fmtNum(daily.reduce((a, b) => a + Number(b.labaBersih || 0), 0))}</td>
+          <td class="t-center">${fmtNum(daily.reduce((a, b) => a + Number(b.penjualan || 0), 0))}</td>
+          <td class="t-center">${fmtNum(daily.reduce((a, b) => a + Number(b.modal || 0), 0))}</td>
+          <td class="t-center">${fmtNum(daily.reduce((a, b) => a + Number(b.biayaOps || 0), 0))}</td>
+          <td class="t-center">${fmtNum(daily.reduce((a, b) => a + Number(b.labaBersih || 0), 0))}</td>
         </tr>
       ` : '';
       const htmlDoc = wrapSimpleExcel(
