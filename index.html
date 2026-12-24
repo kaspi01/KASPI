@@ -1466,13 +1466,12 @@
     html.kaspi-has-session #kaspiLoadingOverlay .kaspi-loading-box {
       animation: none !important;
     }
-    /* Matikan transisi CSS selama halaman ditata saat refresh */
-    html.kaspi-has-session aside,
-    html.kaspi-has-session .main-wrap,
-    html.kaspi-has-session .card {
+    html.kaspi-has-session *,
+    html.kaspi-has-session *::before,
+    html.kaspi-has-session *::after {
       transition: none !important;
+      animation: none !important;
     }
-    /* Aktifkan langsung tab halaman terakhir sejak detik ke-0 */
     html[data-init-page="transaksi"] #page-dashboard,
     html[data-init-page="inventaris"] #page-dashboard,
     html[data-init-page="aktivitas"] #page-dashboard {
@@ -1486,7 +1485,7 @@
     #kaspiLoadingOverlay.hiding {
       display: flex !important;
       opacity: 0 !important;
-      transition: opacity 0.28s ease-out !important;
+      transition: opacity 0.25s ease-out !important;
       pointer-events: none;
     }
   </style>
@@ -2816,6 +2815,7 @@ function exitToEntryGate() {
   clearTimeout(window._kaspiCloudTimer);
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
   sessionStorage.removeItem('kaspi_session_active');
+  localStorage.removeItem('kaspi_google_user');
   sessionStorage.removeItem('kaspi_active_page');
   document.documentElement.classList.remove('kaspi-has-session');
   document.documentElement.removeAttribute('data-init-page');
@@ -3161,22 +3161,9 @@ async function putuskanAkunGoogle() {
     document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
    function syncEntryGateUI() {
-  const userRaw = localStorage.getItem('kaspi_google_user');
   const boxNew = document.getElementById('entryGoogleNew');
   const boxSaved = document.getElementById('entryGoogleSaved');
-  const emailEl = document.getElementById('savedGoogleEmail');
   if (!boxNew || !boxSaved) return;
-  if (userRaw) {
-    try {
-      const user = JSON.parse(userRaw);
-      if (user && user.email) {
-        boxNew.classList.add('hidden-section');
-        boxSaved.classList.remove('hidden-section');
-        if (emailEl) emailEl.textContent = user.name || user.email || 'Akun Google';
-        return;
-      }
-    } catch (e) {}
-  }
   boxNew.classList.remove('hidden-section');
   boxSaved.classList.add('hidden-section');
 }
@@ -4504,11 +4491,11 @@ function saveLocalState(st) {
             return `<tr>
               <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
               <td><b>${escapeHtml(m.kodeBarang)}</b></td>
-              <td style="text-align:left;"><b>${escapeHtml(namaBrg)}</b></td>
+              <td style="text-align:center;"><b>${escapeHtml(namaBrg)}</b></td>
               <td><span class="jenis-label">${escapeHtml(formatMutasiJenis(m.jenis))}</span></td>
               <td><b>${escapeHtml(chgText)}</b></td>
               <td>${fmtNum(m.stokAkhir)}</td>
-              <td class="col-wrap" style="text-align:left;">${escapeHtml(m.keterangan)}</td>
+              <td class="col-wrap" style="text-align:center;">${escapeHtml(m.keterangan)}</td>
             </tr>`;
 
           }).join('')
@@ -6471,9 +6458,8 @@ rapikanFormTransaksiProdukJadi();
     }, { passive: true });
   }
 
-  // 3. Tambah Tombol Lipat Filter di Dashboard & Dropdown Bantu Pilih Barang untuk HP
+  // 3. Tombol Lipat Filter Dashboard & Kalender Sentuh HP (Tanpa Kolom Dropdown Tambahan)
   function setupMobileHelpers() {
-    // Tombol lipat filter Dashboard
     const dashToolbar = document.querySelector('#page-dashboard .page-head .toolbar');
     if (dashToolbar && !document.getElementById('btnMobileDashFilter')) {
       dashToolbar.classList.add('mobile-collapsed-toolbar');
@@ -6489,24 +6475,6 @@ rapikanFormTransaksiProdukJadi();
       dashToolbar.insertAdjacentElement('beforebegin', btn);
     }
 
-    // Dropdown pilih barang langsung di Cek Stok Fisik / Opname (mengatasi bug datalist di HP)
-    const opnPicker = document.getElementById('opnKode');
-    if (opnPicker && !document.getElementById('mobileOpnSelect')) {
-      const selOpn = document.createElement('select');
-      selOpn.id = 'mobileOpnSelect';
-      selOpn.style.cssText = 'margin-top:5px;font-size:13px;background:#f8fafc;';
-      selOpn.innerHTML = '<option value="">-- Pilih langsung dari daftar barang --</option>';
-      selOpn.onchange = function () {
-        if (selOpn.value) {
-          opnPicker.value = selOpn.value;
-          if (typeof syncClearButtonState === 'function') syncClearButtonState(opnPicker);
-          if (typeof onOpnameProductPick === 'function') onOpnameProductPick();
-        }
-      };
-      opnPicker.closest('.field-group')?.appendChild(selOpn);
-    }
-
-    // Aktifkan kalender native langsung saat kotak/ikon tanggal disentuh di HP
     document.querySelectorAll('.date-picker-btn input[type="date"]').forEach(function (dt) {
       dt.addEventListener('click', function () {
         if (typeof dt.showPicker === 'function') {
@@ -6515,26 +6483,6 @@ rapikanFormTransaksiProdukJadi();
       });
     });
   }
-
-  // 4. Sinkronkan daftar produk ke kedua dropdown mobile setiap kali data diperbarui
-  const _prevRenderAllMobile = window.renderDashboard;
-  window.renderDashboard = function (res) {
-    _prevRenderAllMobile(res);
-    if (typeof getRegisteredProducts === 'function') {
-      const prods = getRegisteredProducts();
-      const optsHtml = '<option value="">-- Pilih langsung dari daftar barang --</option>' +
-        prods.map(function (p) {
-          return '<option value="' + escapeHtml(p.namaBarang) + '">' + escapeHtml(p.namaBarang) + ' (Stok: ' + fmtNum(p.stokSistem) + ')</option>';
-        }).join('');
-
-      const mOpn = document.getElementById('mobileOpnSelect');
-      if (mOpn) {
-        const cur2 = mOpn.value;
-        mOpn.innerHTML = optsHtml;
-        mOpn.value = cur2;
-      }
-    }
-  };
 
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', setupMobileHelpers);
