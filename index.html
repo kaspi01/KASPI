@@ -1490,7 +1490,9 @@
     }
   </style>
   <script>
-    if (sessionStorage.getItem('kaspi_session_active') === '1') {
+    var hasActiveSession = sessionStorage.getItem('kaspi_session_active') === '1';
+    var hasLinkedGoogle = Boolean(localStorage.getItem('kaspi_google_user'));
+    if (hasActiveSession || hasLinkedGoogle) {
       document.documentElement.classList.add('kaspi-has-session');
       try {
         var sp = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
@@ -3191,13 +3193,14 @@ async function masukAkunGoogleTersimpan() {
 // Pertahankan sesi aktif saat refresh, hanya ke layar awal jika menekan tombol Keluar
 window.addEventListener('DOMContentLoaded', () => {
   localStorage.removeItem('kaspi_session_active');
-  const isSessionActive = sessionStorage.getItem('kaspi_session_active') === '1';
-  const activeMode = localStorage.getItem('kaspi_active_mode');
   const userRaw = localStorage.getItem('kaspi_google_user');
+  const hasLinkedGoogle = Boolean(userRaw);
+  const isSessionActive = sessionStorage.getItem('kaspi_session_active') === '1' || hasLinkedGoogle;
+
   syncEntryGateUI();
 
-    if (isSessionActive) {
-    // Jangan panggil showKaspiLoading() lagi karena CSS sudah menampilkannya sejak awal
+  if (isSessionActive) {
+    sessionStorage.setItem('kaspi_session_active', '1');
     const restoreLastPage = () => {
       try {
         const savedPage = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
@@ -3217,7 +3220,8 @@ window.addEventListener('DOMContentLoaded', () => {
       });
     };
 
-    if (activeMode === 'google' && userRaw) {
+    if (hasLinkedGoogle) {
+      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
       enterWorkspace();
       terapkanModeTampilan();
       restoreLastPage();
@@ -3243,7 +3247,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 });
-
+    
             function openResetConfirmModal() {
       toggleSidebar(false);
       const backdrop = document.getElementById('appModal');
