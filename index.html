@@ -1953,11 +1953,7 @@
                   <label class="field-label" for="prodSatuan">Satuan</label>
                   <select id="prodSatuan">
   <option value="unit">unit</option>
-  <option value="set">set (1 set kursi/meja)</option>
-  <option value="pcs">pcs</option>
-  <option value="lembar">lembar (triplek/kaca)</option>
-  <option value="batang">batang (kayu/besi)</option>
-  <option value="meter">meter</option>
+  <option value="set">set</option>
 </select>
                 </div>
                 <div class="field-group">
@@ -4070,7 +4066,7 @@ function saveLocalState(st) {
       });
       document.getElementById('prodKode').readOnly = false;
       document.getElementById('prodKode').classList.remove('locked-field');
-      document.getElementById('prodSatuan').value = 'pcs';
+      document.getElementById('prodSatuan').value = 'unit';
       syncAllClearButtons();
       updateProductStockClarification();
     }
@@ -5685,21 +5681,44 @@ renderDashboard = function(res) {
 };
 
 // 4. Otomatisasi Kode Barang & DP Cepat
-function buatKodeMebelOtomatis() {
+function buatSingkatanBarang(nama) {
+  const bersih = String(nama || '').toUpperCase().replace(/[^A-Z0-9\s]/g, '').trim();
+  if (!bersih) return 'MBL';
+  const kata = bersih.split(/\s+/).filter(Boolean);
+  // Jika 2 kata atau lebih (misal: "Meja Makan" -> MM, "Kursi Tamu Jati" -> KTJ)
+  if (kata.length >= 2) {
+    return kata.slice(0, 3).map(k => k[0]).join('');
+  }
+  // Jika 1 kata (misal: "Lemari" -> LMR, "Sofa" -> SFA, "Kasur" -> KSR)
+  const w = kata[0];
+  if (w.length <= 3) return w;
+  const konsonan = w.slice(1).replace(/[AIUEO]/g, '');
+  const singkatan = (w[0] + konsonan).slice(0, 3);
+  return singkatan.length >= 2 ? singkatan : w.slice(0, 3);
+}
+
+function buatKodeMebelOtomatis(namaInput) {
   if (typeof editingProductCode !== 'undefined' && editingProductCode) return;
+  const namaVal = namaInput !== undefined
+    ? namaInput
+    : ((document.getElementById('prodNama') || {}).value || '');
+  const prefix = buatSingkatanBarang(namaVal);
   const prodList = (typeof getRegisteredProducts === 'function') ? getRegisteredProducts() : [];
-  let maxNum = 0;
-  prodList.forEach(p => {
-    const match = String(p.kodeBarang || '').match(/(\d+)$/);
-    if (match) {
-      const num = parseInt(match[1], 10);
-      if (num > maxNum) maxNum = num;
-    }
-  });
-  const nextCode = 'MBL-' + String(maxNum + 1).padStart(3, '0');
+  const existingCodes = new Set(prodList.map(p => String(p.kodeBarang || '').toUpperCase()));
+
+  // Buat angka 3 digit yang bervariasi (101 - 999) & pastikan belum pernah dipakai
+  let nextCode = '';
+  let attempts = 0;
+  do {
+    const randNum = Math.floor(101 + Math.random() * 899);
+    nextCode = prefix + '-' + String(randNum);
+    attempts++;
+  } while (existingCodes.has(nextCode) && attempts < 200);
+
   const kodeInput = document.getElementById('prodKode');
   if (kodeInput) {
     kodeInput.value = nextCode;
+    kodeInput.dataset.autoCode = '1';
     if (typeof syncClearButtonState === 'function') syncClearButtonState(kodeInput);
     if (typeof updateProductStockClarification === 'function') updateProductStockClarification();
   }
@@ -5735,6 +5754,24 @@ function terapkanUxAwamMebel() {
         ✨ Buat Otomatis
       </button>
     `;
+  }
+
+  // Otomatis ubah kode barang saat Nama Barang diketik (jika belum diubah manual oleh user)
+  const namaInput = document.getElementById('prodNama');
+  const kodeInput = document.getElementById('prodKode');
+  if (kodeInput) {
+    kodeInput.addEventListener('input', () => {
+      kodeInput.dataset.autoCode = '0';
+    });
+  }
+  if (namaInput && !namaInput.dataset.autoBind) {
+    namaInput.dataset.autoBind = '1';
+    namaInput.addEventListener('input', () => {
+      if (typeof editingProductCode !== 'undefined' && editingProductCode) return;
+      if (!kodeInput || !kodeInput.value.trim() || kodeInput.dataset.autoCode === '1') {
+        buatKodeMebelOtomatis(namaInput.value);
+      }
+    });
   }
   const dpGroup = document.getElementById('trxDpGroup');
   if (dpGroup && !document.getElementById('quickDpBtns')) {
