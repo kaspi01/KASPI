@@ -1745,7 +1745,7 @@
               <div class="field-group">
                 <label class="field-label" for="trxProdukPicker">Pilih / Cari Barang</label>
                 <div class="input-with-clear">
-                  <input id="trxProdukPicker" list="produkDatalist" placeholder="Ketik nama barang" oninput="onClearableInput(this, onTrxProductPick)" />
+                  <input id="trxProdukPicker" list="produkDatalist" placeholder="Ketik nama barang" oninput="onClearableInput(this, onTrxProductPick)" onchange="onTrxProductPick()" />
                   <button type="button" class="clear-inline-btn" title="Hapus" aria-label="Hapus pilihan barang" onclick="clearTrxProductPick()">×</button>
                 </div>
                 <datalist id="produkDatalist"></datalist>
@@ -3780,18 +3780,28 @@ function saveLocalState(st) {
       syncClearButtonState(hargaEl);
       updateTrxPreview();
     }
-    function onTrxProductPick() {
-      const picked = document.getElementById('trxProdukPicker').value;
+        function onTrxProductPick() {
+      const picker = document.getElementById('trxProdukPicker');
+      const picked = picker ? picker.value : '';
       const prod = findProductByCodeOrName(picked);
       const hargaEl = document.getElementById('trxHargaSatuan');
+      const kodeEl = document.getElementById('trxKode');
+
       if (prod) {
-        document.getElementById('trxKode').value = prod.kodeBarang;
-        hargaEl.value = Number(prod.hargaJual || 0);
-        syncClearButtonState(hargaEl);
+        if (kodeEl) kodeEl.value = prod.kodeBarang;
+        if (hargaEl) {
+          hargaEl.value = Number(prod.hargaJual || 0);
+          syncClearButtonState(hargaEl);
+          // Memicu pembaruan tulisan "Terbaca: Rp ..." di bawah kotak harga
+          hargaEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
       } else if (!String(picked || '').trim()) {
-        document.getElementById('trxKode').value = '';
-        hargaEl.value = '';
-        syncClearButtonState(hargaEl);
+        if (kodeEl) kodeEl.value = '';
+        if (hargaEl) {
+          hargaEl.value = '';
+          syncClearButtonState(hargaEl);
+          hargaEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
       }
       updateTrxPreview();
     }
