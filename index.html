@@ -2817,6 +2817,15 @@ function exitToEntryGate() {
   sessionStorage.removeItem('kaspi_session_active');
   sessionStorage.removeItem('kaspi_active_page');
   document.documentElement.classList.remove('kaspi-has-session');
+  document.documentElement.removeAttribute('data-init-page');
+
+  // Langsung matikan overlay loading seketika tanpa efek hitam transparan
+  const overlay = document.getElementById('kaspiLoadingOverlay');
+  if (overlay) {
+    overlay.classList.remove('show', 'hiding');
+    overlay.style.display = 'none';
+  }
+
   latestData = null;
   const shell = document.getElementById('appShell');
   const gate = document.getElementById('entryGate');
@@ -2827,11 +2836,14 @@ function exitToEntryGate() {
   if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
 }
 
-   function showKaspiLoading(text = 'Memproses...') {
+      function showKaspiLoading(text = 'Memproses...') {
       const overlay = document.getElementById('kaspiLoadingOverlay');
       const label = document.getElementById('kaspiLoadingText');
       if (label) label.textContent = text;
-      if (overlay) overlay.classList.add('show');
+      if (overlay) {
+        overlay.style.display = '';
+        overlay.classList.add('show');
+      }
     }
                function hideKaspiLoading() {
       const overlay = document.getElementById('kaspiLoadingOverlay');
@@ -3261,25 +3273,26 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-    function openResetConfirmModal() {
+        function openResetConfirmModal() {
       toggleSidebar(false);
+      const backdrop = document.getElementById('appModal');
+      if (backdrop) backdrop.classList.add('modal-center');
       document.getElementById('modalContent').innerHTML = `
-        <h3 class="card-title" style="margin-bottom:8px;color:var(--red);">Reset Seluruh Data</h3>
-        <p class="card-sub" style="margin-top:0;margin-bottom:10px;">
+        <h3 class="card-title" style="margin-bottom:8px;color:var(--red);text-align:center;">Reset Seluruh Data</h3>
+        <p class="card-sub" style="margin-top:0;margin-bottom:12px;text-align:center;">
           Seluruh data transaksi, piutang, stok, dan aktivitas akan dihapus.
         </p>
-        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">
+        <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;">
           <button type="button" class="btn btn-light btn-sm" onclick="eksporBackupExcel()">💾 Backup Excel</button>
           <button type="button" class="btn btn-light btn-sm" onclick="eksporBackupPDF()">📄 Backup PDF</button>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;">
+        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-light" onclick="closeModal()">Batal</button>
           <button type="button" class="btn btn-danger" onclick="confirmClearAllData()">Reset Data</button>
         </div>
       `;
       openModal();
     }
-
     function confirmClearAllData() {
       closeModal();
       runWithInputLoading('Mereset Seluruh Data...', () => {
@@ -5351,8 +5364,11 @@ function saveLocalState(st) {
     function openModal() {
       document.getElementById('appModal').classList.add('open');
     }
-    function closeModal() {
-      document.getElementById('appModal').classList.remove('open');
+        function closeModal() {
+      const backdrop = document.getElementById('appModal');
+      if (backdrop) {
+        backdrop.classList.remove('open', 'modal-center');
+      }
     }
     function openExpenseModal() {
       document.getElementById('modalContent').innerHTML = `
@@ -6406,7 +6422,16 @@ rapikanFormTransaksiProdukJadi();
       padding: 14px !important;
     }
   }
-
+    /* Modal Reset Data tetap di tengah layar meski di HP */
+    .modal-backdrop.modal-center {
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .modal-backdrop.modal-center .modal-card {
+      max-width: 360px !important;
+      margin: auto !important;
+    }
+  
   @media (max-width: 640px) {
     /* 5. Sederhanakan Header HP */
     #lastSyncBadge { display: none !important; }
