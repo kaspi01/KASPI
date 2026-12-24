@@ -2820,14 +2820,20 @@ function exitToEntryGate() {
   document.documentElement.classList.remove('kaspi-has-session');
   document.documentElement.removeAttribute('data-init-page');
 
+  // Tutup sidebar & tirai hitam backdrop sidebar HP
+  if (typeof toggleSidebar === 'function') toggleSidebar(false);
+  const sb = document.getElementById('sidebar');
+  const bd = document.getElementById('sidebarBackdrop');
+  if (sb) sb.classList.remove('open');
+  if (bd) bd.classList.remove('open');
+
+  // Tutup modal & loading overlay jika masih terbuka
+  if (typeof closeModal === 'function') closeModal();
   const overlay = document.getElementById('kaspiLoadingOverlay');
   if (overlay) {
     overlay.classList.remove('show', 'hiding');
     overlay.style.display = 'none';
   }
-
-  // Tutup juga modal jika masih terbuka
-  if (typeof closeModal === 'function') closeModal();
 
   latestData = null;
   const shell = document.getElementById('appShell');
@@ -2838,15 +2844,6 @@ function exitToEntryGate() {
   }
   if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
 }
-      function showKaspiLoading(text = 'Memproses...') {
-      const overlay = document.getElementById('kaspiLoadingOverlay');
-      const label = document.getElementById('kaspiLoadingText');
-      if (label) label.textContent = text;
-      if (overlay) {
-        overlay.style.display = '';
-        overlay.classList.add('show');
-      }
-    }
                function hideKaspiLoading() {
       const overlay = document.getElementById('kaspiLoadingOverlay');
       if (!overlay) {
