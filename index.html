@@ -51,11 +51,12 @@
       overflow-x: hidden;
     }
     /* LAYAR AWAL: KOTAK KASPI + TOMBOL MASUK DI TENGAH */
-      html.kaspi-has-session #entryGate {
+          html.kaspi-has-session #entryGate {
       display: none !important;
     }
-    html.kaspi-has-session #appShell {
-      display: block;
+    /* Pastikan layar masuk (Entry Gate) selalu cerah & tidak pernah tertutup overlay loading */
+    html:not(.kaspi-has-session) #kaspiLoadingOverlay:not(.show) {
+      display: none !important;
     }
 
     #entryGate {
@@ -2819,12 +2820,14 @@ function exitToEntryGate() {
   document.documentElement.classList.remove('kaspi-has-session');
   document.documentElement.removeAttribute('data-init-page');
 
-  // Langsung matikan overlay loading seketika tanpa efek hitam transparan
   const overlay = document.getElementById('kaspiLoadingOverlay');
   if (overlay) {
     overlay.classList.remove('show', 'hiding');
     overlay.style.display = 'none';
   }
+
+  // Tutup juga modal jika masih terbuka
+  if (typeof closeModal === 'function') closeModal();
 
   latestData = null;
   const shell = document.getElementById('appShell');
@@ -2835,7 +2838,6 @@ function exitToEntryGate() {
   }
   if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
 }
-
       function showKaspiLoading(text = 'Memproses...') {
       const overlay = document.getElementById('kaspiLoadingOverlay');
       const label = document.getElementById('kaspiLoadingText');
@@ -3273,26 +3275,27 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-        function openResetConfirmModal() {
+            function openResetConfirmModal() {
       toggleSidebar(false);
       const backdrop = document.getElementById('appModal');
       if (backdrop) backdrop.classList.add('modal-center');
       document.getElementById('modalContent').innerHTML = `
-        <h3 class="card-title" style="margin-bottom:8px;color:var(--red);text-align:center;">Reset Seluruh Data</h3>
-        <p class="card-sub" style="margin-top:0;margin-bottom:12px;text-align:center;">
+        <h3 class="card-title" style="margin-bottom:8px;color:var(--red);">Reset Seluruh Data</h3>
+        <p class="card-sub" style="margin-top:0;margin-bottom:10px;">
           Seluruh data transaksi, piutang, stok, dan aktivitas akan dihapus.
         </p>
-        <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;">
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">
           <button type="button" class="btn btn-light btn-sm" onclick="eksporBackupExcel()">💾 Backup Excel</button>
           <button type="button" class="btn btn-light btn-sm" onclick="eksporBackupPDF()">📄 Backup PDF</button>
         </div>
-        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;">
           <button type="button" class="btn btn-light" onclick="closeModal()">Batal</button>
           <button type="button" class="btn btn-danger" onclick="confirmClearAllData()">Reset Data</button>
         </div>
       `;
       openModal();
     }
+
     function confirmClearAllData() {
       closeModal();
       runWithInputLoading('Mereset Seluruh Data...', () => {
