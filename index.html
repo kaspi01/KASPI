@@ -1456,7 +1456,7 @@
     }
   </style>
   <style>
-    /* Tetap transparan blur seperti awal, tapi langsung aktif tanpa kedipan saat refresh */
+    /* Tetap transparan blur seperti awal, tapi langsung stabil tanpa kedipan saat refresh */
     html.kaspi-has-session #kaspiLoadingOverlay {
       display: flex !important;
       animation: none !important;
@@ -1464,6 +1464,23 @@
     }
     html.kaspi-has-session #kaspiLoadingOverlay .kaspi-loading-box {
       animation: none !important;
+    }
+    /* Matikan animasi geser/transisi selama halaman sedang ditata saat refresh */
+    html.kaspi-has-session aside,
+    html.kaspi-has-session .main-wrap,
+    html.kaspi-has-session .card {
+      transition: none !important;
+    }
+    /* Langsung tampilkan halaman terakhir dari milidetik ke-0 agar tidak berkedip dari Dashboard */
+    html[data-init-page="transaksi"] #page-dashboard,
+    html[data-init-page="inventaris"] #page-dashboard,
+    html[data-init-page="aktivitas"] #page-dashboard {
+      display: none !important;
+    }
+    html[data-init-page="transaksi"] #page-transaksi,
+    html[data-init-page="inventaris"] #page-inventaris,
+    html[data-init-page="aktivitas"] #page-aktivitas {
+      display: block !important;
     }
     #kaspiLoadingOverlay.hiding {
       display: flex !important;
@@ -1475,6 +1492,10 @@
   <script>
     if (sessionStorage.getItem('kaspi_session_active') === '1') {
       document.documentElement.classList.add('kaspi-has-session');
+      try {
+        var sp = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
+        if (sp && sp.key) document.documentElement.setAttribute('data-init-page', sp.key);
+      } catch (e) {}
     }
   </script>
 </head>
@@ -2765,13 +2786,22 @@
     }
 
     /* ==================== ALUR MASUK & RESET DATA ==================== */
-    function enterWorkspace() {
-  document.getElementById('entryGate').style.display = 'none';
-  document.getElementById('appShell').classList.add('active');
-  sessionStorage.setItem('kaspi_session_active', '1');
-  syncSidebarAccessibility();
-  loadDashboard();
-}
+        function enterWorkspace() {
+      document.getElementById('entryGate').style.display = 'none';
+      document.getElementById('appShell').classList.add('active');
+      sessionStorage.setItem('kaspi_session_active', '1');
+      if (typeof window.rapikanFormTransaksiProdukJadi === 'function') {
+        window.rapikanFormTransaksiProdukJadi();
+      }
+      if (typeof terapkanUxAwamMebel === 'function') {
+        terapkanUxAwamMebel();
+      }
+      if (typeof terapkanModeTampilan === 'function') {
+        terapkanModeTampilan();
+      }
+      syncSidebarAccessibility();
+      loadDashboard();
+    }
 function masukSebagaiTamu() {
   runWithInputLoading('Membuka Kasir...', () => {
     _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
@@ -2803,21 +2833,24 @@ function exitToEntryGate() {
       if (label) label.textContent = text;
       if (overlay) overlay.classList.add('show');
     }
-            function hideKaspiLoading() {
+               function hideKaspiLoading() {
       const overlay = document.getElementById('kaspiLoadingOverlay');
       if (!overlay) {
         document.documentElement.classList.remove('kaspi-has-session');
+        document.documentElement.removeAttribute('data-init-page');
         return;
       }
       if (overlay.classList.contains('show') || getComputedStyle(overlay).display !== 'none') {
         overlay.classList.add('hiding');
         setTimeout(() => {
           document.documentElement.classList.remove('kaspi-has-session');
+          document.documentElement.removeAttribute('data-init-page');
           overlay.classList.remove('show', 'hiding');
           overlay.style.display = '';
-        }, 300);
+        }, 260);
       } else {
         document.documentElement.classList.remove('kaspi-has-session');
+        document.documentElement.removeAttribute('data-init-page');
       }
     }
     function runWithInputLoading(label, actionFn, delayMs = 450) {
