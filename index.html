@@ -2958,16 +2958,12 @@ function showKaspiLoading(text = 'Memproses...') {
   }
 }
 
-    async function simpanDataKeGoogleSheets() {
+        async function simpanDataKeGoogleSheets() {
       if (localStorage.getItem('kaspi_active_mode') !== 'google') return;
       const userRaw = localStorage.getItem('kaspi_google_user');
       if (!userRaw || !GAS_CLOUD_URL.startsWith('http')) return;
       const syncBadge = document.getElementById('lastSyncBadge');
       const token = getGoogleSessionToken();
-      if (!token) {
-        if (syncBadge) syncBadge.textContent = '⚠️ Sesi Cloud Habis (Klik Tautkan Ulang)';
-        return;
-      }
       if (syncBadge) syncBadge.textContent = '⏳ Menyimpan ke Cloud...';
       const user = JSON.parse(userRaw);
       const activeGoogleKey = getActiveDataStorageKey();
@@ -2993,18 +2989,13 @@ function showKaspiLoading(text = 'Memproses...') {
           })
         });
         const hasil = await res.json();
-        if (hasil && hasil.status === 'unauthorized') {
-          sessionStorage.removeItem('kaspi_google_token');
-          if (syncBadge) syncBadge.textContent = '⚠️ Sesi Cloud Habis (Tautkan Ulang)';
-          return;
-        }
         if (hasil && hasil.status === 'error') {
           throw new Error(hasil.message || 'Gagal simpan');
         }
         if (syncBadge) syncBadge.textContent = `☁️ Tersinkron (${formatDateTimeID(nowFormatted())})`;
       } catch (e) {
         console.error('Gagal sinkron ke cloud:', e);
-        if (syncBadge) syncBadge.textContent = '⚠️ Tersimpan Lokal (Gagal Cloud)';
+        if (syncBadge) syncBadge.textContent = '⚠️ Tersimpan Lokal';
       }
     }
 
@@ -3193,10 +3184,6 @@ async function putuskanAkunGoogle() {
 async function masukAkunGoogleTersimpan() {
   const userRaw = localStorage.getItem('kaspi_google_user');
   if (!userRaw) return promptGoogleLink(false);
-  // Jika token belum ada di sesi browser saat ini, minta ulang token Google agar sinkronisasi Cloud berjalan
-  if (!getGoogleSessionToken()) {
-    return promptGoogleLink(true);
-  }
   showKaspiLoading('Memuat Data Akun...');
   try {
     const user = JSON.parse(userRaw);
@@ -4385,11 +4372,12 @@ function saveLocalState(st) {
               <td><b>${fmtNum(p.stokSistem)}</b></td>
               <td>${fmtNum(p.batasMinimum)}</td>
               <td>${renderStatusBadge(stLabel)}</td>
-              <td><div style="display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap;">
-                <button type="button" class="btn btn-light btn-sm" onclick="fillEditProduct('${escapeHtml(p.kodeBarang)}')">Edit</button>
-                <button type="button" class="btn btn-light btn-sm" onclick="filterMutasiByCode('${escapeHtml(p.kodeBarang)}')">Mutasi</button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="deleteProductAction('${escapeHtml(p.kodeBarang)}')">Hapus</button>
+              <td><div style="display:inline-flex;gap:4px;justify-content:center;align-items:center;flex-wrap:nowrap;">
+                <button type="button" class="btn btn-light btn-sm" style="padding:3px 8px;min-height:28px;font-size:11.5px;" onclick="fillEditProduct('${escapeHtml(p.kodeBarang)}')">Edit</button>
+                <button type="button" class="btn btn-light btn-sm" style="padding:3px 8px;min-height:28px;font-size:11.5px;" onclick="filterMutasiByCode('${escapeHtml(p.kodeBarang)}')">Mutasi</button>
+                <button type="button" class="btn btn-danger btn-sm" style="padding:3px 8px;min-height:28px;font-size:11.5px;" onclick="deleteProductAction('${escapeHtml(p.kodeBarang)}')">Hapus</button>
               </div></td>
+
             </tr>`;
           }).join('')
         : '<tr><td class="empty-row" colspan="10">Belum ada produk terdaftar.</td></tr>';
@@ -4516,12 +4504,13 @@ function saveLocalState(st) {
             return `<tr>
               <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
               <td><b>${escapeHtml(m.kodeBarang)}</b></td>
-              <td><b>${escapeHtml(namaBrg)}</b></td>
+              <td style="text-align:left;"><b>${escapeHtml(namaBrg)}</b></td>
               <td><span class="jenis-label">${escapeHtml(formatMutasiJenis(m.jenis))}</span></td>
               <td><b>${escapeHtml(chgText)}</b></td>
               <td>${fmtNum(m.stokAkhir)}</td>
-              <td class="col-wrap">${escapeHtml(m.keterangan)}</td>
+              <td class="col-wrap" style="text-align:left;">${escapeHtml(m.keterangan)}</td>
             </tr>`;
+
           }).join('')
         : '<tr><td class="empty-row" colspan="7">Kosong</td></tr>';
     }
@@ -6500,23 +6489,6 @@ rapikanFormTransaksiProdukJadi();
       dashToolbar.insertAdjacentElement('beforebegin', btn);
     }
 
-    // Dropdown pilih barang langsung di Transaksi (mengatasi bug datalist di browser HP)
-    const trxPicker = document.getElementById('trxProdukPicker');
-    if (trxPicker && !document.getElementById('mobileProdSelect')) {
-      const sel = document.createElement('select');
-      sel.id = 'mobileProdSelect';
-      sel.style.cssText = 'margin-top:5px;font-size:13px;background:#f8fafc;';
-      sel.innerHTML = '<option value="">-- Pilih langsung dari daftar barang --</option>';
-      sel.onchange = function () {
-        if (sel.value) {
-          trxPicker.value = sel.value;
-          if (typeof syncClearButtonState === 'function') syncClearButtonState(trxPicker);
-          if (typeof onTrxProductPick === 'function') onTrxProductPick();
-        }
-      };
-      trxPicker.closest('.field-group')?.appendChild(sel);
-    }
-
     // Dropdown pilih barang langsung di Cek Stok Fisik / Opname (mengatasi bug datalist di HP)
     const opnPicker = document.getElementById('opnKode');
     if (opnPicker && !document.getElementById('mobileOpnSelect')) {
@@ -6554,13 +6526,6 @@ rapikanFormTransaksiProdukJadi();
         prods.map(function (p) {
           return '<option value="' + escapeHtml(p.namaBarang) + '">' + escapeHtml(p.namaBarang) + ' (Stok: ' + fmtNum(p.stokSistem) + ')</option>';
         }).join('');
-
-      const mTrx = document.getElementById('mobileProdSelect');
-      if (mTrx) {
-        const cur1 = mTrx.value;
-        mTrx.innerHTML = optsHtml;
-        mTrx.value = cur1;
-      }
 
       const mOpn = document.getElementById('mobileOpnSelect');
       if (mOpn) {
