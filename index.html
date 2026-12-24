@@ -6495,11 +6495,12 @@ rapikanFormTransaksiProdukJadi();
 </script>
 <script>
 (function () {
-  // 1. Suntikkan CSS perataan kolom & tombol aksi otomatis ke halaman
+  // 1. Suntikkan CSS perataan header (semua tengah), isi tabel, & tombol aksi
   if (!document.getElementById('kaspi-auto-layout-style')) {
     var style = document.createElement('style');
     style.id = 'kaspi-auto-layout-style';
     style.textContent =
+      'table thead th { text-align: center !important; vertical-align: middle !important; }\n' +
       '.kaspi-left   { text-align: left !important; padding-left: 12px !important; }\n' +
       '.kaspi-center { text-align: center !important; }\n' +
       '.kaspi-right  { text-align: right !important; padding-right: 14px !important; font-variant-numeric: tabular-nums; }\n' +
@@ -6508,7 +6509,7 @@ rapikanFormTransaksiProdukJadi();
     document.head.appendChild(style);
   }
 
-  // 2. Fungsi merapikan perataan kolom semua tabel & tata letak tombol aksi
+  // 2. Fungsi merapikan isi kolom tabel & tata letak tombol aksi
   function rapikanSemuaTabel() {
     document.querySelectorAll('table').forEach(function (tbl) {
       var headers = tbl.querySelectorAll('thead th');
@@ -6524,8 +6525,9 @@ rapikanFormTransaksiProdukJadi();
         } else {
           colAlign[i] = 'kaspi-left';
         }
-        th.classList.remove('kaspi-left', 'kaspi-center', 'kaspi-right');
-        th.classList.add(colAlign[i]);
+        // Semua header dibuat rata tengah
+        th.classList.remove('kaspi-left', 'kaspi-right');
+        th.classList.add('kaspi-center');
       });
 
       tbl.querySelectorAll('tbody tr').forEach(function (tr) {
@@ -6569,12 +6571,10 @@ rapikanFormTransaksiProdukJadi();
     }
 
     if (savedUser) {
-      // Sembunyikan layar gerbang jika muncul
       ['entryGate', 'loginGate', 'authGate', 'welcomeGate'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.style.display = 'none';
       });
-      // Panggil fungsi masuk sesi Google bawaan aplikasi jika tersedia
       if (typeof window.aktifkanSesiGoogle === 'function') {
         window.aktifkanSesiGoogle(savedUser);
       } else if (typeof window.loginWithGoogleProfile === 'function') {
