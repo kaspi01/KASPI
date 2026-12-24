@@ -5834,7 +5834,7 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   };
 
-  function rapikanFormTransaksiProdukJadi() {
+   function rapikanFormTransaksiProdukJadi() {
     var pageTrx = document.getElementById('page-transaksi');
     if (!pageTrx) return;
     var formCard = pageTrx.querySelector('.card');
@@ -5855,155 +5855,168 @@ window.addEventListener('DOMContentLoaded', () => {
 
     var wrapper = document.createElement('div');
     wrapper.id = 'trxCleanWrapper';
-wrapper.style.cssText = 'display:flex;flex-direction:column;gap:12px;margin-bottom:10px;';
-wrapper.innerHTML =
-'' +
-'1. Data Pembeli & Pengiriman' +
-'' +
-'' +
-'' +
-'2. Pilih Barang Mebel' +
-'' +
-'' +
-'' +
-'3. Pembayaran' +
-'' +
-'';
-formGrid.insertAdjacentElement('beforebegin', wrapper);
-var g1 = document.getElementById('gridStep1');
-var g2 = document.getElementById('gridStep2');
-var g3 = document.getElementById('gridStep3');
-function moveEl(el, target) { if (el && target) target.appendChild(el); }
-moveEl(document.getElementById('trxPelanggan') && document.getElementById('trxPelanggan').closest('.field-group'), g1);
-moveEl(document.getElementById('trxWa') && document.getElementById('trxWa').closest('.field-group'), g1);
-if (!document.getElementById('trxAlamat')) {
-var alamatDiv = document.createElement('div');
-alamatDiv.className = 'field-group';
-alamatDiv.innerHTML =
-'Alamat Pengiriman (Opsional)' +
-'' +
-'' +
-'×' +
-'';
-g1.appendChild(alamatDiv);
-}
-moveEl(statusKirimEl && statusKirimEl.closest('.field-group'), g1);
-moveEl(document.getElementById('trxProdukPicker') && document.getElementById('trxProdukPicker').closest('.field-group'), g2);
-moveEl(document.getElementById('trxQty') && document.getElementById('trxQty').closest('.field-group'), g2);
-moveEl(document.getElementById('trxHargaSatuan') && document.getElementById('trxHargaSatuan').closest('.field-group'), g2);
-// Pastikan listener input/change langsung terpasang pada pemilih produk
-var pickerEl = document.getElementById('trxProdukPicker');
-if (pickerEl) {
-pickerEl.addEventListener('input', onTrxProductPick);
-pickerEl.addEventListener('change', onTrxProductPick);
-}
-var btnCartDiv = document.createElement('div');
-btnCartDiv.style.marginTop = '8px';
-btnCartDiv.innerHTML = '+ Tambah Barang Lain ke Nota Ini';
-g2.parentElement.appendChild(btnCartDiv);
-document.getElementById('btnTambahKeranjangMebel').onclick = tambahItemKeKeranjangMebel;
-var previewBox = pageTrx.querySelector('.preview-box');
-if (previewBox && !document.getElementById('keranjangMebelBox')) {
-var cartBox = document.createElement('div');
-cartBox.id = 'keranjangMebelBox';
-cartBox.style.cssText = 'display:none;margin-bottom:10px;border:1px solid var(--border);border-radius:9px;padding:10px;background:#f8fafc;';
-cartBox.innerHTML =
-'' +
-'Daftar Barang dalam 1 Nota (0 item)' +
-'Kosongkan' +
-'' +
-'' +
-'' +
-'BarangQtyHarga SatuanSubtotalHapus' +
-'' +
-'' +
-'';
-previewBox.insertAdjacentElement('beforebegin', cartBox);
-document.getElementById('btnKosongkanKeranjangMebel').onclick = kosongkanKeranjangMebel;
-}
-moveEl(document.getElementById('trxMetode') && document.getElementById('trxMetode').closest('.field-group'), g3);
-moveEl(document.getElementById('trxDpGroup'), g3);
-moveEl(document.getElementById('trxTempoGroup'), g3);
-formGrid.remove();
-var statusFilterGroup = document.getElementById('statusFilter') && document.getElementById('statusFilter').closest('.field-group');
-if (statusFilterGroup && !document.getElementById('shipStatusFilter')) {
-var shipFilterDiv = document.createElement('div');
-shipFilterDiv.className = 'field-group';
-shipFilterDiv.innerHTML =
-'Status Kirim' +
-'' +
-'Semua Pengiriman' +
-'Dikirim' +
-'Selesai / Diambil' +
-'';
-statusFilterGroup.insertAdjacentElement('afterend', shipFilterDiv);
-}
-}
-function tambahItemKeKeranjangMebel() {
-var picked = (document.getElementById('trxProdukPicker').value || '').trim();
-var prod = findProductByCodeOrName(picked);
-var qty = Math.max(0, Number(document.getElementById('trxQty').value || 0));
-if (!prod || qty < 1) {
-alert('Pilih barang dan masukkan jumlah (Qty) minimal 1.');
-return;
-}
-var qtyDiKeranjang = keranjangMebel
-.filter(function (it) { return it.kodeBarang === prod.kodeBarang; })
-.reduce(function (s, it) { return s + it.qty; }, 0);
-if ((qtyDiKeranjang + qty) > Number(prod.stokSistem || 0)) {
-alert('Stok "' + prod.namaBarang + '" tidak cukup (tersisa ' + fmtNum(prod.stokSistem) + ').');
-return;
-}
-var hargaSatuan = Number(prod.hargaJual || 0);
-keranjangMebel.push({
-kodeBarang: prod.kodeBarang,
-namaBarang: prod.namaBarang,
-satuan: prod.satuan || 'unit',
-hargaModal: Number(prod.hargaModal || 0),
-qty: qty,
-hargaSatuan: hargaSatuan,
-subtotal: qty * hargaSatuan
-});
-['trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan'].forEach(function (id) {
-var el = document.getElementById(id);
-if (el) {
-el.value = '';
-el.dispatchEvent(new Event('input', { bubbles: true }));
-}
-});
-syncAllClearButtons();
-renderKeranjangMebel();
-updateTrxPreview();
-}
-function kosongkanKeranjangMebel() {
-keranjangMebel = [];
-renderKeranjangMebel();
-updateTrxPreview();
-}
-function renderKeranjangMebel() {
-var box = document.getElementById('keranjangMebelBox');
-var tbody = document.getElementById('keranjangMebelBody');
-var countEl = document.getElementById('cartItemCount');
-if (countEl) countEl.textContent = fmtNum(keranjangMebel.length);
-if (box) box.style.display = keranjangMebel.length > 0 ? 'block' : 'none';
-if (!tbody) return;
-tbody.innerHTML = keranjangMebel.map(function (it, idx) {
-return '' +
-'' + escapeHtml(it.namaBarang) + '' +
-'' + fmtNum(it.qty) + ' ' + escapeHtml(it.satuan) + '' +
-'' + fmt(it.hargaSatuan) + '' +
-'' + fmt(it.subtotal) + '' +
-'×' +
-'';
-}).join('');
-tbody.querySelectorAll('button[data-idx]').forEach(function (btn) {
-btn.onclick = function () {
-keranjangMebel.splice(Number(btn.getAttribute('data-idx')), 1);
-renderKeranjangMebel();
-updateTrxPreview();
-};
-});
-}
+    wrapper.style.cssText = 'display:flex;flex-direction:column;gap:12px;margin-bottom:10px;';
+    wrapper.innerHTML =
+      '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">' +
+        '<div style="margin-bottom:8px;"><strong style="font-size:12.5px;color:var(--blue);">1. Data Pembeli & Pengiriman</strong></div>' +
+        '<div id="gridStep1" class="form-grid" style="margin-bottom:0;"></div>' +
+      '</div>' +
+      '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">' +
+        '<div style="margin-bottom:8px;"><strong style="font-size:12.5px;color:var(--blue);">2. Pilih Barang Mebel</strong></div>' +
+        '<div id="gridStep2" class="form-grid" style="margin-bottom:0;"></div>' +
+      '</div>' +
+      '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">' +
+        '<div style="margin-bottom:8px;"><strong style="font-size:12.5px;color:var(--blue);">3. Pembayaran</strong></div>' +
+        '<div id="gridStep3" class="form-grid" style="margin-bottom:0;"></div>' +
+      '</div>';
+
+    formGrid.insertAdjacentElement('beforebegin', wrapper);
+
+    var g1 = document.getElementById('gridStep1');
+    var g2 = document.getElementById('gridStep2');
+    var g3 = document.getElementById('gridStep3');
+    function moveEl(el, target) { if (el && target) target.appendChild(el); }
+
+    moveEl(document.getElementById('trxPelanggan') && document.getElementById('trxPelanggan').closest('.field-group'), g1);
+    moveEl(document.getElementById('trxWa') && document.getElementById('trxWa').closest('.field-group'), g1);
+
+    if (!document.getElementById('trxAlamat')) {
+      var alamatDiv = document.createElement('div');
+      alamatDiv.className = 'field-group';
+      alamatDiv.innerHTML =
+        '<label class="field-label" for="trxAlamat">Alamat Pengiriman (Opsional)</label>' +
+        '<div class="input-with-clear">' +
+          '<input id="trxAlamat" placeholder="Contoh: Jl. Merdeka No. 12..." oninput="onClearableInput(this)" />' +
+          '<button type="button" class="clear-inline-btn" onclick="clearFieldAndRun(\'trxAlamat\')">×</button>' +
+        '</div>';
+      g1.appendChild(alamatDiv);
+    }
+    moveEl(statusKirimEl && statusKirimEl.closest('.field-group'), g1);
+
+    moveEl(document.getElementById('trxProdukPicker') && document.getElementById('trxProdukPicker').closest('.field-group'), g2);
+    moveEl(document.getElementById('trxQty') && document.getElementById('trxQty').closest('.field-group'), g2);
+    moveEl(document.getElementById('trxHargaSatuan') && document.getElementById('trxHargaSatuan').closest('.field-group'), g2);
+
+    var pickerEl = document.getElementById('trxProdukPicker');
+    if (pickerEl) {
+      pickerEl.addEventListener('input', onTrxProductPick);
+      pickerEl.addEventListener('change', onTrxProductPick);
+    }
+
+    var btnCartDiv = document.createElement('div');
+    btnCartDiv.style.marginTop = '8px';
+    btnCartDiv.innerHTML = '<button type="button" class="btn btn-light btn-sm" id="btnTambahKeranjangMebel">+ Tambah Barang Lain ke Nota Ini</button>';
+    g2.parentElement.appendChild(btnCartDiv);
+    document.getElementById('btnTambahKeranjangMebel').onclick = tambahItemKeKeranjangMebel;
+
+    var previewBox = pageTrx.querySelector('.preview-box');
+    if (previewBox && !document.getElementById('keranjangMebelBox')) {
+      var cartBox = document.createElement('div');
+      cartBox.id = 'keranjangMebelBox';
+      cartBox.style.cssText = 'display:none;margin-bottom:10px;border:1px solid var(--border);border-radius:9px;padding:10px;background:#f8fafc;';
+      cartBox.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+          '<strong style="font-size:12.5px;color:var(--text-main);">Daftar Barang dalam 1 Nota (<span id="cartItemCount">0</span> item)</strong>' +
+          '<button type="button" class="btn btn-light btn-sm" style="min-height:26px;padding:2px 8px;font-size:11px;" id="btnKosongkanKeranjangMebel">Kosongkan</button>' +
+        '</div>' +
+        '<div class="table-wrap">' +
+          '<table style="min-width:480px;">' +
+            '<thead><tr><th>Barang</th><th>Qty</th><th>Harga Satuan</th><th>Subtotal</th><th>Hapus</th></tr></thead>' +
+            '<tbody id="keranjangMebelBody"></tbody>' +
+          '</table>' +
+        '</div>';
+      previewBox.insertAdjacentElement('beforebegin', cartBox);
+      document.getElementById('btnKosongkanKeranjangMebel').onclick = kosongkanKeranjangMebel;
+    }
+
+    moveEl(document.getElementById('trxMetode') && document.getElementById('trxMetode').closest('.field-group'), g3);
+    moveEl(document.getElementById('trxDpGroup'), g3);
+    moveEl(document.getElementById('trxTempoGroup'), g3);
+
+    formGrid.remove();
+
+    var statusFilterGroup = document.getElementById('statusFilter') && document.getElementById('statusFilter').closest('.field-group');
+    if (statusFilterGroup && !document.getElementById('shipStatusFilter')) {
+      var shipFilterDiv = document.createElement('div');
+      shipFilterDiv.className = 'field-group';
+      shipFilterDiv.innerHTML =
+        '<label class="field-label" for="shipStatusFilter">Status Kirim</label>' +
+        '<select id="shipStatusFilter" onchange="loadDashboard()">' +
+          '<option value="ALL">Semua Pengiriman</option>' +
+          '<option value="Dikirim">Dikirim</option>' +
+          '<option value="Selesai / Diambil">Selesai / Diambil</option>' +
+        '</select>';
+      statusFilterGroup.insertAdjacentElement('afterend', shipFilterDiv);
+    }
+  }
+
+  function tambahItemKeKeranjangMebel() {
+    var picked = (document.getElementById('trxProdukPicker').value || '').trim();
+    var prod = findProductByCodeOrName(picked);
+    var qty = Math.max(0, Number(document.getElementById('trxQty').value || 0));
+    if (!prod || qty < 1) {
+      alert('Pilih barang dan masukkan jumlah (Qty) minimal 1.');
+      return;
+    }
+    var qtyDiKeranjang = keranjangMebel
+      .filter(function (it) { return it.kodeBarang === prod.kodeBarang; })
+      .reduce(function (s, it) { return s + it.qty; }, 0);
+    if ((qtyDiKeranjang + qty) > Number(prod.stokSistem || 0)) {
+      alert('Stok "' + prod.namaBarang + '" tidak cukup (tersisa ' + fmtNum(prod.stokSistem) + ').');
+      return;
+    }
+    var hargaSatuan = Number(prod.hargaJual || 0);
+    keranjangMebel.push({
+      kodeBarang: prod.kodeBarang,
+      namaBarang: prod.namaBarang,
+      satuan: prod.satuan || 'unit',
+      hargaModal: Number(prod.hargaModal || 0),
+      qty: qty,
+      hargaSatuan: hargaSatuan,
+      subtotal: qty * hargaSatuan
+    });
+    ['trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.value = '';
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+    syncAllClearButtons();
+    renderKeranjangMebel();
+    updateTrxPreview();
+  }
+
+  function kosongkanKeranjangMebel() {
+    keranjangMebel = [];
+    renderKeranjangMebel();
+    updateTrxPreview();
+  }
+
+  function renderKeranjangMebel() {
+    var box = document.getElementById('keranjangMebelBox');
+    var tbody = document.getElementById('keranjangMebelBody');
+    var countEl = document.getElementById('cartItemCount');
+    if (countEl) countEl.textContent = fmtNum(keranjangMebel.length);
+    if (box) box.style.display = keranjangMebel.length > 0 ? 'block' : 'none';
+    if (!tbody) return;
+    tbody.innerHTML = keranjangMebel.map(function (it, idx) {
+      return '<tr>' +
+        '<td><b>' + escapeHtml(it.namaBarang) + '</b></td>' +
+        '<td>' + fmtNum(it.qty) + ' ' + escapeHtml(it.satuan) + '</td>' +
+        '<td>' + fmt(it.hargaSatuan) + '</td>' +
+        '<td><b>' + fmt(it.subtotal) + '</b></td>' +
+        '<td><button type="button" class="btn btn-danger btn-sm" data-idx="' + idx + '">×</button></td>' +
+      '</tr>';
+    }).join('');
+    tbody.querySelectorAll('button[data-idx]').forEach(function (btn) {
+      btn.onclick = function () {
+        keranjangMebel.splice(Number(btn.getAttribute('data-idx')), 1);
+        renderKeranjangMebel();
+        updateTrxPreview();
+      };
+    });
+  }
 function collectOrderItems(includeDraftRow) {
 var items = keranjangMebel.slice();
 if (includeDraftRow) {
