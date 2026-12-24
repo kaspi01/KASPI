@@ -6331,13 +6331,14 @@ btnLunas.onclick = function () { lunasiPiutangCepat(t.idTransaksi); };
 actionBox.prepend(btnLunas);
 }
 // Rapikan semua tombol di kolom Aksi menjadi grid 2 kolom sejajar & seragam
-actionBox.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(74px, 1fr));gap:5px;min-width:155px;max-width:175px;margin:0 auto;';
+actionBox.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:190px;margin:0 auto;';
 actionBox.querySelectorAll('button').forEach(function (b) {
-b.style.width = '100%';
-b.style.minHeight = '28px';
-b.style.padding = '3px 6px';
-b.style.fontSize = '11px';
-});
+b.style.width = 'auto';
+b.style.minWidth = '64px';
+b.style.padding = '4px 10px';
+b.style.fontSize = '11.5px';
+b.style.whiteSpace = 'nowrap';
+      });
 // Jika jumlah tombol ganjil (misal 3 tombol: Lunas, Cicil, Batal), tombol paling bawah melebar penuh agar simetris
 var allBtns = actionBox.querySelectorAll('button');
 if (allBtns.length % 2 === 1 && allBtns.length > 1) {
