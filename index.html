@@ -3767,14 +3767,21 @@ function saveLocalState(st) {
         || list.find(p => `${p.namaBarang} (${p.kodeBarang})`.toLowerCase() === q)
         || list.find(p => p.namaBarang.toLowerCase().includes(q) || p.kodeBarang.toLowerCase().includes(q));
     }
-    function clearTrxProductPick() {
+        function clearTrxProductPick() {
       const picker = document.getElementById('trxProdukPicker');
-      picker.value = '';
-      syncClearButtonState(picker);
-      document.getElementById('trxKode').value = '';
+      if (picker) {
+        picker.value = '';
+        syncClearButtonState(picker);
+      }
+      const kodeEl = document.getElementById('trxKode');
+      if (kodeEl) kodeEl.value = '';
       const hargaEl = document.getElementById('trxHargaSatuan');
-      hargaEl.value = '';
-      syncClearButtonState(hargaEl);
+      if (hargaEl) {
+        hargaEl.value = '';
+        syncClearButtonState(hargaEl);
+        // Menghapus tulisan "Terbaca: Rp ..." di bawah kotak harga
+        hargaEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
       updateTrxPreview();
     }
         function onTrxProductPick() {
