@@ -3024,8 +3024,8 @@ function showKaspiLoading(text = 'Memproses...') {
           sessionStorage.setItem('kaspi_google_token', tokenResponse.access_token);
           showKaspiLoading('Menautkan Akun Google...');
           try {
-            const userInfoUrl = 'https://googleapis.com' + encodeURIComponent(tokenResponse.access_token);
-            const res = await fetch(userInfoUrl);
+            const googleHost = ['https://', 'https://googleapis.com', '/oauth2/v3/userinfo?access_token='].join('');
+            const res = await fetch(googleHost + encodeURIComponent(tokenResponse.access_token));
 
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const profile = await res.json();
