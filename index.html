@@ -5017,7 +5017,7 @@ function saveLocalState(st) {
       showExportNotification('Laporan PDF', notifDesc);
     }
     /* Backup Seluruh Data: Excel & PDF (Nama Pelanggan, Nama Barang, Kategori -> center) */
-           function eksporBackupExcel() {
+               function eksporBackupExcel() {
       const st = loadLocalState();
       const s = (latestData && latestData.summary) || {};
       const opname = getAllOpnameHistoryItems(st.mutasi || []);
@@ -5061,7 +5061,7 @@ function saveLocalState(st) {
             <td class="t-center">${escapeHtml(namaBrg)}</td>
             <td class="t-center">${fmtNum(m.perubahan)}</td>
             <td class="t-center">${fmtNum(m.stokAkhir)}</td>
-            <td class="t-left">${escapeHtml(m.keterangan)}</td>
+            <td class="t-center">${escapeHtml(m.keterangan)}</td>
           </tr>
         `;
       }).join('');
@@ -5075,7 +5075,7 @@ function saveLocalState(st) {
             <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
             <td class="t-center">${fmtNum(m.perubahan)}</td>
             <td class="t-center">${fmtNum(m.stokAkhir)}</td>
-            <td class="t-left">${escapeHtml(m.keterangan)}</td>
+            <td class="t-center">${escapeHtml(m.keterangan)}</td>
           </tr>
         `;
       }).join('');
@@ -5086,11 +5086,11 @@ function saveLocalState(st) {
           <table class="centered-table" align="left">
             <thead><tr><th>Keterangan</th><th>Jumlah (Rp)</th></tr></thead>
             <tbody>
-              <tr><td class="t-left">Uang Masuk Penjualan</td><td class="t-center">${fmtNum(s.totalPenjualan)}</td></tr>
-              <tr><td class="t-left">Laba Bersih</td><td class="t-center">${fmtNum(s.totalLabaBersih)}</td></tr>
-              <tr><td class="t-left">Biaya Harian</td><td class="t-center">${fmtNum(s.totalBiayaOps)}</td></tr>
-              <tr><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-center">${fmtNum(s.totalPiutangAktif)}</td></tr>
-              <tr class="total-row"><td class="t-left">Uang Kas Tercatat</td><td class="t-center">${fmtNum(s.estimasiKasBersih)}</td></tr>
+              <tr><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${fmtNum(s.totalPenjualan)}</td></tr>
+              <tr><td class="t-left">Laba Bersih</td><td class="t-num">${fmtNum(s.totalLabaBersih)}</td></tr>
+              <tr><td class="t-left">Biaya Harian</td><td class="t-num">${fmtNum(s.totalBiayaOps)}</td></tr>
+              <tr><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-num">${fmtNum(s.totalPiutangAktif)}</td></tr>
+              <tr class="total-row"><td class="t-left">Uang Kas Tercatat</td><td class="t-num">${fmtNum(s.estimasiKasBersih)}</td></tr>
             </tbody>
           </table>
           <div class="row-spacer">&nbsp;</div>
