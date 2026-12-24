@@ -4833,7 +4833,7 @@ function saveLocalState(st) {
       showExportNotification('Laporan PDF', notifDesc);
     }
     /* Laporan Stok: Excel & PDF */
-    function eksporStokExcel() {
+   function eksporStokExcel() {
       const prod = getFilteredStockList();
       const allRecords = (latestData && latestData.mutasiList) || loadLocalState().mutasi || [];
       const opname = getAllOpnameHistoryItems(allRecords).filter(m => isWithinHistoryDateRange(m.waktu));
@@ -4844,13 +4844,13 @@ function saveLocalState(st) {
       const prodRows = prod.map(p => `
         <tr>
           <td>${escapeHtml(p.kodeBarang)}</td>
-          <td class="t-left">${escapeHtml(p.namaBarang)}</td>
-          <td class="t-left">${escapeHtml(p.kategori || 'Umum')}</td>
-          <td>${escapeHtml(p.satuan || 'pcs')}</td>
-          <td class="t-num">${fmtNum(p.hargaModal)}</td>
-          <td class="t-num">${fmtNum(p.hargaJual)}</td>
-          <td class="t-num">${fmtNum(p.stokSistem)}</td>
-          <td class="t-num">${fmtNum(p.batasMinimum)}</td>
+          <td class="t-center">${escapeHtml(p.namaBarang)}</td>
+          <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
+          <td>${escapeHtml(p.satuan || 'unit')}</td>
+          <td class="t-center">${fmtNum(p.hargaModal)}</td>
+          <td class="t-center">${fmtNum(p.hargaJual)}</td>
+          <td class="t-center">${fmtNum(p.stokSistem)}</td>
+          <td class="t-center">${fmtNum(p.batasMinimum)}</td>
           <td>${escapeHtml(getStockStatus(p))}</td>
         </tr>
       `).join('');
@@ -4860,10 +4860,10 @@ function saveLocalState(st) {
           <tr>
             <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
             <td>${escapeHtml(m.kodeBarang)}</td>
-            <td class="t-left">${escapeHtml(namaBrg)}</td>
-            <td class="t-num">${fmtNum(m.perubahan)}</td>
-            <td class="t-num">${fmtNum(m.stokAkhir)}</td>
-            <td class="t-left">${escapeHtml(m.keterangan)}</td>
+            <td class="t-center">${escapeHtml(namaBrg)}</td>
+            <td class="t-center">${fmtNum(m.perubahan)}</td>
+            <td class="t-center">${fmtNum(m.stokAkhir)}</td>
+            <td class="t-center">${escapeHtml(m.keterangan)}</td>
           </tr>
         `;
       }).join('');
@@ -4873,11 +4873,11 @@ function saveLocalState(st) {
           <tr>
             <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
             <td>${escapeHtml(m.kodeBarang)}</td>
-            <td class="t-left">${escapeHtml(namaBrg)}</td>
+            <td class="t-center">${escapeHtml(namaBrg)}</td>
             <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
-            <td class="t-num">${fmtNum(m.perubahan)}</td>
-            <td class="t-num">${fmtNum(m.stokAkhir)}</td>
-            <td class="t-left">${escapeHtml(m.keterangan)}</td>
+            <td class="t-center">${fmtNum(m.perubahan)}</td>
+            <td class="t-center">${fmtNum(m.stokAkhir)}</td>
+            <td class="t-center">${escapeHtml(m.keterangan)}</td>
           </tr>
         `;
       }).join('');
@@ -4953,9 +4953,9 @@ function saveLocalState(st) {
       const prodRows = prod.map(p => `
         <tr>
           <td><b>${escapeHtml(p.kodeBarang)}</b></td>
-          <td class="t-left">${escapeHtml(p.namaBarang)}</td>
-          <td class="t-left">${escapeHtml(p.kategori || 'Umum')}</td>
-          <td>${escapeHtml(p.satuan || 'pcs')}</td>
+          <td class="t-center">${escapeHtml(p.namaBarang)}</td>
+          <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
+          <td>${escapeHtml(p.satuan || 'unit')}</td>
           <td class="t-num">${fmt(p.hargaModal)}</td>
           <td class="t-num">${fmt(p.hargaJual)}</td>
           <td class="t-num"><b>${fmtNum(p.stokSistem)}</b></td>
@@ -4969,7 +4969,7 @@ function saveLocalState(st) {
           <tr>
             <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
             <td><b>${escapeHtml(m.kodeBarang)}</b></td>
-            <td class="t-left"><b>${escapeHtml(namaBrg)}</b></td>
+            <td class="t-center"><b>${escapeHtml(namaBrg)}</b></td>
             <td class="t-num">${fmtNum(m.perubahan)}</td>
             <td class="t-num">${fmtNum(m.stokAkhir)}</td>
             <td class="t-wrap">${escapeHtml(m.keterangan)}</td>
@@ -4982,7 +4982,7 @@ function saveLocalState(st) {
           <tr>
             <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
             <td><b>${escapeHtml(m.kodeBarang)}</b></td>
-            <td class="t-left"><b>${escapeHtml(namaBrg)}</b></td>
+            <td class="t-center"><b>${escapeHtml(namaBrg)}</b></td>
             <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
             <td class="t-num">${fmtNum(m.perubahan)}</td>
             <td class="t-num">${fmtNum(m.stokAkhir)}</td>
