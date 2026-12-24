@@ -1456,21 +1456,23 @@
     }
   </style>
   <style>
-    /* Tirai solid penuh saat refresh sehingga pergeseran tata letak 100% tertutup mulus */
+    /* Latar terang menyatu dengan warna halaman aplikasi (tidak hitam/gelap) */
     html.kaspi-has-session #kaspiLoadingOverlay {
       display: flex !important;
-      background: #0f172a !important;
+      background: #f4f6f9 !important;
       backdrop-filter: none !important;
       animation: none !important;
       opacity: 1 !important;
     }
     html.kaspi-has-session #kaspiLoadingOverlay .kaspi-loading-box {
       animation: none !important;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08) !important;
+      border: 1px solid #e2e8f0 !important;
     }
     #kaspiLoadingOverlay.hiding {
       display: flex !important;
       opacity: 0 !important;
-      transition: opacity 0.3s ease-out !important;
+      transition: opacity 0.25s ease-out !important;
       pointer-events: none;
     }
   </style>
