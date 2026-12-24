@@ -1762,11 +1762,8 @@
                 </div>
               </div>
               <div class="field-group">
-                <label class="field-label" for="trxHargaSatuan">Harga Jual Satuan (Rp)</label>
-                <div class="input-with-clear">
-                  <input id="trxHargaSatuan" type="number" placeholder="Otomatis dari barang" min="0" oninput="onClearableInput(this, updateTrxPreview)" />
-                  <button type="button" class="clear-inline-btn" title="Hapus" aria-label="Hapus harga jual satuan" onclick="clearFieldAndRun('trxHargaSatuan', updateTrxPreview)">×</button>
-                </div>
+                <label class="field-label" for="trxHargaSatuan">Harga Jual Satuan (Otomatis)</label>
+                <input id="trxHargaSatuan" class="locked-field" readonly tabindex="-1" aria-readonly="true" placeholder="Terisi otomatis" />
               </div>
              <div class="field-group">
   <label class="field-label" for="trxOngkir">Ongkos Kirim / Pasang (Rp)</label>
@@ -5677,15 +5674,6 @@ renderDashboard = function(res) {
       }
       tr.insertBefore(shipTd, actionTd);
     }
-    const actionBox = tr.querySelector('td:last-child div');
-    if (actionBox && !actionBox.querySelector('.btn-nota')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn btn-light btn-sm btn-nota';
-      btn.textContent = '🖨 Nota';
-      btn.onclick = () => cetakNotaMebel(t.idTransaksi);
-      actionBox.appendChild(btn);
-    }
   });
 };
 
@@ -5867,112 +5855,106 @@ window.addEventListener('DOMContentLoaded', () => {
 
     var wrapper = document.createElement('div');
     wrapper.id = 'trxCleanWrapper';
-    wrapper.style.cssText = 'display:flex;flex-direction:column;gap:12px;margin-bottom:10px;';
-    wrapper.innerHTML =
-      '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">' +
-        '<div style="margin-bottom:8px;"><strong style="font-size:12.5px;color:var(--blue);">1. Data Pembeli & Pengiriman</strong></div>' +
-        '<div id="gridStep1" class="form-grid" style="margin-bottom:0;"></div>' +
-      '</div>' +
-      '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">' +
-        '<div style="margin-bottom:8px;"><strong style="font-size:12.5px;color:var(--blue);">2. Pilih Barang Mebel</strong></div>' +
-        '<div id="gridStep2" class="form-grid" style="margin-bottom:0;"></div>' +
-      '</div>' +
-      '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:11px 12px;">' +
-        '<div style="margin-bottom:8px;"><strong style="font-size:12.5px;color:var(--blue);">3. Pembayaran</strong></div>' +
-        '<div id="gridStep3" class="form-grid" style="margin-bottom:0;"></div>' +
-      '</div>';
-
-    formGrid.insertAdjacentElement('beforebegin', wrapper);
-
-    var g1 = document.getElementById('gridStep1');
-    var g2 = document.getElementById('gridStep2');
-    var g3 = document.getElementById('gridStep3');
-    function moveEl(el, target) { if (el && target) target.appendChild(el); }
-
-    moveEl(document.getElementById('trxPelanggan') && document.getElementById('trxPelanggan').closest('.field-group'), g1);
-    moveEl(document.getElementById('trxWa') && document.getElementById('trxWa').closest('.field-group'), g1);
-
-    if (!document.getElementById('trxAlamat')) {
-      var alamatDiv = document.createElement('div');
-      alamatDiv.className = 'field-group';
-      alamatDiv.innerHTML =
-        '<label class="field-label" for="trxAlamat">Alamat Pengiriman (Opsional)</label>' +
-        '<div class="input-with-clear">' +
-          '<input id="trxAlamat" placeholder="Contoh: Jl. Merdeka No. 12..." oninput="onClearableInput(this)" />' +
-          '<button type="button" class="clear-inline-btn" onclick="clearFieldAndRun(\'trxAlamat\')">×</button>' +
-        '</div>';
-      g1.appendChild(alamatDiv);
-    }
-    moveEl(statusKirimEl && statusKirimEl.closest('.field-group'), g1);
-
-    moveEl(document.getElementById('trxProdukPicker') && document.getElementById('trxProdukPicker').closest('.field-group'), g2);
-    moveEl(document.getElementById('trxQty') && document.getElementById('trxQty').closest('.field-group'), g2);
-    moveEl(document.getElementById('trxHargaSatuan') && document.getElementById('trxHargaSatuan').closest('.field-group'), g2);
-
-    var btnCartDiv = document.createElement('div');
-    btnCartDiv.style.marginTop = '8px';
-    btnCartDiv.innerHTML = '<button type="button" class="btn btn-light btn-sm" id="btnTambahKeranjangMebel">+ Tambah Barang Lain ke Nota Ini</button>';
-    g2.parentElement.appendChild(btnCartDiv);
-    document.getElementById('btnTambahKeranjangMebel').onclick = tambahItemKeKeranjangMebel;
-
-    var previewBox = pageTrx.querySelector('.preview-box');
-    if (previewBox && !document.getElementById('keranjangMebelBox')) {
-      var cartBox = document.createElement('div');
-      cartBox.id = 'keranjangMebelBox';
-      cartBox.style.cssText = 'display:none;margin-bottom:10px;border:1px solid var(--border);border-radius:9px;padding:10px;background:#f8fafc;';
-      cartBox.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-          '<strong style="font-size:12.5px;color:var(--text-main);">Daftar Barang dalam 1 Nota (<span id="cartItemCount">0</span> item)</strong>' +
-          '<button type="button" class="btn btn-light btn-sm" style="min-height:26px;padding:2px 8px;font-size:11px;" id="btnKosongkanKeranjangMebel">Kosongkan</button>' +
-        '</div>' +
-        '<div class="table-wrap">' +
-          '<table style="min-width:480px;">' +
-            '<thead><tr><th>Barang</th><th>Qty</th><th>Harga Satuan</th><th>Subtotal</th><th>Hapus</th></tr></thead>' +
-            '<tbody id="keranjangMebelBody"></tbody>' +
-          '</table>' +
-        '</div>';
-      previewBox.insertAdjacentElement('beforebegin', cartBox);
-      document.getElementById('btnKosongkanKeranjangMebel').onclick = kosongkanKeranjangMebel;
-    }
-
-    moveEl(document.getElementById('trxMetode') && document.getElementById('trxMetode').closest('.field-group'), g3);
-    moveEl(document.getElementById('trxDpGroup'), g3);
-    moveEl(document.getElementById('trxTempoGroup'), g3);
-
-    formGrid.remove();
-
-    var statusFilterGroup = document.getElementById('statusFilter') && document.getElementById('statusFilter').closest('.field-group');
-    if (statusFilterGroup && !document.getElementById('shipStatusFilter')) {
-      var shipFilterDiv = document.createElement('div');
-      shipFilterDiv.className = 'field-group';
-      shipFilterDiv.innerHTML =
-        '<label class="field-label" for="shipStatusFilter">Status Kirim</label>' +
-        '<select id="shipStatusFilter" onchange="loadDashboard()">' +
-          '<option value="ALL">Semua Pengiriman</option>' +
-          '<option value="Dikirim">Dikirim</option>' +
-          '<option value="Selesai / Diambil">Selesai / Diambil</option>' +
-        '</select>';
-      statusFilterGroup.insertAdjacentElement('afterend', shipFilterDiv);
-    }
-  }
-
-  function tambahItemKeKeranjangMebel() {
-    var picked = (document.getElementById('trxProdukPicker').value || '').trim();
-    var prod = findProductByCodeOrName(picked);
-    var qty = Math.max(0, Number(document.getElementById('trxQty').value || 0));
-    if (!prod || qty < 1) {
-      alert('Pilih barang dan masukkan jumlah (Qty) minimal 1.');
-      return;
-    }
-    var qtyDiKeranjang = keranjangMebel
+wrapper.style.cssText = 'display:flex;flex-direction:column;gap:12px;margin-bottom:10px;';
+wrapper.innerHTML =
+'' +
+'1. Data Pembeli & Pengiriman' +
+'' +
+'' +
+'' +
+'2. Pilih Barang Mebel' +
+'' +
+'' +
+'' +
+'3. Pembayaran' +
+'' +
+'';
+formGrid.insertAdjacentElement('beforebegin', wrapper);
+var g1 = document.getElementById('gridStep1');
+var g2 = document.getElementById('gridStep2');
+var g3 = document.getElementById('gridStep3');
+function moveEl(el, target) { if (el && target) target.appendChild(el); }
+moveEl(document.getElementById('trxPelanggan') && document.getElementById('trxPelanggan').closest('.field-group'), g1);
+moveEl(document.getElementById('trxWa') && document.getElementById('trxWa').closest('.field-group'), g1);
+if (!document.getElementById('trxAlamat')) {
+var alamatDiv = document.createElement('div');
+alamatDiv.className = 'field-group';
+alamatDiv.innerHTML =
+'Alamat Pengiriman (Opsional)' +
+'' +
+'' +
+'×' +
+'';
+g1.appendChild(alamatDiv);
+}
+moveEl(statusKirimEl && statusKirimEl.closest('.field-group'), g1);
+moveEl(document.getElementById('trxProdukPicker') && document.getElementById('trxProdukPicker').closest('.field-group'), g2);
+moveEl(document.getElementById('trxQty') && document.getElementById('trxQty').closest('.field-group'), g2);
+moveEl(document.getElementById('trxHargaSatuan') && document.getElementById('trxHargaSatuan').closest('.field-group'), g2);
+// Pastikan listener input/change langsung terpasang pada pemilih produk
+var pickerEl = document.getElementById('trxProdukPicker');
+if (pickerEl) {
+pickerEl.addEventListener('input', onTrxProductPick);
+pickerEl.addEventListener('change', onTrxProductPick);
+}
+var btnCartDiv = document.createElement('div');
+btnCartDiv.style.marginTop = '8px';
+btnCartDiv.innerHTML = '+ Tambah Barang Lain ke Nota Ini';
+g2.parentElement.appendChild(btnCartDiv);
+document.getElementById('btnTambahKeranjangMebel').onclick = tambahItemKeKeranjangMebel;
+var previewBox = pageTrx.querySelector('.preview-box');
+if (previewBox && !document.getElementById('keranjangMebelBox')) {
+var cartBox = document.createElement('div');
+cartBox.id = 'keranjangMebelBox';
+cartBox.style.cssText = 'display:none;margin-bottom:10px;border:1px solid var(--border);border-radius:9px;padding:10px;background:#f8fafc;';
+cartBox.innerHTML =
+'' +
+'Daftar Barang dalam 1 Nota (0 item)' +
+'Kosongkan' +
+'' +
+'' +
+'' +
+'BarangQtyHarga SatuanSubtotalHapus' +
+'' +
+'' +
+'';
+previewBox.insertAdjacentElement('beforebegin', cartBox);
+document.getElementById('btnKosongkanKeranjangMebel').onclick = kosongkanKeranjangMebel;
+}
+moveEl(document.getElementById('trxMetode') && document.getElementById('trxMetode').closest('.field-group'), g3);
+moveEl(document.getElementById('trxDpGroup'), g3);
+moveEl(document.getElementById('trxTempoGroup'), g3);
+formGrid.remove();
+var statusFilterGroup = document.getElementById('statusFilter') && document.getElementById('statusFilter').closest('.field-group');
+if (statusFilterGroup && !document.getElementById('shipStatusFilter')) {
+var shipFilterDiv = document.createElement('div');
+shipFilterDiv.className = 'field-group';
+shipFilterDiv.innerHTML =
+'Status Kirim' +
+'' +
+'Semua Pengiriman' +
+'Dikirim' +
+'Selesai / Diambil' +
+'';
+statusFilterGroup.insertAdjacentElement('afterend', shipFilterDiv);
+}
+}
+function tambahItemKeKeranjangMebel() {
+var picked = (document.getElementById('trxProdukPicker').value || '').trim();
+var prod = findProductByCodeOrName(picked);
+var qty = Math.max(0, Number(document.getElementById('trxQty').value || 0));
+if (!prod || qty < 1) {
+alert('Pilih barang dan masukkan jumlah (Qty) minimal 1.');
+return;
+}
+var qtyDiKeranjang = keranjangMebel
 .filter(function (it) { return it.kodeBarang === prod.kodeBarang; })
 .reduce(function (s, it) { return s + it.qty; }, 0);
 if ((qtyDiKeranjang + qty) > Number(prod.stokSistem || 0)) {
 alert('Stok "' + prod.namaBarang + '" tidak cukup (tersisa ' + fmtNum(prod.stokSistem) + ').');
 return;
 }
-var hargaInput = Number(document.getElementById('trxHargaSatuan').value);
-var hargaSatuan = (!isNaN(hargaInput) && hargaInput > 0) ? hargaInput : Number(prod.hargaJual || 0);
+var hargaSatuan = Number(prod.hargaJual || 0);
 keranjangMebel.push({
 kodeBarang: prod.kodeBarang,
 namaBarang: prod.namaBarang,
@@ -5982,9 +5964,12 @@ qty: qty,
 hargaSatuan: hargaSatuan,
 subtotal: qty * hargaSatuan
 });
-['trxProdukPicker', 'trxQty', 'trxHargaSatuan'].forEach(function (id) {
+['trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan'].forEach(function (id) {
 var el = document.getElementById(id);
-if (el) el.value = '';
+if (el) {
+el.value = '';
+el.dispatchEvent(new Event('input', { bubbles: true }));
+}
 });
 syncAllClearButtons();
 renderKeranjangMebel();
@@ -5996,28 +5981,28 @@ renderKeranjangMebel();
 updateTrxPreview();
 }
 function renderKeranjangMebel() {
-  var box = document.getElementById('keranjangMebelBox');
-  var tbody = document.getElementById('keranjangMebelBody');
-  var countEl = document.getElementById('cartItemCount');
-  if (countEl) countEl.textContent = fmtNum(keranjangMebel.length);
-  if (box) box.style.display = keranjangMebel.length > 0 ? 'block' : 'none';
-  if (!tbody) return;
-  tbody.innerHTML = keranjangMebel.map(function (it, idx) {
-    return '<tr>' +
-      '<td><b>' + escapeHtml(it.namaBarang) + '</b></td>' +
-      '<td>' + fmtNum(it.qty) + ' ' + escapeHtml(it.satuan) + '</td>' +
-      '<td>' + fmt(it.hargaSatuan) + '</td>' +
-      '<td><b>' + fmt(it.subtotal) + '</b></td>' +
-      '<td><button type="button" class="btn btn-danger btn-sm" data-idx="' + idx + '">×</button></td>' +
-    '</tr>';
-  }).join('');
-  tbody.querySelectorAll('button[data-idx]').forEach(function (btn) {
-    btn.onclick = function () {
-      keranjangMebel.splice(Number(btn.getAttribute('data-idx')), 1);
-      renderKeranjangMebel();
-      updateTrxPreview();
-    };
-  });
+var box = document.getElementById('keranjangMebelBox');
+var tbody = document.getElementById('keranjangMebelBody');
+var countEl = document.getElementById('cartItemCount');
+if (countEl) countEl.textContent = fmtNum(keranjangMebel.length);
+if (box) box.style.display = keranjangMebel.length > 0 ? 'block' : 'none';
+if (!tbody) return;
+tbody.innerHTML = keranjangMebel.map(function (it, idx) {
+return '' +
+'' + escapeHtml(it.namaBarang) + '' +
+'' + fmtNum(it.qty) + ' ' + escapeHtml(it.satuan) + '' +
+'' + fmt(it.hargaSatuan) + '' +
+'' + fmt(it.subtotal) + '' +
+'×' +
+'';
+}).join('');
+tbody.querySelectorAll('button[data-idx]').forEach(function (btn) {
+btn.onclick = function () {
+keranjangMebel.splice(Number(btn.getAttribute('data-idx')), 1);
+renderKeranjangMebel();
+updateTrxPreview();
+};
+});
 }
 function collectOrderItems(includeDraftRow) {
 var items = keranjangMebel.slice();
@@ -6026,8 +6011,7 @@ var picked = (document.getElementById('trxProdukPicker').value || '').trim();
 var qty = Math.max(0, Number(document.getElementById('trxQty').value || 0));
 var prod = picked ? findProductByCodeOrName(picked) : null;
 if (prod && qty > 0) {
-var hargaInput = Number(document.getElementById('trxHargaSatuan').value);
-var hargaSatuan = (!isNaN(hargaInput) && hargaInput > 0) ? hargaInput : Number(prod.hargaJual || 0);
+var hargaSatuan = Number(prod.hargaJual || 0);
 items.push({
 kodeBarang: prod.kodeBarang,
 namaBarang: prod.namaBarang,
@@ -6178,9 +6162,12 @@ dibatalkan: false
 appendLocalLog(st, 'TRANSAKSI', 'Simpan ' + idTrx + ' - ' + pelanggan + ' (' + itemsToSave.length + ' item, Total ' + fmt(totalPenjualan) + ')');
 saveLocalState(st);
 kosongkanKeranjangMebel();
-['trxPelanggan', 'trxWa', 'trxAlamat', 'trxProdukPicker', 'trxQty', 'trxHargaSatuan', 'trxDp', 'trxTempo', 'trxTempoText'].forEach(function (id) {
+['trxPelanggan', 'trxWa', 'trxAlamat', 'trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan', 'trxDp', 'trxTempo', 'trxTempoText'].forEach(function (id) {
 var el = document.getElementById(id);
-if (el) el.value = '';
+if (el) {
+el.value = '';
+el.dispatchEvent(new Event('input', { bubbles: true }));
+}
 });
 if (document.getElementById('trxStatusKirim')) document.getElementById('trxStatusKirim').value = 'Selesai / Diambil';
 syncAllClearButtons();
@@ -6204,57 +6191,58 @@ saveLocalState(st);
 loadDashboard();
 };
 var _prevRenderDash = window.renderDashboard;
-  window.renderDashboard = function (res) {
-    var shipFilter = (document.getElementById('shipStatusFilter') || {}).value || 'ALL';
-    if (res && Array.isArray(res.transaksiList) && shipFilter !== 'ALL') {
-      res = Object.assign({}, res, {
-        transaksiList: res.transaksiList.filter(function (t) {
-          var stKirim = (t.statusKirim === 'Dikirim' || t.statusKirim === 'Siap Kirim') ? 'Dikirim' : 'Selesai / Diambil';
-          return stKirim === shipFilter;
-        })
-      });
-    }
-    _prevRenderDash(res);
-    document.getElementById('btnJsonBackup')?.remove();
-    document.getElementById('btnJsonRestore')?.remove();
-    var kpiOpsLabel = document.getElementById('kpiOps')?.previousElementSibling;
-    if (kpiOpsLabel) kpiOpsLabel.textContent = 'Biaya Harian';
-
-    var trxList = (res && res.transaksiList) || [];
-    document.querySelectorAll('#trxTableBody tr').forEach(function (tr, idx) {
-      var t = trxList[idx];
-      if (!t || tr.querySelector('td.empty-row')) return;
-      var actionBox = tr.querySelector('td:last-child div');
-      if (!actionBox) return;
-
-      // Tambahkan tombol Lunas jika belum lunas
-      if (!t.dibatalkan && Number(t.sisaPiutang || 0) > 0 && !actionBox.querySelector('.btn-lunas-cepat')) {
-        var btnLunas = document.createElement('button');
-        btnLunas.type = 'button';
-        btnLunas.className = 'btn btn-success btn-sm btn-lunas-cepat';
-        btnLunas.textContent = '✓ Lunas';
-        btnLunas.onclick = function () { lunasiPiutangCepat(t.idTransaksi); };
-        actionBox.prepend(btnLunas);
-      }
-
-      // Rapikan semua tombol di kolom Aksi menjadi grid 2 kolom sejajar & seragam
-      actionBox.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(74px, 1fr));gap:5px;min-width:155px;max-width:175px;margin:0 auto;';
-      actionBox.querySelectorAll('button').forEach(function (b) {
-        b.style.width = '100%';
-        b.style.minHeight = '28px';
-        b.style.padding = '3px 6px';
-        b.style.fontSize = '11px';
-      });
-
-      // Jika jumlah tombol ganjil (misal 3 atau 5 tombol), tombol terakhir (Nota) melebar penuh agar simetris
-      var allBtns = actionBox.querySelectorAll('button');
-      if (allBtns.length % 2 === 1 && allBtns.length > 1) {
-        allBtns[allBtns.length - 1].style.gridColumn = '1 / -1';
-      }
-    });
-  };
-
-  window.addEventListener('DOMContentLoaded', rapikanFormTransaksiProdukJadi);
+window.renderDashboard = function (res) {
+var shipFilter = (document.getElementById('shipStatusFilter') || {}).value || 'ALL';
+if (res && Array.isArray(res.transaksiList) && shipFilter !== 'ALL') {
+res = Object.assign({}, res, {
+transaksiList: res.transaksiList.filter(function (t) {
+var stKirim = (t.statusKirim === 'Dikirim' || t.statusKirim === 'Siap Kirim') ? 'Dikirim' : 'Selesai / Diambil';
+return stKirim === shipFilter;
+})
+});
+}
+_prevRenderDash(res);
+document.getElementById('btnJsonBackup')?.remove();
+document.getElementById('btnJsonRestore')?.remove();
+var kpiOpsLabel = document.getElementById('kpiOps')?.previousElementSibling;
+if (kpiOpsLabel) kpiOpsLabel.textContent = 'Biaya Harian';
+var trxList = (res && res.transaksiList) || [];
+document.querySelectorAll('#trxTableBody tr').forEach(function (tr, idx) {
+var t = trxList[idx];
+if (!t || tr.querySelector('td.empty-row')) return;
+var actionBox = tr.querySelector('td:last-child div');
+if (!actionBox) return;
+// Hapus tombol Nota jika ada
+actionBox.querySelector('.btn-nota')?.remove();
+// Tambahkan tombol Lunas jika belum lunas
+if (!t.dibatalkan && Number(t.sisaPiutang || 0) > 0 && !actionBox.querySelector('.btn-lunas-cepat')) {
+var btnLunas = document.createElement('button');
+btnLunas.type = 'button';
+btnLunas.className = 'btn btn-success btn-sm btn-lunas-cepat';
+btnLunas.textContent = '✓ Lunas';
+btnLunas.onclick = function () { lunasiPiutangCepat(t.idTransaksi); };
+actionBox.prepend(btnLunas);
+}
+// Rapikan semua tombol di kolom Aksi menjadi grid 2 kolom sejajar & seragam
+actionBox.style.cssText = 'display:grid;grid-template-columns:repeat(2, minmax(74px, 1fr));gap:5px;min-width:155px;max-width:175px;margin:0 auto;';
+actionBox.querySelectorAll('button').forEach(function (b) {
+b.style.width = '100%';
+b.style.minHeight = '28px';
+b.style.padding = '3px 6px';
+b.style.fontSize = '11px';
+});
+// Jika jumlah tombol ganjil (misal 3 tombol: Lunas, Cicil, Batal), tombol paling bawah melebar penuh agar simetris
+var allBtns = actionBox.querySelectorAll('button');
+if (allBtns.length % 2 === 1 && allBtns.length > 1) {
+allBtns[allBtns.length - 1].style.gridColumn = '1 / -1';
+}
+});
+};
+if (document.readyState === 'loading') {
+window.addEventListener('DOMContentLoaded', rapikanFormTransaksiProdukJadi);
+} else {
+rapikanFormTransaksiProdukJadi();
+}
 })();
 </script>
 </body>
