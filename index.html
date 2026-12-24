@@ -5017,7 +5017,7 @@ function saveLocalState(st) {
       showExportNotification('Laporan PDF', notifDesc);
     }
     /* Backup Seluruh Data: Excel & PDF (Nama Pelanggan, Nama Barang, Kategori -> center) */
-       function eksporBackupExcel() {
+           function eksporBackupExcel() {
       const st = loadLocalState();
       const s = (latestData && latestData.summary) || {};
       const opname = getAllOpnameHistoryItems(st.mutasi || []);
