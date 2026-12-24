@@ -6362,13 +6362,57 @@ rapikanFormTransaksiProdukJadi();
 })();
 </script>
 <style>
-  /* ==================== OPTIMASI TAMPILAN KHUSUS LAYAR HP (<= 640px) ==================== */
+  /* ==================== PERBAIKAN LENGKAP LAYAR KECIL / HP (<= 860px & <= 640px) ==================== */
+  .mobile-filter-toggle { display: none; }
+
+  @media (max-width: 860px) {
+    /* 1. Pastikan Sidebar HP selalu penuh 100dvh & tombol Keluar/Reset di bawah mudah ditekan */
+    aside, #appShell.sidebar-compact aside {
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      padding-bottom: calc(20px + env(safe-area-inset-bottom, 16px)) !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+
+    /* 2. Pastikan semua tabel bisa digeser horizontal tanpa terpotong */
+    .table-wrap {
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+
+    /* 3. Perbesar area sentuh ikon kalender & cegah zoom otomatis iOS saat input diklik */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    .date-picker-btn {
+      width: 34px !important;
+      height: 32px !important;
+      font-size: 15px !important;
+    }
+
+    /* 4. Perbaiki Modal Popup agar pas di layar HP & tidak terpotong keyboard */
+    .modal-backdrop {
+      align-items: flex-end !important;
+      padding: 10px !important;
+    }
+    .modal-card {
+      max-width: 100% !important;
+      max-height: 85dvh !important;
+      border-radius: 14px !important;
+      padding: 14px !important;
+    }
+  }
+
   @media (max-width: 640px) {
-    /* 1. Sederhanakan Header HP agar tidak penuh sesak */
+    /* 5. Sederhanakan Header HP */
     #lastSyncBadge { display: none !important; }
     header { padding: 8px 12px; min-height: 46px; }
 
-    /* 2. Susun Mini KPI Dashboard jadi 2x2 (bukan 4 baris memanjang ke bawah) */
+    /* 6. Susun Mini KPI Dashboard jadi 2x2 agar tidak memanjang ke bawah */
     .mini-kpis {
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       gap: 8px !important;
@@ -6376,12 +6420,12 @@ rapikanFormTransaksiProdukJadi();
     .mini-kpi { padding: 8px 6px !important; }
     .mini-kpi b { font-size: 13px !important; }
 
-    /* 3. Tombol Aksi Cepat Dashboard tetap 2 kolom sejajar */
+    /* 7. Tombol Aksi Cepat Dashboard tetap 2 kolom sejajar */
     .quick-actions-row {
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
 
-    /* 4. Lipat Toolbar Filter di Dashboard & Transaksi pada HP */
+    /* 8. Lipat Toolbar Filter panjang di Dashboard pada HP */
     .mobile-filter-toggle {
       display: inline-flex !important;
       width: 100%;
@@ -6393,70 +6437,31 @@ rapikanFormTransaksiProdukJadi();
     .mobile-collapsed-toolbar.open {
       display: flex !important;
     }
-
-    /* 5. Ubah Tabel Transaksi & Stok di HP menjadi Kartu Bersih (Tanpa Geser Kanan-Kiri) */
-    .table-wrap { border: none !important; background: transparent !important; overflow-x: visible !important; }
-    #page-transaksi table, #page-stok table, #stokReportCard table,
-    #page-transaksi thead, #stokReportCard thead,
-    #page-transaksi tbody, #stokReportCard tbody,
-    #page-transaksi tr, #stokReportCard tr,
-    #page-transaksi td, #stokReportCard td {
-      display: block !important;
-      width: 100% !important;
-      min-width: 0 !important;
-    }
-    #page-transaksi thead, #stokReportCard thead { display: none !important; }
-    #page-transaksi tbody tr, #stokReportCard tbody tr {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-      text-align: left !important;
-    }
-    #page-transaksi tbody td, #stokReportCard tbody td {
-      border: none !important;
-      padding: 3px 0 !important;
-      text-align: left !important;
-      white-space: normal !important;
-      display: flex !important;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
-    }
-    #page-transaksi tbody td::before, #stokReportCard tbody td::before {
-      content: attr(data-label);
-      font-weight: 700;
-      color: var(--text-muted);
-      font-size: 11px;
-      flex-shrink: 0;
-    }
-    #page-transaksi tbody td:last-child, #stokReportCard tbody td:last-child {
-      margin-top: 8px;
-      padding-top: 8px !important;
-      border-top: 1px dashed var(--border) !important;
-      justify-content: stretch;
-    }
-    #page-transaksi tbody td:last-child::before, #stokReportCard tbody td:last-child::before {
-      display: none;
-    }
-    #page-transaksi tbody td:last-child div, #stokReportCard tbody td:last-child div {
-      width: 100% !important;
-      max-width: 100% !important;
-    }
-
-    /* 6. Perbesar area sentuh ikon kalender di HP */
-    .date-picker-btn { width: 34px !important; height: 32px !important; font-size: 15px !important; }
   }
-  .mobile-filter-toggle { display: none; }
 </style>
 
 <script>
 (function () {
-  // A. Tambah Tombol Lipat Filter Khusus Layar HP
-  function initMobileCleanUI() {
+  // 1. Kunci Resize: Cegah sidebar HP menutup sendiri saat address bar naik-turun ketika scroll
+  let _savedScreenW = window.innerWidth;
+  window.addEventListener('resize', function () {
+    if (window.innerWidth !== _savedScreenW) {
+      _savedScreenW = window.innerWidth;
+      if (typeof syncSidebarAccessibility === 'function') syncSidebarAccessibility();
+    }
+  }, true);
+
+  // 2. Pastikan Sidebar HP bisa di-scroll mandiri tanpa ikut menutup
+  const sidebarEl = document.getElementById('sidebar');
+  if (sidebarEl) {
+    sidebarEl.addEventListener('touchmove', function (e) {
+      e.stopPropagation();
+    }, { passive: true });
+  }
+
+  // 3. Tambah Tombol Lipat Filter di Dashboard & Dropdown Bantu Pilih Barang untuk HP
+  function setupMobileHelpers() {
+    // Tombol lipat filter Dashboard
     const dashToolbar = document.querySelector('#page-dashboard .page-head .toolbar');
     if (dashToolbar && !document.getElementById('btnMobileDashFilter')) {
       dashToolbar.classList.add('mobile-collapsed-toolbar');
@@ -6465,69 +6470,88 @@ rapikanFormTransaksiProdukJadi();
       btn.type = 'button';
       btn.className = 'btn btn-light btn-sm mobile-filter-toggle';
       btn.textContent = '🔍 Filter Tanggal, Cari & Laporan ▾';
-      btn.onclick = () => {
+      btn.onclick = function () {
         const opened = dashToolbar.classList.toggle('open');
         btn.textContent = opened ? '✕ Tutup Filter & Laporan' : '🔍 Filter Tanggal, Cari & Laporan ▾';
       };
       dashToolbar.insertAdjacentElement('beforebegin', btn);
     }
 
-    // B. Perbaiki Pemilih Barang di HP (Tambah Select Bantu jika Datalist Tidak Muncul di Browser HP)
-    const picker = document.getElementById('trxProdukPicker');
-    if (picker && !document.getElementById('mobileProdSelect')) {
+    // Dropdown pilih barang langsung di Transaksi (mengatasi bug datalist di browser HP)
+    const trxPicker = document.getElementById('trxProdukPicker');
+    if (trxPicker && !document.getElementById('mobileProdSelect')) {
       const sel = document.createElement('select');
       sel.id = 'mobileProdSelect';
-      sel.style.cssText = 'margin-top:5px;font-size:12.5px;background:#f8fafc;';
-      sel.innerHTML = '<option value="">-- Atau pilih langsung dari daftar --</option>';
-      sel.onchange = () => {
+      sel.style.cssText = 'margin-top:5px;font-size:13px;background:#f8fafc;';
+      sel.innerHTML = '<option value="">-- Pilih langsung dari daftar barang --</option>';
+      sel.onchange = function () {
         if (sel.value) {
-          picker.value = sel.value;
-          picker.dispatchEvent(new Event('input', { bubbles: true }));
+          trxPicker.value = sel.value;
+          if (typeof syncClearButtonState === 'function') syncClearButtonState(trxPicker);
           if (typeof onTrxProductPick === 'function') onTrxProductPick();
         }
       };
-      picker.closest('.field-group')?.appendChild(sel);
+      trxPicker.closest('.field-group')?.appendChild(sel);
     }
+
+    // Dropdown pilih barang langsung di Cek Stok Fisik / Opname (mengatasi bug datalist di HP)
+    const opnPicker = document.getElementById('opnKode');
+    if (opnPicker && !document.getElementById('mobileOpnSelect')) {
+      const selOpn = document.createElement('select');
+      selOpn.id = 'mobileOpnSelect';
+      selOpn.style.cssText = 'margin-top:5px;font-size:13px;background:#f8fafc;';
+      selOpn.innerHTML = '<option value="">-- Pilih langsung dari daftar barang --</option>';
+      selOpn.onchange = function () {
+        if (selOpn.value) {
+          opnPicker.value = selOpn.value;
+          if (typeof syncClearButtonState === 'function') syncClearButtonState(opnPicker);
+          if (typeof onOpnameProductPick === 'function') onOpnameProductPick();
+        }
+      };
+      opnPicker.closest('.field-group')?.appendChild(selOpn);
+    }
+
+    // Aktifkan kalender native langsung saat kotak/ikon tanggal disentuh di HP
+    document.querySelectorAll('.date-picker-btn input[type="date"]').forEach(function (dt) {
+      dt.addEventListener('click', function () {
+        if (typeof dt.showPicker === 'function') {
+          try { dt.showPicker(); } catch (e) {}
+        }
+      });
+    });
   }
 
-  // C. Pasang Label Kolom Otomatis untuk Tampilan Kartu HP & Sinkron Daftar Produk Mobile
-  const _prevRenderMobile = window.renderDashboard;
+  // 4. Sinkronkan daftar produk ke kedua dropdown mobile setiap kali data diperbarui
+  const _prevRenderAllMobile = window.renderDashboard;
   window.renderDashboard = function (res) {
-    _prevRenderMobile(res);
-
-    // Sinkronkan pilihan produk ke dropdown mobile
-    const mobileSel = document.getElementById('mobileProdSelect');
-    if (mobileSel && typeof getRegisteredProducts === 'function') {
+    _prevRenderAllMobile(res);
+    if (typeof getRegisteredProducts === 'function') {
       const prods = getRegisteredProducts();
-      const curVal = mobileSel.value;
-      mobileSel.innerHTML = '<option value="">-- Pilih langsung dari daftar barang --</option>' +
-        prods.map(p => `<option value="${escapeHtml(p.namaBarang)}">${escapeHtml(p.namaBarang)} (Stok: ${fmtNum(p.stokSistem)})</option>`).join('');
-      mobileSel.value = curVal;
+      const optsHtml = '<option value="">-- Pilih langsung dari daftar barang --</option>' +
+        prods.map(function (p) {
+          return '<option value="' + escapeHtml(p.namaBarang) + '">' + escapeHtml(p.namaBarang) + ' (Stok: ' + fmtNum(p.stokSistem) + ')</option>';
+        }).join('');
+
+      const mTrx = document.getElementById('mobileProdSelect');
+      if (mTrx) {
+        const cur1 = mTrx.value;
+        mTrx.innerHTML = optsHtml;
+        mTrx.value = cur1;
+      }
+
+      const mOpn = document.getElementById('mobileOpnSelect');
+      if (mOpn) {
+        const cur2 = mOpn.value;
+        mOpn.innerHTML = optsHtml;
+        mOpn.value = cur2;
+      }
     }
-
-    // Tambah atribut data-label pada tabel Transaksi agar rapi jadi kartu di HP
-    const trxHeaders = ['ID Nota', 'Tanggal', 'Pelanggan', 'No. WA', 'Barang', 'Qty', 'Total', 'Laba', 'Sisa Piutang', 'Status', 'Pengiriman', 'Aksi'];
-    document.querySelectorAll('#trxTableBody tr').forEach(tr => {
-      if (tr.querySelector('td.empty-row')) return;
-      tr.querySelectorAll('td').forEach((td, i) => {
-        if (trxHeaders[i]) td.setAttribute('data-label', trxHeaders[i]);
-      });
-    });
-
-    // Tambah atribut data-label pada tabel Kartu Stok agar rapi jadi kartu di HP
-    const stokHeaders = ['Kode', 'Nama Barang', 'Kategori', 'Satuan', 'Modal', 'Harga Jual', 'Stok', 'Batas Min', 'Status', 'Aksi'];
-    document.querySelectorAll('#stokTableBody tr').forEach(tr => {
-      if (tr.querySelector('td.empty-row')) return;
-      tr.querySelectorAll('td').forEach((td, i) => {
-        if (stokHeaders[i]) td.setAttribute('data-label', stokHeaders[i]);
-      });
-    });
   };
 
   if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', initMobileCleanUI);
+    window.addEventListener('DOMContentLoaded', setupMobileHelpers);
   } else {
-    initMobileCleanUI();
+    setupMobileHelpers();
   }
 })();
 </script>
