@@ -1490,7 +1490,7 @@
     }
   </style>
   <script>
-    var hasActiveSession = sessionStorage.getItem('kaspi_session_active') === '1';
+   var hasActiveSession = sessionStorage.getItem('kaspi_session_active') === '1';
     var hasLinkedGoogle = Boolean(localStorage.getItem('kaspi_google_user'));
     if (hasActiveSession || hasLinkedGoogle) {
       document.documentElement.classList.add('kaspi-has-session');
@@ -3001,7 +3001,7 @@ function showKaspiLoading(text = 'Memproses...') {
       }
     }
 
-           function promptGoogleLink(silentMode = false) {
+            function promptGoogleLink(silentMode = false) {
       if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
         alert('Library Google belum siap. Tunggu 3 detik lalu klik lagi.');
         return;
@@ -3019,7 +3019,6 @@ function showKaspiLoading(text = 'Memproses...') {
           try {
             const urlGoogle = 'https://' + 'www.' + 'googleapis' + '.com/oauth2/v3/userinfo?access_token=';
             const res = await fetch(urlGoogle + encodeURIComponent(tokenResponse.access_token));
-
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const profile = await res.json();
             const cleanEmail = String(profile.email || '').trim().toLowerCase();
@@ -3056,7 +3055,6 @@ function showKaspiLoading(text = 'Memproses...') {
       });
       tokenClient.requestAccessToken({ prompt: silentMode ? '' : 'select_account' });
     }
-
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('button').forEach(btn => {
         if (btn.textContent.trim() === 'Tautkan Akun Google') {
@@ -3247,7 +3245,6 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 });
-    
             function openResetConfirmModal() {
       toggleSidebar(false);
       const backdrop = document.getElementById('appModal');
