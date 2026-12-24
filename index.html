@@ -5017,7 +5017,7 @@ function saveLocalState(st) {
       showExportNotification('Laporan PDF', notifDesc);
     }
     /* Backup Seluruh Data: Excel & PDF (Nama Pelanggan, Nama Barang, Kategori -> center) */
-    function eksporBackupExcel() {
+       function eksporBackupExcel() {
       const st = loadLocalState();
       const s = (latestData && latestData.summary) || {};
       const opname = getAllOpnameHistoryItems(st.mutasi || []);
@@ -5031,11 +5031,11 @@ function saveLocalState(st) {
           <td class="t-center">${escapeHtml(t.pelanggan)}</td>
           <td>${escapeHtml(t.noWa || '-')}</td>
           <td class="t-center">${escapeHtml(t.namaBarang)}</td>
-          <td class="t-num">${fmtNum(t.qty)}</td>
+          <td class="t-center">${fmtNum(t.qty)}</td>
           <td>${escapeHtml(t.metodeBayar || '-')}</td>
-          <td class="t-num">${fmtNum(t.totalPenjualan)}</td>
-          <td class="t-num">${fmtNum(t.labaBersih)}</td>
-          <td class="t-num">${fmtNum(t.sisaPiutang)}</td>
+          <td class="t-center">${fmtNum(t.totalPenjualan)}</td>
+          <td class="t-center">${fmtNum(t.labaBersih)}</td>
+          <td class="t-center">${fmtNum(t.sisaPiutang)}</td>
           <td>${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
         </tr>
       `).join('');
@@ -5044,11 +5044,11 @@ function saveLocalState(st) {
           <td>${escapeHtml(p.kodeBarang)}</td>
           <td class="t-center">${escapeHtml(p.namaBarang)}</td>
           <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
-          <td>${escapeHtml(p.satuan || 'pcs')}</td>
-          <td class="t-num">${fmtNum(p.hargaModal)}</td>
-          <td class="t-num">${fmtNum(p.hargaJual)}</td>
-          <td class="t-num">${fmtNum(p.stokSistem)}</td>
-          <td class="t-num">${fmtNum(p.batasMinimum)}</td>
+          <td>${escapeHtml(p.satuan || 'unit')}</td>
+          <td class="t-center">${fmtNum(p.hargaModal)}</td>
+          <td class="t-center">${fmtNum(p.hargaJual)}</td>
+          <td class="t-center">${fmtNum(p.stokSistem)}</td>
+          <td class="t-center">${fmtNum(p.batasMinimum)}</td>
           <td>${escapeHtml(getStockStatus(p))}</td>
         </tr>
       `).join('');
@@ -5059,8 +5059,8 @@ function saveLocalState(st) {
             <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
             <td>${escapeHtml(m.kodeBarang)}</td>
             <td class="t-center">${escapeHtml(namaBrg)}</td>
-            <td class="t-num">${fmtNum(m.perubahan)}</td>
-            <td class="t-num">${fmtNum(m.stokAkhir)}</td>
+            <td class="t-center">${fmtNum(m.perubahan)}</td>
+            <td class="t-center">${fmtNum(m.stokAkhir)}</td>
             <td class="t-left">${escapeHtml(m.keterangan)}</td>
           </tr>
         `;
@@ -5073,8 +5073,8 @@ function saveLocalState(st) {
             <td>${escapeHtml(m.kodeBarang)}</td>
             <td class="t-center">${escapeHtml(namaBrg)}</td>
             <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
-            <td class="t-num">${fmtNum(m.perubahan)}</td>
-            <td class="t-num">${fmtNum(m.stokAkhir)}</td>
+            <td class="t-center">${fmtNum(m.perubahan)}</td>
+            <td class="t-center">${fmtNum(m.stokAkhir)}</td>
             <td class="t-left">${escapeHtml(m.keterangan)}</td>
           </tr>
         `;
@@ -5086,11 +5086,11 @@ function saveLocalState(st) {
           <table class="centered-table" align="left">
             <thead><tr><th>Keterangan</th><th>Jumlah (Rp)</th></tr></thead>
             <tbody>
-              <tr><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${fmtNum(s.totalPenjualan)}</td></tr>
-              <tr><td class="t-left">Laba Bersih</td><td class="t-num">${fmtNum(s.totalLabaBersih)}</td></tr>
-              <tr><td class="t-left">Biaya Harian</td><td class="t-num">${fmtNum(s.totalBiayaOps)}</td></tr>
-              <tr><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-num">${fmtNum(s.totalPiutangAktif)}</td></tr>
-              <tr class="total-row"><td class="t-left">Uang Kas Tercatat</td><td class="t-num">${fmtNum(s.estimasiKasBersih)}</td></tr>
+              <tr><td class="t-left">Uang Masuk Penjualan</td><td class="t-center">${fmtNum(s.totalPenjualan)}</td></tr>
+              <tr><td class="t-left">Laba Bersih</td><td class="t-center">${fmtNum(s.totalLabaBersih)}</td></tr>
+              <tr><td class="t-left">Biaya Harian</td><td class="t-center">${fmtNum(s.totalBiayaOps)}</td></tr>
+              <tr><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-center">${fmtNum(s.totalPiutangAktif)}</td></tr>
+              <tr class="total-row"><td class="t-left">Uang Kas Tercatat</td><td class="t-center">${fmtNum(s.estimasiKasBersih)}</td></tr>
             </tbody>
           </table>
           <div class="row-spacer">&nbsp;</div>
@@ -5111,7 +5111,7 @@ function saveLocalState(st) {
                 <th>Status</th>
               </tr>
             </thead>
-            <tbody>${trxRows || '<tr><td colspan="12">Tidak ada data</td></tr>'}</tbody>
+            <tbody>${trxRows || '<tr><td colspan="11">Tidak ada data</td></tr>'}</tbody>
           </table>
           <div class="row-spacer">&nbsp;</div>
           <div class="sec">Stok Barang</div>
