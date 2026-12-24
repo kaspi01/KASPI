@@ -4731,7 +4731,7 @@ function saveLocalState(st) {
       showExportNotification('Laporan PDF', notifDesc);
     }
     /* Laporan Transaksi & Piutang: Excel & PDF */
-    function eksporTransaksiExcel() {
+   function eksporTransaksiExcel() {
       const trx = (latestData && latestData.transaksiList) || [];
       const validTrx = trx.filter(t => !t.dibatalkan);
       const filename = `KASPI_Laporan_Transaksi_${todayISO()}.xls`;
@@ -4743,23 +4743,23 @@ function saveLocalState(st) {
         <tr>
           <td>${escapeHtml(t.idTransaksi)}</td>
           <td>${escapeHtml(formatDateID(t.tanggal))}</td>
-          <td class="t-left">${escapeHtml(t.pelanggan)}</td>
+          <td class="t-center">${escapeHtml(t.pelanggan)}</td>
           <td>${escapeHtml(t.noWa || '-')}</td>
-          <td class="t-left">${escapeHtml(t.namaBarang)}</td>
-          <td class="t-num">${fmtNum(t.qty)}</td>
+          <td class="t-center">${escapeHtml(t.namaBarang)}</td>
+          <td class="t-center">${fmtNum(t.qty)}</td>
           <td>${escapeHtml(t.metodeBayar || '-')}</td>
-          <td class="t-num">${fmtNum(t.totalPenjualan)}</td>
-          <td class="t-num">${fmtNum(t.labaBersih)}</td>
-          <td class="t-num">${fmtNum(t.sisaPiutang)}</td>
+          <td class="t-center">${fmtNum(t.totalPenjualan)}</td>
+          <td class="t-center">${fmtNum(t.labaBersih)}</td>
+          <td class="t-center">${fmtNum(t.sisaPiutang)}</td>
           <td>${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
         </tr>
       `).join('');
       const totalRow = trx.length ? `
         <tr class="total-row">
           <td colspan="7">Total</td>
-          <td class="t-num">${fmtNum(totalJual)}</td>
-          <td class="t-num">${fmtNum(totalLaba)}</td>
-          <td class="t-num">${fmtNum(totalPiutang)}</td>
+          <td class="t-center">${fmtNum(totalJual)}</td>
+          <td class="t-center">${fmtNum(totalLaba)}</td>
+          <td class="t-center">${fmtNum(totalPiutang)}</td>
           <td></td>
         </tr>
       ` : '';
@@ -4783,7 +4783,7 @@ function saveLocalState(st) {
                 <th>Status</th>
               </tr>
             </thead>
-            <tbody>${rows || '<tr><td colspan="12">Tidak ada data</td></tr>'}${totalRow}</tbody>
+            <tbody>${rows || '<tr><td colspan="11">Tidak ada data</td></tr>'}${totalRow}</tbody>
           </table>
         `
       );
@@ -4807,9 +4807,9 @@ function saveLocalState(st) {
         <tr>
           <td><b>${escapeHtml(t.idTransaksi)}</b></td>
           <td>${escapeHtml(formatDateID(t.tanggal))}</td>
-          <td class="t-left">${escapeHtml(t.pelanggan)}</td>
+          <td class="t-center">${escapeHtml(t.pelanggan)}</td>
           <td>${escapeHtml(t.noWa || '-')}</td>
-          <td class="t-left">${escapeHtml(t.namaBarang)}</td>
+          <td class="t-center">${escapeHtml(t.namaBarang)}</td>
           <td class="t-num">${fmtNum(t.qty)}</td>
           <td>${escapeHtml(t.metodeBayar || '-')}</td>
           <td class="t-num">${fmt(t.totalPenjualan)}</td>
