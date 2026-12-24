@@ -2844,7 +2844,17 @@ function exitToEntryGate() {
   }
   if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
 }
-               function hideKaspiLoading() {
+// TAMBAHKAN KEMBALI FUNGSI YANG TERHAPUS INI:
+function showKaspiLoading(text = 'Memproses...') {
+  const overlay = document.getElementById('kaspiLoadingOverlay');
+  const label = document.getElementById('kaspiLoadingText');
+  if (label) label.textContent = text;
+  if (overlay) {
+    overlay.style.display = '';
+    overlay.classList.add('show');
+  }
+}      
+    function hideKaspiLoading() {
       const overlay = document.getElementById('kaspiLoadingOverlay');
       if (!overlay) {
         document.documentElement.classList.remove('kaspi-has-session');
