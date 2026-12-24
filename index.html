@@ -3024,9 +3024,10 @@ function showKaspiLoading(text = 'Memproses...') {
           sessionStorage.setItem('kaspi_google_token', tokenResponse.access_token);
           showKaspiLoading('Menautkan Akun Google...');
           try {
-            const res = await fetch(
+              const res = await fetch(
               `https://googleapis.com{encodeURIComponent(tokenResponse.access_token)}`
             );
+
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const profile = await res.json();
             const cleanEmail = String(profile.email || '').trim().toLowerCase();
