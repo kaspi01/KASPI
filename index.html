@@ -1457,7 +1457,7 @@
     }
   </style>
   <style>
-    /* Tetap transparan blur seperti awal, tapi langsung stabil tanpa kedipan saat refresh */
+     /* Tampilkan overlay transparan blur seketika saat refresh tanpa animasi lompat */
     html.kaspi-has-session #kaspiLoadingOverlay {
       display: flex !important;
       animation: none !important;
@@ -1466,13 +1466,13 @@
     html.kaspi-has-session #kaspiLoadingOverlay .kaspi-loading-box {
       animation: none !important;
     }
-    /* Matikan animasi geser/transisi selama halaman sedang ditata saat refresh */
+    /* Matikan transisi CSS selama halaman ditata saat refresh */
     html.kaspi-has-session aside,
     html.kaspi-has-session .main-wrap,
     html.kaspi-has-session .card {
       transition: none !important;
     }
-    /* Langsung tampilkan halaman terakhir dari milidetik ke-0 agar tidak berkedip dari Dashboard */
+    /* Aktifkan langsung tab halaman terakhir sejak detik ke-0 */
     html[data-init-page="transaksi"] #page-dashboard,
     html[data-init-page="inventaris"] #page-dashboard,
     html[data-init-page="aktivitas"] #page-dashboard {
@@ -1486,7 +1486,7 @@
     #kaspiLoadingOverlay.hiding {
       display: flex !important;
       opacity: 0 !important;
-      transition: opacity 0.25s ease-out !important;
+      transition: opacity 0.28s ease-out !important;
       pointer-events: none;
     }
   </style>
@@ -3236,8 +3236,8 @@ window.addEventListener('DOMContentLoaded', () => {
   const userRaw = localStorage.getItem('kaspi_google_user');
   syncEntryGateUI();
 
-  if (isSessionActive) {
-    showKaspiLoading('Memuat Halaman...');
+    if (isSessionActive) {
+    // Jangan panggil showKaspiLoading() lagi karena CSS sudah menampilkannya sejak awal
     const restoreLastPage = () => {
       try {
         const savedPage = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
@@ -3246,12 +3246,14 @@ window.addEventListener('DOMContentLoaded', () => {
         }
       } catch (e) {}
     };
-        const finishRefreshLoad = () => {
+    const finishRefreshLoad = () => {
       if (typeof window.rapikanFormTransaksiProdukJadi === 'function') {
         window.rapikanFormTransaksiProdukJadi();
       }
+      if (typeof terapkanUxAwamMebel === 'function') terapkanUxAwamMebel();
+      if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
       requestAnimationFrame(() => {
-        setTimeout(hideKaspiLoading, 280);
+        setTimeout(hideKaspiLoading, 220);
       });
     };
 
