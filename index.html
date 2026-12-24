@@ -1454,18 +1454,23 @@
     .btn-wa:hover:not(:disabled) {
       background: #15803d;
     }
+  </style>
   <style>
+    /* Tirai solid penuh saat refresh sehingga pergeseran tata letak 100% tertutup mulus */
     html.kaspi-has-session #kaspiLoadingOverlay {
       display: flex !important;
+      background: #0f172a !important;
+      backdrop-filter: none !important;
       animation: none !important;
+      opacity: 1 !important;
     }
     html.kaspi-has-session #kaspiLoadingOverlay .kaspi-loading-box {
       animation: none !important;
     }
     #kaspiLoadingOverlay.hiding {
       display: flex !important;
-      opacity: 0;
-      transition: opacity 0.25s ease-out;
+      opacity: 0 !important;
+      transition: opacity 0.3s ease-out !important;
       pointer-events: none;
     }
   </style>
@@ -2800,16 +2805,21 @@ function exitToEntryGate() {
       if (label) label.textContent = text;
       if (overlay) overlay.classList.add('show');
     }
-        function hideKaspiLoading() {
+            function hideKaspiLoading() {
       const overlay = document.getElementById('kaspiLoadingOverlay');
-      document.documentElement.classList.remove('kaspi-has-session');
-      if (!overlay) return;
+      if (!overlay) {
+        document.documentElement.classList.remove('kaspi-has-session');
+        return;
+      }
       if (overlay.classList.contains('show') || getComputedStyle(overlay).display !== 'none') {
         overlay.classList.add('hiding');
         setTimeout(() => {
+          document.documentElement.classList.remove('kaspi-has-session');
           overlay.classList.remove('show', 'hiding');
           overlay.style.display = '';
-        }, 240);
+        }, 300);
+      } else {
+        document.documentElement.classList.remove('kaspi-has-session');
       }
     }
     function runWithInputLoading(label, actionFn, delayMs = 450) {
