@@ -1454,6 +1454,20 @@
     .btn-wa:hover:not(:disabled) {
       background: #15803d;
     }
+  <style>
+    html.kaspi-has-session #kaspiLoadingOverlay {
+      display: flex !important;
+      animation: none !important;
+    }
+    html.kaspi-has-session #kaspiLoadingOverlay .kaspi-loading-box {
+      animation: none !important;
+    }
+    #kaspiLoadingOverlay.hiding {
+      display: flex !important;
+      opacity: 0;
+      transition: opacity 0.25s ease-out;
+      pointer-events: none;
+    }
   </style>
   <script>
     if (sessionStorage.getItem('kaspi_session_active') === '1') {
@@ -2237,7 +2251,7 @@
   <div id="kaspiLoadingOverlay" class="kaspi-loading-overlay" role="status" aria-live="polite">
     <div class="kaspi-loading-box">
       <div class="kaspi-dots-loader"><span></span><span></span><span></span></div>
-      <div id="kaspiLoadingText" class="kaspi-loading-text">Memproses...</div>
+      <div id="kaspiLoadingText" class="kaspi-loading-text">Memuat Halaman...</div>
     </div>
   </div>
 
@@ -2786,11 +2800,18 @@ function exitToEntryGate() {
       if (label) label.textContent = text;
       if (overlay) overlay.classList.add('show');
     }
-    function hideKaspiLoading() {
+        function hideKaspiLoading() {
       const overlay = document.getElementById('kaspiLoadingOverlay');
-      if (overlay) overlay.classList.remove('show');
+      document.documentElement.classList.remove('kaspi-has-session');
+      if (!overlay) return;
+      if (overlay.classList.contains('show') || getComputedStyle(overlay).display !== 'none') {
+        overlay.classList.add('hiding');
+        setTimeout(() => {
+          overlay.classList.remove('show', 'hiding');
+          overlay.style.display = '';
+        }, 240);
+      }
     }
-
     function runWithInputLoading(label, actionFn, delayMs = 450) {
       showKaspiLoading(label);
       setTimeout(() => {
@@ -3163,7 +3184,14 @@ window.addEventListener('DOMContentLoaded', () => {
         }
       } catch (e) {}
     };
-    const finishRefreshLoad = () => setTimeout(hideKaspiLoading, 450);
+        const finishRefreshLoad = () => {
+      if (typeof window.rapikanFormTransaksiProdukJadi === 'function') {
+        window.rapikanFormTransaksiProdukJadi();
+      }
+      requestAnimationFrame(() => {
+        setTimeout(hideKaspiLoading, 280);
+      });
+    };
 
     if (activeMode === 'google' && userRaw) {
       enterWorkspace();
@@ -5868,6 +5896,7 @@ if (document.readyState === 'loading') {
   };
 
    function rapikanFormTransaksiProdukJadi() {
+   window.rapikanFormTransaksiProdukJadi = rapikanFormTransaksiProdukJadi;
     var pageTrx = document.getElementById('page-transaksi');
     if (!pageTrx) return;
     var formCard = pageTrx.querySelector('.card');
