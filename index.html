@@ -1457,7 +1457,6 @@
     }
   </style>
 <style>
-    /* Langsung tampilkan kerangka aplikasi di balik overlay transparan saat sesi aktif */
     html.kaspi-has-session,
     html.kaspi-has-session body {
       background: transparent !important;
@@ -1465,11 +1464,9 @@
     html.kaspi-has-session #appShell {
       display: block !important;
     }
-
-    /* Tampilkan overlay transparan blur seketika saat refresh tanpa animasi lompat */
     html.kaspi-has-session #kaspiLoadingOverlay {
       display: flex !important;
-      background: rgba(15, 23, 42, 0.25) !important; /* Lebih transparan agar halaman di belakang terlihat jelas */
+      background: rgba(15, 23, 42, 0.22) !important;
       backdrop-filter: blur(5px) !important;
       -webkit-backdrop-filter: blur(5px) !important;
       animation: none !important;
@@ -1484,16 +1481,24 @@
       transition: none !important;
       animation: none !important;
     }
-    html[data-init-page="transaksi"] #page-dashboard,
-    html[data-init-page="inventaris"] #page-dashboard,
-    html[data-init-page="aktivitas"] #page-dashboard {
+
+    /* Kunci halaman awal sesuai sesi agar tidak sempat flash ke Dashboard */
+    html.kaspi-has-session:not([data-init-page="transaksi"]) #page-transaksi,
+    html.kaspi-has-session:not([data-init-page="inventaris"]) #page-inventaris,
+    html.kaspi-has-session:not([data-init-page="aktivitas"]) #page-aktivitas,
+    html.kaspi-has-session[data-init-page="transaksi"] #page-dashboard,
+    html.kaspi-has-session[data-init-page="inventaris"] #page-dashboard,
+    html.kaspi-has-session[data-init-page="aktivitas"] #page-dashboard {
       display: none !important;
     }
-    html[data-init-page="transaksi"] #page-transaksi,
-    html[data-init-page="inventaris"] #page-inventaris,
-    html[data-init-page="aktivitas"] #page-aktivitas {
+    html.kaspi-has-session[data-init-page="transaksi"] #page-transaksi,
+    html.kaspi-has-session[data-init-page="inventaris"] #page-inventaris,
+    html.kaspi-has-session[data-init-page="aktivitas"] #page-aktivitas,
+    html.kaspi-has-session:not([data-init-page]) #page-dashboard,
+    html.kaspi-has-session[data-init-page="dashboard"] #page-dashboard {
       display: block !important;
     }
+
     #kaspiLoadingOverlay.hiding {
       display: flex !important;
       opacity: 0 !important;
@@ -1502,15 +1507,23 @@
     }
   </style>
   <script>
-   var hasActiveSession = sessionStorage.getItem('kaspi_session_active') === '1';
-    var hasLinkedGoogle = Boolean(localStorage.getItem('kaspi_google_user'));
-    if (hasActiveSession || hasLinkedGoogle) {
-      document.documentElement.classList.add('kaspi-has-session');
-      try {
-        var sp = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
-        if (sp && sp.key) document.documentElement.setAttribute('data-init-page', sp.key);
-      } catch (e) {}
-    }
+    (function () {
+      var hasActiveSession = sessionStorage.getItem('kaspi_session_active') === '1';
+      var hasLinkedGoogle = Boolean(localStorage.getItem('kaspi_google_user'));
+      var activeMode = localStorage.getItem('kaspi_active_mode');
+      if (hasActiveSession || (hasLinkedGoogle && activeMode === 'google')) {
+        document.documentElement.classList.add('kaspi-has-session');
+        try {
+          var sp = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
+          var key = (sp && sp.key) ? sp.key : 'dashboard';
+          if (['dashboard', 'transaksi', 'inventaris', 'aktivitas'].indexOf(key) !== -1) {
+            document.documentElement.setAttribute('data-init-page', key);
+          }
+        } catch (e) {
+          document.documentElement.setAttribute('data-init-page', 'dashboard');
+        }
+      }
+    })();
   </script>
 </head>
 <body>
@@ -3221,32 +3234,47 @@ window.addEventListener('DOMContentLoaded', () => {
   const hasLinkedGoogle = Boolean(userRaw);
   const activeMode = localStorage.getItem('kaspi_active_mode');
   const hasSessionFlag = sessionStorage.getItem('kaspi_session_active') === '1';
-
   syncEntryGateUI();
 
   if (hasSessionFlag || (hasLinkedGoogle && activeMode === 'google')) {
     sessionStorage.setItem('kaspi_session_active', '1');
-    const restoreLastPage = () => {
-      try {
-        const savedPage = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
-        if (savedPage && savedPage.key && document.getElementById('page-' + savedPage.key)) {
-          goPage(savedPage.key, savedPage.label || 'Dashboard');
-        }
-      } catch (e) {}
+    let savedPage = null;
+    try {
+      savedPage = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
+    } catch (e) {}
+    const targetKey = (savedPage && savedPage.key && document.getElementById('page-' + savedPage.key))
+      ? savedPage.key
+      : 'dashboard';
+    const targetLabel = (savedPage && savedPage.label) || document.getElementById('nav-' + targetKey)?.textContent?.trim() || 'Dashboard';
+
+    const applySavedNavState = () => {
+      document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + targetKey));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.id === 'nav-' + targetKey));
+      document.getElementById('topTitle').textContent = targetLabel;
+      document.getElementById('breadcrumbCurrent').textContent = targetLabel;
     };
+
     const finishRefreshLoad = () => {
-      if (typeof window.rapikanFormTransaksiProdukJadi === 'function') {
-        window.rapikanFormTransaksiProdukJadi();
-      }
+      if (typeof window.rapikanFormTransaksiProdukJadi === 'function') window.rapikanFormTransaksiProdukJadi();
       if (typeof terapkanUxAwamMebel === 'function') terapkanUxAwamMebel();
       if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
-      requestAnimationFrame(() => setTimeout(hideKaspiLoading, 220));
+      applySavedNavState();
+      requestAnimationFrame(() => setTimeout(hideKaspiLoading, 180));
     };
 
     if (hasLinkedGoogle && activeMode === 'google') {
-      enterWorkspace();
-      terapkanModeTampilan();
-      restoreLastPage();
+      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
+    } else {
+      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+    }
+
+    document.getElementById('entryGate').style.display = 'none';
+    document.getElementById('appShell').classList.add('active');
+    applySavedNavState();
+    syncSidebarAccessibility();
+    loadDashboard();
+
+    if (hasLinkedGoogle && activeMode === 'google') {
       try {
         const user = JSON.parse(userRaw);
         if (user && user.email) {
@@ -3254,7 +3282,7 @@ window.addEventListener('DOMContentLoaded', () => {
             .then(adaData => {
               if (adaData) {
                 loadDashboard();
-                restoreLastPage();
+                applySavedNavState();
               }
             })
             .catch(() => {})
@@ -3262,14 +3290,8 @@ window.addEventListener('DOMContentLoaded', () => {
           return;
         }
       } catch (e) {}
-      finishRefreshLoad();
-    } else {
-      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
-      enterWorkspace();
-      terapkanModeTampilan();
-      restoreLastPage();
-      finishRefreshLoad();
     }
+    finishRefreshLoad();
   } else {
     hideKaspiLoading();
   }
