@@ -1224,10 +1224,6 @@
 #trxListCard table td.empty-row {
   text-align: center !important;
 }
-/* Susun tombol Aksi sejajar menyamping (1 baris) & seragam */
-#trxListCard table td:last-child {
-  white-space: nowrap !important;
-}
 /* Susun tombol Aksi menjadi grid 2 kolom rapi & ukuran seragam */
 #trxListCard .trx-action-row {
   display: grid !important;
@@ -6601,11 +6597,9 @@ rapikanFormTransaksiProdukJadi();
       '.kaspi-left   { text-align: left !important; padding-left: 12px !important; }\n' +
       '.kaspi-center { text-align: center !important; }\n' +
       '.kaspi-right  { text-align: right !important; padding-right: 14px !important; font-variant-numeric: tabular-nums; }\n' +
-     ''.kaspi-aksi-wrap { display: inline-flex !important; flex-wrap: wrap !important; justify-content: center !important; align-items: center !important; gap: 5px !important; margin: 0 auto !important; }\n' +
-'.kaspi-aksi-wrap button { width: auto !important; min-height: 27px !important; padding: 4px 8px !important; font-size: 11.5px !important; white-space: nowrap !important; }';
-
-  
-      document.head.appendChild(style);
+      '.kaspi-aksi-wrap { display: inline-flex !important; flex-wrap: wrap !important; justify-content: center !important; align-items: center !important; gap: 5px !important; margin: 0 auto !important; }\n' +
+      '.kaspi-aksi-wrap button { width: auto !important; min-height: 27px !important; padding: 4px 8px !important; font-size: 11.5px !important; white-space: nowrap !important; }';
+    document.head.appendChild(style);
   }
 
   // 2. Fungsi merapikan perataan kolom semua tabel & tata letak tombol aksi
@@ -6614,18 +6608,17 @@ rapikanFormTransaksiProdukJadi();
       var headers = tbl.querySelectorAll('thead th');
       if (!headers.length) return;
       var colAlign = [];
-
       headers.forEach(function (th, i) {
         var txt = (th.textContent || '').trim().toLowerCase();
         if (/total|harga|bayar|dibayar|dp|piutang|sisa|modal|hpp|laba|saldo|jumlah|qty|stok|nominal|masuk|keluar|selisih|biaya|ongkir|diskon|rp/.test(txt)) {
           colAlign[i] = 'kaspi-right';
-        } else if (/tgl|tanggal|kode|id|satuan|status|aksi|no|tempo/.test(txt)) {
+        } else if (/tgl|tanggal|kode|id|satuan|status|aksi|no|tempo|wa|pengiriman/.test(txt)) {
           colAlign[i] = 'kaspi-center';
         } else {
           colAlign[i] = 'kaspi-left';
         }
-       th.classList.remove('kaspi-left', 'kaspi-center', 'kaspi-right');
-th.classList.add('kaspi-center');
+        th.classList.remove('kaspi-left', 'kaspi-center', 'kaspi-right');
+        th.classList.add('kaspi-center');
       });
 
       tbl.querySelectorAll('tbody tr').forEach(function (tr) {
@@ -6636,10 +6629,12 @@ th.classList.add('kaspi-center');
             td.classList.remove('kaspi-left', 'kaspi-center', 'kaspi-right');
             td.classList.add(colAlign[i]);
           }
-          // Rapikan pembungkus tombol di kolom Aksi
+          // Jangan timpa .trx-action-row milik tabel transaksi utama
           if (colAlign[i] === 'kaspi-center' && td.querySelector('button')) {
             var wrap = td.querySelector('div') || td;
-            wrap.classList.add('kaspi-aksi-wrap');
+            if (!wrap.classList.contains('trx-action-row')) {
+              wrap.classList.add('kaspi-aksi-wrap');
+            }
           }
         });
       });
@@ -6654,6 +6649,13 @@ th.classList.add('kaspi-center');
   function initKaspiEnhancer() {
     rapikanSemuaTabel();
     observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initKaspiEnhancer);
+  } else {
+    initKaspiEnhancer();
+  }
 
     // 4. Auto-login jika akun Google sudah pernah tertaut sebelumnya
     var savedKeys = ['kaspi_saved_google_user', 'kaspi_google_user', 'googleUser'];
