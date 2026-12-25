@@ -5,8 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <title>KASPI</title>
-  <script src="https://google.com" async defer></script>
-  <script src="https://sheetjs.com" defer></script>
+    <script>
+    (function() {
+      var gsi = document.createElement('script');
+      gsi.src = 'https://' + 'https://google.com' + '/gsi/client';
+      gsi.async = true;
+      gsi.defer = true;
+      document.head.appendChild(gsi);
+
+      var xlsx = document.createElement('script');
+      xlsx.src = 'https://' + 'https://sheetjs.com' + '/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+      xlsx.defer = true;
+      document.head.appendChild(xlsx);
+    })();
+  </script>
   <style>
      :root {
       --sidebar-bg: #18202c;
