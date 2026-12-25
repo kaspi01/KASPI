@@ -1336,6 +1336,21 @@
 #mutasiReportCard table td.empty-row {
   text-align: center !important;
 }
+/* Perataan Kolom Log Aktivitas Sistem (#page-aktivitas) */
+#page-aktivitas table tbody tr td:nth-child(1),
+#page-aktivitas table tbody tr td:nth-child(2),
+#page-aktivitas table tbody tr td:nth-child(2).kaspi-left {
+  text-align: center !important;
+  padding-left: 10px !important;
+}
+#page-aktivitas table tbody tr td:nth-child(3),
+#page-aktivitas table tbody tr td:nth-child(3).kaspi-left {
+  text-align: left !important;
+  padding-left: 12px !important;
+}
+#page-aktivitas table td.empty-row {
+  text-align: center !important;
+}
 /* Kolom ke-3 (Pelanggan) rata kiri */
 #dashRecentTrxTable td:nth-child(3) {
   text-align: left !important;
@@ -6625,7 +6640,7 @@ rapikanFormTransaksiProdukJadi();
         var txt = (th.textContent || '').trim().toLowerCase();
         if (/total|harga|bayar|dibayar|dp|piutang|sisa|modal|hpp|laba|saldo|jumlah|qty|stok|nominal|masuk|keluar|selisih|biaya|ongkir|diskon|rp/.test(txt)) {
           colAlign[i] = 'kaspi-right';
-        } else if (/tgl|tanggal|kode|id|satuan|status|aksi|no|tempo|wa|pengiriman/.test(txt)) {
+        } else if (/tgl|tanggal|kode|id|satuan|status|aksi|no|tempo|wa|pengiriman|aktivitas/.test(txt)) {
           colAlign[i] = 'kaspi-center';
         } else {
           colAlign[i] = 'kaspi-left';
