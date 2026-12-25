@@ -7,7 +7,8 @@
   <title>KASPI</title>
  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
-    :root {
+  <script src="https://sheetjs.com"></script>
+     :root {
       --sidebar-bg: #18202c;
       --sidebar-hover: #232e3f;
       --sidebar-w: 232px;
@@ -2716,7 +2717,56 @@ table th.text-left, table td.text-left     { text-align: left !important; paddin
       win.focus();
       return true;
     }
-        function wrapSimpleExcel(title, bodyHtml) {
+           function simpanTabelKeXlsxAsli(filename, title, bodyHtml) {
+      if (typeof XLSX === 'undefined') {
+        alert('Pustaka Excel sedang dimuat, silakan coba klik sekali lagi.');
+        return;
+      }
+      const printedAt = typeof formatPrintTimestampID === 'function'
+        ? formatPrintTimestampID(new Date())
+        : new Date().toLocaleString('id-ID');
+
+      const container = document.createElement('div');
+      container.innerHTML = bodyHtml || '';
+
+      const aoa = [
+        [title || 'LAPORAN KASPI'],
+        ['Dicetak pada: ' + printedAt],
+        []
+      ];
+
+      container.querySelectorAll('table').forEach((tbl) => {
+        tbl.querySelectorAll('tr').forEach((tr) => {
+          const rowVals = [];
+          tr.querySelectorAll('th, td').forEach((cell) => {
+            rowVals.push((cell.textContent || '').replace(/\s+/g, ' ').trim());
+          });
+          if (rowVals.some(v => v !== '')) aoa.push(rowVals);
+        });
+        aoa.push([]);
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+      // Hitung lebar otomatis setiap kolom berdasarkan teks terpanjang + ruang napas
+      const colWidths = [];
+      aoa.forEach((row, rIdx) => {
+        if (rIdx <= 1) return; // Abaikan baris judul utama agar kolom A tidak terlalu lebar
+        row.forEach((val, cIdx) => {
+          const len = String(val || '').length;
+          if (!colWidths[cIdx] || len + 5 > colWidths[cIdx].wch) {
+            colWidths[cIdx] = { wch: Math.max(len + 5, 13) };
+          }
+        });
+      });
+      ws['!cols'] = colWidths;
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Laporan KASPI');
+      const cleanName = String(filename || 'KASPI_Laporan.xlsx').replace(/\.xls$/i, '.xlsx');
+      XLSX.writeFile(wb, cleanName);
+    }
+       function wrapSimpleExcel(title, bodyHtml) {
       const printedAt = typeof formatPrintTimestampID === 'function' ? formatPrintTimestampID(new Date()) : new Date().toLocaleString('id-ID');
       // Otomatis menambahkan definisi lebar kolom (<col>) pada setiap <table> agar aplikasi Excel HP tidak menyempitkan kolom
       const styledBody = String(bodyHtml || '').replace(/<table([^>]*)>/gi, function(match, attrs) {
