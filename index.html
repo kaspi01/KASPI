@@ -1259,6 +1259,28 @@
   max-width: 82px !important;
   justify-self: center !important;
 }
+/* Tombol Aksi Kartu Stok (#stokReportCard) & Riwayat Cek Stok Fisik (#opnameReportCard) sejajar rapi */
+#stokReportCard .stok-action-row,
+#opnameReportCard .opname-action-row {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
+  margin: 0 auto !important;
+}
+#stokReportCard .stok-action-row button,
+#opnameReportCard .opname-action-row button {
+  padding: 4px 9px !important;
+  min-height: 27px !important;
+  min-width: auto !important;
+  width: auto !important;
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
 /* Kolom ke-3 (Pelanggan) rata kiri */
 #dashRecentTrxTable td:nth-child(3) {
   text-align: left !important;
@@ -4437,7 +4459,7 @@ function saveLocalState(st) {
         return true;
       });
     }
-    function renderStokTable(listOverride) {
+      function renderStokTable(listOverride) {
       const filtered = getFilteredStockList(listOverride);
       document.getElementById('stokTableBody').innerHTML = filtered.length
         ? filtered.map(p => {
@@ -4446,18 +4468,17 @@ function saveLocalState(st) {
               <td><b>${escapeHtml(p.kodeBarang)}</b></td>
               <td>${escapeHtml(p.namaBarang)}</td>
               <td>${escapeHtml(p.kategori || 'Umum')}</td>
-              <td>${escapeHtml(p.satuan || 'pcs')}</td>
+              <td>${escapeHtml(p.satuan || 'unit')}</td>
               <td>${fmt(p.hargaModal)}</td>
               <td>${fmt(p.hargaJual)}</td>
               <td><b>${fmtNum(p.stokSistem)}</b></td>
               <td>${fmtNum(p.batasMinimum)}</td>
               <td>${renderStatusBadge(stLabel)}</td>
-              <td><div style="display:inline-flex;gap:4px;justify-content:center;align-items:center;flex-wrap:nowrap;">
-                <button type="button" class="btn btn-light btn-sm" style="padding:3px 8px;min-height:28px;font-size:11.5px;" onclick="fillEditProduct('${escapeHtml(p.kodeBarang)}')">Edit</button>
-                <button type="button" class="btn btn-light btn-sm" style="padding:3px 8px;min-height:28px;font-size:11.5px;" onclick="filterMutasiByCode('${escapeHtml(p.kodeBarang)}')">Mutasi</button>
-                <button type="button" class="btn btn-danger btn-sm" style="padding:3px 8px;min-height:28px;font-size:11.5px;" onclick="deleteProductAction('${escapeHtml(p.kodeBarang)}')">Hapus</button>
+              <td><div class="stok-action-row">
+                <button type="button" class="btn btn-light btn-sm" onclick="fillEditProduct('${escapeHtml(p.kodeBarang)}')">Edit</button>
+                <button type="button" class="btn btn-light btn-sm" onclick="filterMutasiByCode('${escapeHtml(p.kodeBarang)}')">Mutasi</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteProductAction('${escapeHtml(p.kodeBarang)}')">Hapus</button>
               </div></td>
-
             </tr>`;
           }).join('')
         : '<tr><td class="empty-row" colspan="10">Belum ada produk terdaftar.</td></tr>';
@@ -4524,6 +4545,76 @@ function saveLocalState(st) {
       renderOpnameHistoryTable(baseList, prodList);
       renderMutasiTable(baseList, prodList);
     }
+    function editOpnameHistoryAction(mutasiId) {
+      const st = loadLocalState();
+      const rec = (st.mutasi || []).find(m => m.mutasiId === mutasiId);
+      if (!rec) return;
+      const prod = st.produk.find(p => p.kodeBarang.toLowerCase() === String(rec.kodeBarang || '').toLowerCase());
+      const namaBrg = (prod && prod.namaBarang) || rec.namaBarang || rec.kodeBarang;
+      const satuan = (prod && prod.satuan) || 'unit';
+      const oldSelisih = Number(rec.perubahan || 0);
+      const oldFisik = Number(rec.stokAkhir || 0);
+      const stokSebelumOpname = oldFisik - oldSelisih;
+      // Ambil catatan bersih tanpa akhiran "(X -> Y)" jika ada
+      const catatanAsli = String(rec.keterangan || '').replace(/\s*\([^)]*→[^)]*\)\s*$/, '').trim();
+
+      document.getElementById('modalContent').innerHTML = `
+        <h3 class="card-title" style="margin-bottom:6px;">Edit Riwayat Cek Stok Fisik</h3>
+        <p class="card-sub" style="margin:0 0 10px;">
+          Barang: <b>${escapeHtml(namaBrg)}</b> (${escapeHtml(rec.kodeBarang)})<br>
+          Stok sistem sebelum cek fisik ini: <b>${fmtNum(stokSebelumOpname)} ${escapeHtml(satuan)}</b>
+        </p>
+        <div class="field-group" style="margin-bottom:8px;">
+          <label class="field-label" for="editOpnFisik">Stok Fisik Aktual (${escapeHtml(satuan)})</label>
+          <input id="editOpnFisik" type="number" min="0" value="${oldFisik}" />
+        </div>
+        <div class="field-group" style="margin-bottom:12px;">
+          <label class="field-label" for="editOpnKet">Catatan</label>
+          <input id="editOpnKet" value="${escapeHtml(catatanAsli)}" placeholder="Contoh: opname akhir bulan" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:7px;">
+          <button type="button" class="btn btn-light" onclick="closeModal()">Batal</button>
+          <button type="button" class="btn btn-primary" id="btnSimpanEditOpname">Simpan Perubahan</button>
+        </div>
+      `;
+      openModal();
+
+      document.getElementById('btnSimpanEditOpname').onclick = function () {
+        const newFisikRaw = document.getElementById('editOpnFisik').value;
+        if (newFisikRaw === '' || Number(newFisikRaw) < 0) {
+          alert('Masukkan jumlah stok fisik yang valid.');
+          return;
+        }
+        const newFisik = Math.max(0, Number(newFisikRaw));
+        const newKet = (document.getElementById('editOpnKet').value || '').trim() || 'Stock opname fisik';
+        closeModal();
+
+        runWithInputLoading('Memperbarui Riwayat Opname...', () => {
+          const curSt = loadLocalState();
+          const targetRec = (curSt.mutasi || []).find(m => m.mutasiId === mutasiId);
+          if (!targetRec) return;
+          const targetProd = curSt.produk.find(p => p.kodeBarang.toLowerCase() === String(targetRec.kodeBarang || '').toLowerCase());
+          const prevSelisih = Number(targetRec.perubahan || 0);
+          const prevFisik = Number(targetRec.stokAkhir || 0);
+          const baseStok = prevFisik - prevSelisih;
+          const newSelisih = newFisik - baseStok;
+          const deltaKeStokSekarang = newSelisih - prevSelisih;
+
+          targetRec.perubahan = newSelisih;
+          targetRec.stokAkhir = newFisik;
+          targetRec.keterangan = `${newKet} (${fmtNum(baseStok)} → ${fmtNum(newFisik)})`;
+
+          if (targetProd) {
+            targetProd.stokSistem = Math.max(0, Number(targetProd.stokSistem || 0) + deltaKeStokSekarang);
+          }
+
+          appendLocalLog(curSt, 'OPNAME', `Edit opname ${targetRec.kodeBarang} (${namaBrg}): fisik ${fmtNum(prevFisik)} → ${fmtNum(newFisik)}`);
+          saveLocalState(curSt);
+          loadDashboard();
+        });
+      };
+    }
+
     function renderOpnameHistoryTable(mutasiListOverride, prodListOverride) {
       const prodList = prodListOverride || getRegisteredProducts();
       const baseOpname = getAllOpnameHistoryItems(mutasiListOverride);
@@ -4554,12 +4645,16 @@ function saveLocalState(st) {
               <td><b>${fmtNum(m.stokAkhir)}</b></td>
               <td class="col-wrap">${escapeHtml(m.keterangan)}</td>
               <td>
-                <button type="button" class="btn btn-danger btn-sm" onclick="deleteOpnameHistoryAction('${escapeHtml(recId)}')">Hapus</button>
+                <div class="opname-action-row">
+                  <button type="button" class="btn btn-light btn-sm" onclick="editOpnameHistoryAction('${escapeHtml(recId)}')">Edit</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="deleteOpnameHistoryAction('${escapeHtml(recId)}')">Hapus</button>
+                </div>
               </td>
             </tr>`;
           }).join('')
         : '<tr><td class="empty-row" colspan="7">Kosong</td></tr>';
     }
+
     function renderMutasiTable(mutasiListOverride, prodListOverride) {
       const prodList = prodListOverride || getRegisteredProducts();
       const baseMutasi = getAllMutasiItems(mutasiListOverride);
@@ -6642,7 +6737,7 @@ rapikanFormTransaksiProdukJadi();
           // Jangan timpa .trx-action-row milik tabel transaksi utama
           if (colAlign[i] === 'kaspi-center' && td.querySelector('button')) {
             var wrap = td.querySelector('div') || td;
-            if (!wrap.classList.contains('trx-action-row')) {
+            if (!wrap.classList.contains('trx-action-row') && !wrap.classList.contains('stok-action-row') && !wrap.classList.contains('opname-action-row')) {
               wrap.classList.add('kaspi-aksi-wrap');
             }
           }
