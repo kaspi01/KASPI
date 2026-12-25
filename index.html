@@ -5261,7 +5261,7 @@ function saveLocalState(st) {
       showExportNotification('Laporan PDF', notifDesc);
     }
     /* Backup Seluruh Data: Excel & PDF (Nama Pelanggan, Nama Barang, Kategori -> center) */
-            function eksporBackupExcel() {
+        function eksporBackupExcel() {
   const st = loadLocalState();
   const s = (latestData && latestData.summary) || {};
   const opname = getAllOpnameHistoryItems(st.mutasi || []);
@@ -5274,14 +5274,14 @@ function saveLocalState(st) {
     <tr>
       <td>${escapeHtml(t.idTransaksi)}</td>
       <td>${escapeHtml(formatDateID(t.tanggal))}</td>
-      <td class="t-center">${escapeHtml(t.pelanggan)}</td>
+      <td class="t-left">${escapeHtml(t.pelanggan)}</td>
       <td>${escapeHtml(t.noWa || '-')}</td>
-      <td class="t-center">${escapeHtml(t.namaBarang)}</td>
+      <td class="t-left">${escapeHtml(t.namaBarang)}</td>
       <td class="t-center">${fmtNum(t.qty)}</td>
       <td>${escapeHtml(t.metodeBayar || '-')}</td>
-      <td class="t-center">${fmtNum(t.totalPenjualan)}</td>
-      <td class="t-center">${fmtNum(t.labaBersih)}</td>
-      <td class="t-center">${fmtNum(t.sisaPiutang)}</td>
+      <td class="t-num">${fmtNum(t.totalPenjualan)}</td>
+      <td class="t-num">${fmtNum(t.labaBersih)}</td>
+      <td class="t-num">${fmtNum(t.sisaPiutang)}</td>
       <td>${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
     </tr>
   `).join('');
@@ -5289,13 +5289,13 @@ function saveLocalState(st) {
   const prodRows = (st.produk || []).map(p => `
     <tr>
       <td>${escapeHtml(p.kodeBarang)}</td>
-      <td class="t-center">${escapeHtml(p.namaBarang)}</td>
+      <td class="t-left">${escapeHtml(p.namaBarang)}</td>
       <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
       <td>${escapeHtml(p.satuan || 'unit')}</td>
-      <td class="t-center">${fmtNum(p.hargaModal)}</td>
-      <td class="t-center">${fmtNum(p.hargaJual)}</td>
-      <td class="t-center">${fmtNum(p.stokSistem)}</td>
-      <td class="t-center">${fmtNum(p.batasMinimum)}</td>
+      <td class="t-num">${fmtNum(p.hargaModal)}</td>
+      <td class="t-num">${fmtNum(p.hargaJual)}</td>
+      <td class="t-num">${fmtNum(p.stokSistem)}</td>
+      <td class="t-num">${fmtNum(p.batasMinimum)}</td>
       <td>${escapeHtml(getStockStatus(p))}</td>
     </tr>
   `).join('');
@@ -5306,10 +5306,10 @@ function saveLocalState(st) {
       <tr>
         <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
         <td>${escapeHtml(m.kodeBarang)}</td>
-        <td class="t-center">${escapeHtml(namaBrg)}</td>
-        <td class="t-center">${fmtNum(m.perubahan)}</td>
-        <td class="t-center">${fmtNum(m.stokAkhir)}</td>
-        <td class="t-center">${escapeHtml(m.keterangan)}</td>
+        <td class="t-left">${escapeHtml(namaBrg)}</td>
+        <td class="t-num">${fmtNum(m.perubahan)}</td>
+        <td class="t-num">${fmtNum(m.stokAkhir)}</td>
+        <td class="t-left">${escapeHtml(m.keterangan)}</td>
       </tr>
     `;
   }).join('');
@@ -5320,11 +5320,11 @@ function saveLocalState(st) {
       <tr>
         <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
         <td>${escapeHtml(m.kodeBarang)}</td>
-        <td class="t-center">${escapeHtml(namaBrg)}</td>
+        <td class="t-left">${escapeHtml(namaBrg)}</td>
         <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
-        <td class="t-center">${fmtNum(m.perubahan)}</td>
-        <td class="t-center">${fmtNum(m.stokAkhir)}</td>
-        <td class="t-center">${escapeHtml(m.keterangan)}</td>
+        <td class="t-num">${fmtNum(m.perubahan)}</td>
+        <td class="t-num">${fmtNum(m.stokAkhir)}</td>
+        <td class="t-left">${escapeHtml(m.keterangan)}</td>
       </tr>
     `;
   }).join('');
@@ -5406,7 +5406,7 @@ function saveLocalState(st) {
   triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
   showExportNotification('Backup Excel (.xls)', notifDesc);
 }
-    function eksporBackupPDF() {
+   function eksporBackupPDF() {
   const st = loadLocalState();
   const s = (latestData && latestData.summary) || {};
   const opname = getAllOpnameHistoryItems(st.mutasi || []);
@@ -5426,10 +5426,10 @@ function saveLocalState(st) {
     <tr>
       <td><b>${escapeHtml(t.idTransaksi)}</b></td>
       <td>${escapeHtml(formatDateID(t.tanggal))}</td>
-      <td class="t-center">${escapeHtml(t.pelanggan)}</td>
+      <td class="t-left">${escapeHtml(t.pelanggan)}</td>
       <td>${escapeHtml(t.noWa || '-')}</td>
-      <td class="t-center">${escapeHtml(t.namaBarang)}</td>
-      <td class="t-num">${fmtNum(t.qty)}</td>
+      <td class="t-left">${escapeHtml(t.namaBarang)}</td>
+      <td class="t-center">${fmtNum(t.qty)}</td>
       <td>${escapeHtml(t.metodeBayar || '-')}</td>
       <td class="t-num">${fmt(t.totalPenjualan)}</td>
       <td class="t-num">${fmt(t.sisaPiutang)}</td>
@@ -5440,7 +5440,7 @@ function saveLocalState(st) {
   const prodRows = prod.map(p => `
     <tr>
       <td><b>${escapeHtml(p.kodeBarang)}</b></td>
-      <td class="t-center">${escapeHtml(p.namaBarang)}</td>
+      <td class="t-left">${escapeHtml(p.namaBarang)}</td>
       <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
       <td>${escapeHtml(p.satuan || 'unit')}</td>
       <td class="t-num">${fmt(p.hargaModal)}</td>
@@ -5457,10 +5457,10 @@ function saveLocalState(st) {
       <tr>
         <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
         <td><b>${escapeHtml(m.kodeBarang)}</b></td>
-        <td class="t-center"><b>${escapeHtml(namaBrg)}</b></td>
+        <td class="t-left"><b>${escapeHtml(namaBrg)}</b></td>
         <td class="t-num">${fmtNum(m.perubahan)}</td>
         <td class="t-num">${fmtNum(m.stokAkhir)}</td>
-        <td class="t-wrap">${escapeHtml(m.keterangan)}</td>
+        <td class="t-left t-wrap">${escapeHtml(m.keterangan)}</td>
       </tr>
     `;
   }).join('');
@@ -5471,11 +5471,11 @@ function saveLocalState(st) {
       <tr>
         <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
         <td><b>${escapeHtml(m.kodeBarang)}</b></td>
-        <td class="t-center"><b>${escapeHtml(namaBrg)}</b></td>
+        <td class="t-left"><b>${escapeHtml(namaBrg)}</b></td>
         <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
         <td class="t-num">${fmtNum(m.perubahan)}</td>
         <td class="t-num">${fmtNum(m.stokAkhir)}</td>
-        <td class="t-wrap">${escapeHtml(m.keterangan)}</td>
+        <td class="t-left t-wrap">${escapeHtml(m.keterangan)}</td>
       </tr>
     `;
   }).join('');
