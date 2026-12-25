@@ -1492,7 +1492,7 @@
   <script>
    var hasActiveSession = sessionStorage.getItem('kaspi_session_active') === '1';
     var hasLinkedGoogle = Boolean(localStorage.getItem('kaspi_google_user'));
-    if (hasActiveSession || hasLinkedGoogle) {
+    if (hasActiveSession) {
       document.documentElement.classList.add('kaspi-has-session');
       try {
         var sp = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
@@ -3027,11 +3027,15 @@ function showKaspiLoading(text = 'Memproses...') {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const profile = await res.json();
             const cleanEmail = String(profile.email || '').trim().toLowerCase();
-            _simpanLokalAsli.call(localStorage, 'kaspi_google_user', JSON.stringify({
-              email: cleanEmail,
-              name: profile.name || cleanEmail || 'Pengguna Google',
-              picture: profile.picture || ''
-            }));
+            const googleProfileData = JSON.stringify({
+          email: cleanEmail,
+          name: profile.name || cleanEmail || 'Pengguna Google',
+          picture: profile.picture || ''
+        });
+        _simpanLokalAsli.call(localStorage, 'kaspi_google_user', googleProfileData);
+        try { localStorage.setItem('kaspi_google_user', googleProfileData); } catch (e) {}
+        if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
+         
             showKaspiLoading('Mengunduh Data Cloud...');
             const adaDataCloud = await muatDataDariGoogleSheets(cleanEmail);
 
@@ -3165,30 +3169,32 @@ async function putuskanAkunGoogle() {
     window.addEventListener('load', terapkanModeTampilan);
     document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
-   function syncEntryGateUI() {
-      const userRaw = localStorage.getItem('kaspi_google_user');
-      const savedBox = document.getElementById('savedGoogleAccountBox');
-      const linkBox = document.getElementById('linkNewGoogleBox');
-      if (!savedBox || !linkBox) return;
+       function syncEntryGateUI() {
+      const boxNew = document.getElementById('entryGoogleNew');
+      const boxSaved = document.getElementById('entryGoogleSaved');
+      if (!boxNew || !boxSaved) return;
 
+      const userRaw = localStorage.getItem('kaspi_google_user');
       if (userRaw) {
         try {
           const user = JSON.parse(userRaw);
           if (user && user.email) {
-            savedBox.style.display = 'block';
-            linkBox.style.display = 'none';
+            boxNew.classList.add('hidden-section');
+            boxSaved.classList.remove('hidden-section');
             const nameEl = document.getElementById('savedGoogleName');
             const emailEl = document.getElementById('savedGoogleEmail');
+            const picEl = document.getElementById('savedGooglePic');
             if (nameEl) nameEl.textContent = user.name || 'Pengguna Google';
             if (emailEl) emailEl.textContent = user.email;
+            if (picEl && user.picture) picEl.src = user.picture;
             return;
           }
         } catch (e) {}
       }
-      savedBox.style.display = 'none';
-      linkBox.style.display = 'block';
-    }
 
+      boxNew.classList.remove('hidden-section');
+      boxSaved.classList.add('hidden-section');
+    }
 async function masukAkunGoogleTersimpan() {
   const userRaw = localStorage.getItem('kaspi_google_user');
   if (!userRaw) return promptGoogleLink(false);
