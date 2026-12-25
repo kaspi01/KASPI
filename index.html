@@ -1208,10 +1208,19 @@
 }
 /* Pelanggan (kolom 3) & Barang (kolom 5) rata kiri */
 #trxListCard table tbody tr td:nth-child(3),
-#trxListCard table tbody tr td:nth-child(5) {
+#trxListCard table tbody tr td:nth-child(5),
+#trxListCard table tbody tr td:nth-child(3).kaspi-left,
+#trxListCard table tbody tr td:nth-child(5).kaspi-left {
   text-align: left !important;
   padding-left: 12px !important;
 }
+
+/* Qty (kolom 6) tetap rata tengah */
+#trxListCard table tbody tr td:nth-child(6) {
+  text-align: center !important;
+  padding-right: 10px !important;
+}
+
 /* Total (kolom 7), Laba Bersih (kolom 8), & Sisa Piutang (kolom 9) rata kanan */
 #trxListCard table tbody tr td:nth-child(7),
 #trxListCard table tbody tr td:nth-child(8),
@@ -1220,6 +1229,7 @@
   padding-right: 14px !important;
   font-variant-numeric: tabular-nums;
 }
+
 /* Tetap rata tengah saat baris kosong */
 #trxListCard table td.empty-row {
   text-align: center !important;
@@ -6651,7 +6661,7 @@ rapikanFormTransaksiProdukJadi();
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
-if (document.readyState === 'loading') {
+  if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initKaspiEnhancer);
   } else {
     initKaspiEnhancer();
