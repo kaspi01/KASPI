@@ -3187,20 +3187,21 @@ async function masukAkunGoogleTersimpan() {
   showKaspiLoading('Memuat Data Akun...');
   try {
     const user = JSON.parse(userRaw);
-    if (user.email) {
-      await muatDataDariGoogleSheets(user.email);
-    }
+    const adaCloud = user.email ? await muatDataDariGoogleSheets(user.email) : false;
     _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
     sessionStorage.setItem('kaspi_session_active', '1');
     enterWorkspace();
     terapkanModeTampilan();
+    if (!adaCloud && !getGoogleSessionToken()) {
+      const badge = document.getElementById('lastSyncBadge');
+      if (badge) badge.textContent = '⚠️ Sesi Google habis (data lokal aktif)';
+    }
   } catch (e) {
     console.error('Gagal masuk akun tersimpan:', e);
   } finally {
     hideKaspiLoading();
   }
 }
-
 // Pertahankan sesi aktif saat refresh, hanya ke layar awal jika menekan tombol Keluar
 window.addEventListener('DOMContentLoaded', () => {
   localStorage.removeItem('kaspi_session_active');
