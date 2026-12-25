@@ -1732,6 +1732,14 @@
                     </button>
                     <div class="export-divider"></div>
                     <button type="button" class="export-item" onclick="eksporBackupExcel(); closeAllExportDropdowns();">
+  <span>📑 Laporan Usaha (.xls)</span>
+  <small>Rekap ringkasan usaha, transaksi &amp; piutang, serta stok barang</small>
+</button>
+<button type="button" class="export-item" onclick="eksporBackupPDF(); closeAllExportDropdowns();">
+  <span>📄 Laporan Usaha (PDF)</span>
+  <small>Rekap ringkasan usaha, transaksi &amp; piutang, serta stok barang</small>
+</button>
+                   <button type="button" class="export-item" onclick="eksporBackupExcel(); closeAllExportDropdowns();">
                       <span>💾 Backup Excel (.xls)</span>
                       <small>Data lengkap transaksi, stok, opname &amp; mutasi</small>
                     </button>
@@ -1994,6 +2002,14 @@
                     </button>
                     <div class="export-divider"></div>
                     <button type="button" class="export-item" onclick="eksporBackupExcel(); closeAllExportDropdowns();">
+  <span>📑 Laporan Usaha (.xls)</span>
+  <small>Rekap ringkasan usaha, transaksi &amp; piutang, serta stok barang</small>
+</button>
+<button type="button" class="export-item" onclick="eksporBackupPDF(); closeAllExportDropdowns();">
+  <span>📄 Laporan Usaha (PDF)</span>
+  <small>Rekap ringkasan usaha, transaksi &amp; piutang, serta stok barang</small>
+</button>
+                   <button type="button" class="export-item" onclick="eksporBackupExcel(); closeAllExportDropdowns();">
                       <span>💾 Backup Excel (.xls)</span>
                       <small>Arsip lengkap transaksi, stok, opname &amp; mutasi</small>
                     </button>
@@ -2043,7 +2059,15 @@
                       <small>Ringkasan kartu stok, catatan opname &amp; mutasi barang</small>
                     </button>
                     <div class="export-divider"></div>
-                    <button type="button" class="export-item" onclick="eksporBackupExcel(); closeAllExportDropdowns();">
+                  <button type="button" class="export-item" onclick="eksporBackupExcel(); closeAllExportDropdowns();">
+  <span>📑 Laporan Usaha (.xls)</span>
+  <small>Rekap ringkasan usaha, transaksi &amp; piutang, serta stok barang</small>
+</button>
+<button type="button" class="export-item" onclick="eksporBackupPDF(); closeAllExportDropdowns();">
+  <span>📄 Laporan Usaha (PDF)</span>
+  <small>Rekap ringkasan usaha, transaksi &amp; piutang, serta stok barang</small>
+</button>
+                  <button type="button" class="export-item" onclick="eksporBackupExcel(); closeAllExportDropdowns();">
                       <span>💾 Backup Excel (.xls)</span>
                       <small>Arsip lengkap transaksi, stok, opname &amp; mutasi</small>
                     </button>
@@ -2800,37 +2824,42 @@
       win.focus();
       return true;
     }
-    function wrapSimpleExcel(title, bodyHtml) {
-      return `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
-        <head>
-          <meta charset="UTF-8">
-          <style>
-            * { text-decoration: none !important; font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; }
-            .title { font-size: 13pt; font-weight: bold; color: #0f172a; margin: 0; text-align: center; line-height: 1.35; }
-            .title-spacer { height: 12pt; line-height: 12pt; font-size: 12pt; }
-            .row-spacer { height: 12pt; line-height: 12pt; font-size: 12pt; }
-            .sec { font-size: 11pt; font-weight: bold; color: #0f172a; margin: 0; text-align: left; line-height: 1.35; }
-            table { border-collapse: collapse; margin: 0; }
-            table.full-table { width: 100%; }
-            table.centered-table { margin-left: 0; margin-right: auto; }
-            th { background: #e2e8f0; color: #0f172a; font-size: 10.5pt; font-weight: bold; border: 1px solid #94a3b8; padding: 6px 10px; text-align: center; white-space: nowrap; line-height: 1.3; }
-            td { font-size: 10.5pt; border: 1px solid #cbd5e1; padding: 6px 10px; text-align: center; white-space: nowrap; line-height: 1.3; }
-            td.t-left { text-align: left; }
-            td.t-center { text-align: center; }
-            td.t-num { text-align: right; }
-            td.t-wrap { white-space: normal; text-align: center; }
-            .total-row td { font-weight: bold; background: #e2e8f0; }
-          </style>
-        </head>
-        <body>
-          <div class="title">${escapeHtml(title)}</div>
-          <div class="title-spacer">&nbsp;</div>
-          ${bodyHtml}
-        </body>
-        </html>
-      `;
-    }
+ function wrapSimpleExcel(title, bodyHtml, periodText) {
+  const periodLabel = periodText !== undefined ? periodText : getActivePeriodLabel();
+  const periodHtml = periodLabel
+    ? `<div style="font-size:10pt;color:#475569;text-align:center;margin:2px 0 0;">${escapeHtml(periodLabel)}</div>`
+    : '';
+  return `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+    <head>
+      <meta charset="UTF-8">
+      <style>
+        * { text-decoration: none !important; font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; }
+        .title { font-size: 13pt; font-weight: bold; color: #0f172a; margin: 0; text-align: center; line-height: 1.35; }
+        .title-spacer { height: 12pt; line-height: 12pt; font-size: 12pt; }
+        .row-spacer { height: 12pt; line-height: 12pt; font-size: 12pt; }
+        .sec { font-size: 11pt; font-weight: bold; color: #0f172a; margin: 0; text-align: left; line-height: 1.35; }
+        table { border-collapse: collapse; margin: 0; }
+        table.full-table { width: 100%; }
+        table.centered-table { margin-left: 0; margin-right: auto; }
+        th { background: #e2e8f0; color: #0f172a; font-size: 10.5pt; font-weight: bold; border: 1px solid #94a3b8; padding: 6px 10px; text-align: center; white-space: nowrap; line-height: 1.3; }
+        td { font-size: 10.5pt; border: 1px solid #cbd5e1; padding: 6px 10px; text-align: center; white-space: nowrap; line-height: 1.3; }
+        td.t-left { text-align: left; }
+        td.t-center { text-align: center; }
+        td.t-num { text-align: right; }
+        td.t-wrap { white-space: normal; text-align: center; }
+        .total-row td { font-weight: bold; background: #e2e8f0; }
+      </style>
+    </head>
+    <body>
+      <div class="title">${escapeHtml(title)}</div>
+      ${periodHtml}
+      <div class="title-spacer">&nbsp;</div>
+      ${bodyHtml}
+    </body>
+    </html>
+  `;
+}
     function showExportNotification(label, desc) {
       const box = document.getElementById('exportNotification');
       const text = document.getElementById('exportNotificationText');
@@ -3373,8 +3402,8 @@ window.addEventListener('DOMContentLoaded', () => {
           Seluruh data transaksi, piutang, stok, dan aktivitas akan dihapus.
         </p>
         <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">
-          <button type="button" class="btn btn-light btn-sm" onclick="eksporBackupExcel()">💾 Backup Excel</button>
-          <button type="button" class="btn btn-light btn-sm" onclick="eksporBackupPDF()">📄 Backup PDF</button>
+         <button type="button" class="btn btn-light btn-sm" onclick="eksporBackupExcel()">📑 Laporan Usaha (.xls)</button>
+<button type="button" class="btn btn-light btn-sm" onclick="eksporBackupPDF()">📄 Laporan Usaha (PDF)</button>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;">
           <button type="button" class="btn btn-light" onclick="closeModal()">Batal</button>
@@ -5268,13 +5297,13 @@ function saveLocalState(st) {
         function eksporBackupExcel() {
   const st = loadLocalState();
   const s = (latestData && latestData.summary) || {};
-  const opname = getAllOpnameHistoryItems(st.mutasi || []);
-  const mutasi = getAllMutasiItems(st.mutasi || []);
-  const logs = st.logs || [];
-  const filename = `KASPI_Backup_Data_${todayISO()}.xls`;
-  const notifDesc = 'Arsip lengkap transaksi, stok, opname, mutasi & aktivitas';
+  const trxAll = st.transaksi || [];
+  const validTrx = trxAll.filter(t => !t.dibatalkan);
+  const prod = st.produk || [];
+  const filename = `KASPI_Laporan_Usaha_${todayISO()}.xls`;
+  const notifDesc = 'Rekap ringkasan usaha, transaksi & piutang, serta stok barang';
 
-  const trxRows = (st.transaksi || []).map(t => `
+  const trxRows = trxAll.map(t => `
     <tr>
       <td>${escapeHtml(t.idTransaksi)}</td>
       <td>${escapeHtml(formatDateID(t.tanggal))}</td>
@@ -5290,7 +5319,19 @@ function saveLocalState(st) {
     </tr>
   `).join('');
 
-  const prodRows = (st.produk || []).map(p => `
+  const trxTotalRow = trxAll.length ? `
+    <tr class="total-row">
+      <td colspan="5">Total</td>
+      <td class="t-center">${fmtNum(validTrx.reduce((a, t) => a + Number(t.qty || 0), 0))}</td>
+      <td></td>
+      <td class="t-num">${fmtNum(validTrx.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0))}</td>
+      <td class="t-num">${fmtNum(validTrx.reduce((a, t) => a + Number(t.labaBersih || 0), 0))}</td>
+      <td class="t-num">${fmtNum(validTrx.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0))}</td>
+      <td></td>
+    </tr>
+  ` : '';
+
+  const prodRows = prod.map(p => `
     <tr>
       <td>${escapeHtml(p.kodeBarang)}</td>
       <td class="t-left">${escapeHtml(p.namaBarang)}</td>
@@ -5304,49 +5345,16 @@ function saveLocalState(st) {
     </tr>
   `).join('');
 
-  const opnameRows = opname.map(m => {
-    const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, st.produk);
-    return `
-      <tr>
-        <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
-        <td>${escapeHtml(m.kodeBarang)}</td>
-        <td class="t-left">${escapeHtml(namaBrg)}</td>
-        <td class="t-num">${fmtNum(m.perubahan)}</td>
-        <td class="t-num">${fmtNum(m.stokAkhir)}</td>
-        <td class="t-left">${escapeHtml(m.keterangan)}</td>
-      </tr>
-    `;
-  }).join('');
-
-  const mutasiRows = mutasi.map(m => {
-    const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, st.produk);
-    return `
-      <tr>
-        <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
-        <td>${escapeHtml(m.kodeBarang)}</td>
-        <td class="t-left">${escapeHtml(namaBrg)}</td>
-        <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
-        <td class="t-num">${fmtNum(m.perubahan)}</td>
-        <td class="t-num">${fmtNum(m.stokAkhir)}</td>
-        <td class="t-left">${escapeHtml(m.keterangan)}</td>
-      </tr>
-    `;
-  }).join('');
-
-  const logRows = logs.map(l => {
-    const key = normalizeActionKey(l.aksi);
-    const meta = ACTION_META[key] || { label: String(l.aksi || 'Aktivitas') };
-    return `
-      <tr>
-        <td>${escapeHtml(formatDateTimeID(l.timestamp))}</td>
-        <td>${escapeHtml(meta.label)}</td>
-        <td class="t-left">${escapeHtml(l.detail)}</td>
-      </tr>
-    `;
-  }).join('');
+  const prodTotalRow = prod.length ? `
+    <tr class="total-row">
+      <td colspan="6">Total Stok Fisik</td>
+      <td class="t-num">${fmtNum(prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0))}</td>
+      <td colspan="2"></td>
+    </tr>
+  ` : '';
 
   const htmlDoc = wrapSimpleExcel(
-    'Backup Data KASPI',
+    'Laporan Usaha KASPI',
     `
       <div class="sec">Ringkasan Utama</div>
       <table class="centered-table" align="left">
@@ -5368,7 +5376,7 @@ function saveLocalState(st) {
             <th>Qty</th><th>Pembayaran</th><th>Total (Rp)</th><th>Laba Bersih (Rp)</th><th>Sisa Piutang (Rp)</th><th>Status</th>
           </tr>
         </thead>
-        <tbody>${trxRows || '<tr><td colspan="11">Tidak ada data</td></tr>'}</tbody>
+        <tbody>${trxRows || '<tr><td colspan="11">Tidak ada data</td></tr>'}${trxTotalRow}</tbody>
       </table>
       <div class="row-spacer">&nbsp;</div>
       <div class="sec">Stok Barang</div>
@@ -5379,45 +5387,21 @@ function saveLocalState(st) {
             <th>Modal (Rp)</th><th>Jual (Rp)</th><th>Stok</th><th>Batas Min</th><th>Status</th>
           </tr>
         </thead>
-        <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}</tbody>
+        <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}${prodTotalRow}</tbody>
       </table>
-      <div class="row-spacer">&nbsp;</div>
-      <div class="sec">Catatan Opname Stok</div>
-      <table class="full-table" align="left">
-        <thead>
-          <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Selisih</th><th>Stok Fisik</th><th>Catatan</th></tr>
-        </thead>
-        <tbody>${opnameRows || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody>
-      </table>
-      <div class="row-spacer">&nbsp;</div>
-      <div class="sec">Riwayat Mutasi Stok</div>
-      <table class="full-table" align="left">
-        <thead>
-          <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Jenis</th><th>Perubahan</th><th>Stok Akhir</th><th>Keterangan</th></tr>
-        </thead>
-        <tbody>${mutasiRows || '<tr><td colspan="7">Tidak ada data</td></tr>'}</tbody>
-      </table>
-      <div class="row-spacer">&nbsp;</div>
-      <div class="sec">Riwayat Aktivitas Sistem</div>
-      <table class="full-table" align="left">
-        <thead>
-          <tr><th>Waktu</th><th>Aktivitas</th><th>Detail</th></tr>
-        </thead>
-        <tbody>${logRows || '<tr><td colspan="3">Tidak ada data</td></tr>'}</tbody>
-      </table>
-    `
+    `,
+    getActivePeriodLabel()
   );
   triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
-  showExportNotification('Backup Excel (.xls)', notifDesc);
+  showExportNotification('Laporan Usaha (.xls)', notifDesc);
 }
    function eksporBackupPDF() {
   const st = loadLocalState();
   const s = (latestData && latestData.summary) || {};
-  const opname = getAllOpnameHistoryItems(st.mutasi || []);
-  const mutasi = getAllMutasiItems(st.mutasi || []);
+  const trxAll = st.transaksi || [];
+  const validTrx = trxAll.filter(t => !t.dibatalkan);
   const prod = st.produk || [];
-  const logs = st.logs || [];
-  const notifDesc = 'Arsip lengkap transaksi, stok, opname, mutasi & aktivitas';
+  const notifDesc = 'Rekap ringkasan usaha, transaksi & piutang, serta stok barang';
 
   const summaryItems = [
     { label: 'Uang Masuk Penjualan', value: fmt(s.totalPenjualan) },
@@ -5426,7 +5410,7 @@ function saveLocalState(st) {
     { label: 'Uang Kas Tercatat', value: fmt(s.estimasiKasBersih) }
   ];
 
-  const trxRows = (st.transaksi || []).map(t => `
+  const trxRows = trxAll.map(t => `
     <tr>
       <td><b>${escapeHtml(t.idTransaksi)}</b></td>
       <td>${escapeHtml(formatDateID(t.tanggal))}</td>
@@ -5440,6 +5424,17 @@ function saveLocalState(st) {
       <td>${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
     </tr>
   `).join('');
+
+  const trxTotalRow = trxAll.length ? `
+    <tr class="pdf-total-row">
+      <td colspan="5">Total</td>
+      <td class="t-center">${fmtNum(validTrx.reduce((a, t) => a + Number(t.qty || 0), 0))}</td>
+      <td></td>
+      <td class="t-num">${fmt(validTrx.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0))}</td>
+      <td class="t-num">${fmt(validTrx.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0))}</td>
+      <td></td>
+    </tr>
+  ` : '';
 
   const prodRows = prod.map(p => `
     <tr>
@@ -5455,46 +5450,13 @@ function saveLocalState(st) {
     </tr>
   `).join('');
 
-  const opnameRows = opname.map(m => {
-    const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, st.produk);
-    return `
-      <tr>
-        <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
-        <td><b>${escapeHtml(m.kodeBarang)}</b></td>
-        <td class="t-left"><b>${escapeHtml(namaBrg)}</b></td>
-        <td class="t-num">${fmtNum(m.perubahan)}</td>
-        <td class="t-num">${fmtNum(m.stokAkhir)}</td>
-        <td class="t-left t-wrap">${escapeHtml(m.keterangan)}</td>
-      </tr>
-    `;
-  }).join('');
-
-  const mutasiRows = mutasi.map(m => {
-    const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, st.produk);
-    return `
-      <tr>
-        <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
-        <td><b>${escapeHtml(m.kodeBarang)}</b></td>
-        <td class="t-left"><b>${escapeHtml(namaBrg)}</b></td>
-        <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
-        <td class="t-num">${fmtNum(m.perubahan)}</td>
-        <td class="t-num">${fmtNum(m.stokAkhir)}</td>
-        <td class="t-left t-wrap">${escapeHtml(m.keterangan)}</td>
-      </tr>
-    `;
-  }).join('');
-
-  const logRows = logs.map(l => {
-    const key = normalizeActionKey(l.aksi);
-    const meta = ACTION_META[key] || { label: String(l.aksi || 'Aktivitas') };
-    return `
-      <tr>
-        <td>${escapeHtml(formatDateTimeID(l.timestamp))}</td>
-        <td>${escapeHtml(meta.label)}</td>
-        <td class="t-left t-wrap">${escapeHtml(l.detail)}</td>
-      </tr>
-    `;
-  }).join('');
+  const prodTotalRow = prod.length ? `
+    <tr class="pdf-total-row">
+      <td colspan="6">Total Stok Fisik</td>
+      <td class="t-num">${fmtNum(prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0))}</td>
+      <td colspan="2"></td>
+    </tr>
+  ` : '';
 
   const tablesHtml = `
     <h3 class="sec-head">Ringkasan Utama</h3>
@@ -5513,39 +5475,18 @@ function saveLocalState(st) {
       <thead>
         <tr><th>ID</th><th>Tanggal</th><th>Pelanggan</th><th>No. WA</th><th>Barang</th><th>Qty</th><th>Pembayaran</th><th>Total</th><th>Sisa Piutang</th><th>Status</th></tr>
       </thead>
-      <tbody>${trxRows || '<tr><td colspan="10">Tidak ada data</td></tr>'}</tbody>
+      <tbody>${trxRows || '<tr><td colspan="10">Tidak ada data</td></tr>'}${trxTotalRow}</tbody>
     </table>
     <h3 class="sec-head">Stok Barang</h3>
     <table>
       <thead>
         <tr><th>Kode</th><th>Nama Barang</th><th>Kategori</th><th>Satuan</th><th>Modal</th><th>Jual</th><th>Stok</th><th>Min</th><th>Status</th></tr>
       </thead>
-      <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}</tbody>
-    </table>
-    <h3 class="sec-head">Catatan Opname Stok</h3>
-    <table>
-      <thead>
-        <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Selisih</th><th>Stok Fisik</th><th>Catatan</th></tr>
-      </thead>
-      <tbody>${opnameRows || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody>
-    </table>
-    <h3 class="sec-head">Riwayat Mutasi Stok</h3>
-    <table>
-      <thead>
-        <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Jenis</th><th>Perubahan</th><th>Stok Akhir</th><th>Keterangan</th></tr>
-      </thead>
-      <tbody>${mutasiRows || '<tr><td colspan="7">Tidak ada data</td></tr>'}</tbody>
-    </table>
-    <h3 class="sec-head">Riwayat Aktivitas Sistem</h3>
-    <table>
-      <thead>
-        <tr><th>Waktu</th><th>Aktivitas</th><th>Detail</th></tr>
-      </thead>
-      <tbody>${logRows || '<tr><td colspan="3">Tidak ada data</td></tr>'}</tbody>
+      <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}${prodTotalRow}</tbody>
     </table>
   `;
-  openSimplePdfReport('Backup Data KASPI', summaryItems, tablesHtml, getActivePeriodLabel());
-  showExportNotification('Backup PDF', notifDesc);
+  openSimplePdfReport('Laporan Usaha KASPI', summaryItems, tablesHtml, getActivePeriodLabel());
+  showExportNotification('Laporan Usaha (PDF)', notifDesc);
 }
     /* ==================== MODAL BIAYA & TERIMA BAYARAN ==================== */
     function openModal() {
