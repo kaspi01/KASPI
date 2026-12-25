@@ -1207,15 +1207,15 @@
   text-align: center !important;
 }
 /* Pelanggan (kolom 3) & Barang (kolom 5) rata kiri */
-#trxListCard table td:nth-child(3),
-#trxListCard table td:nth-child(5) {
+#trxListCard table tbody tr td:nth-child(3),
+#trxListCard table tbody tr td:nth-child(5) {
   text-align: left !important;
   padding-left: 12px !important;
 }
 /* Total (kolom 7), Laba Bersih (kolom 8), & Sisa Piutang (kolom 9) rata kanan */
-#trxListCard table td:nth-child(7),
-#trxListCard table td:nth-child(8),
-#trxListCard table td:nth-child(9) {
+#trxListCard table tbody tr td:nth-child(7),
+#trxListCard table tbody tr td:nth-child(8),
+#trxListCard table tbody tr td:nth-child(9) {
   text-align: right !important;
   padding-right: 14px !important;
   font-variant-numeric: tabular-nums;
@@ -6651,26 +6651,7 @@ rapikanFormTransaksiProdukJadi();
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initKaspiEnhancer);
-  } else {
-    initKaspiEnhancer();
-  }
-
-    // 4. Auto-login jika akun Google sudah pernah tertaut sebelumnya
-    var savedKeys = ['kaspi_saved_google_user', 'kaspi_google_user', 'googleUser'];
-    var savedUser = null;
-    for (var k = 0; k < savedKeys.length; k++) {
-      var raw = localStorage.getItem(savedKeys[k]);
-      if (raw) {
-        try {
-          var parsed = JSON.parse(raw);
-          if (parsed && parsed.email) { savedUser = parsed; break; }
-        } catch (e) {}
-      }
-    }
-
-  if (document.readyState === 'loading') {
+if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initKaspiEnhancer);
   } else {
     initKaspiEnhancer();
