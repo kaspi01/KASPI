@@ -1739,14 +1739,6 @@
   <span>📄 Laporan Usaha (PDF)</span>
   <small>Rekap ringkasan usaha, transaksi &amp; piutang, serta stok barang</small>
 </button>
-                   <button type="button" class="export-item" onclick="eksporBackupExcel(); closeAllExportDropdowns();">
-                      <span>💾 Backup Excel (.xls)</span>
-                      <small>Data lengkap transaksi, stok, opname &amp; mutasi</small>
-                    </button>
-                    <button type="button" class="export-item" onclick="eksporBackupPDF(); closeAllExportDropdowns();">
-                      <span>📄 Backup PDF</span>
-                      <small>Data lengkap transaksi, stok, opname &amp; mutasi</small>
-                    </button>
                   </div>
                 </div>
               </div>
@@ -2009,14 +2001,6 @@
   <span>📄 Laporan Usaha (PDF)</span>
   <small>Rekap ringkasan usaha, transaksi &amp; piutang, serta stok barang</small>
 </button>
-                   <button type="button" class="export-item" onclick="eksporBackupExcel(); closeAllExportDropdowns();">
-                      <span>💾 Backup Excel (.xls)</span>
-                      <small>Arsip lengkap transaksi, stok, opname &amp; mutasi</small>
-                    </button>
-                    <button type="button" class="export-item" onclick="eksporBackupPDF(); closeAllExportDropdowns();">
-                      <span>📄 Backup PDF</span>
-                      <small>Arsip lengkap transaksi, stok, opname &amp; mutasi</small>
-                    </button>
                   </div>
                 </div>
               </div>
@@ -2067,14 +2051,6 @@
   <span>📄 Laporan Usaha (PDF)</span>
   <small>Rekap ringkasan usaha, transaksi &amp; piutang, serta stok barang</small>
 </button>
-                  <button type="button" class="export-item" onclick="eksporBackupExcel(); closeAllExportDropdowns();">
-                      <span>💾 Backup Excel (.xls)</span>
-                      <small>Arsip lengkap transaksi, stok, opname &amp; mutasi</small>
-                    </button>
-                    <button type="button" class="export-item" onclick="eksporBackupPDF(); closeAllExportDropdowns();">
-                      <span>📄 Backup PDF</span>
-                      <small>Arsip lengkap transaksi, stok, opname &amp; mutasi</small>
-                    </button>
                   </div>
                 </div>
               </div>
@@ -2538,15 +2514,15 @@
       return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
     function getActivePeriodLabel() {
-      const startEl = document.getElementById('filterStart');
-      const endEl = document.getElementById('filterEnd');
-      const startVal = (startEl && startEl.value) || '';
-      const endVal = (endEl && endEl.value) || '';
-      if (!startVal && !endVal) return '';
-      if (startVal && endVal) return `Periode: ${formatDateID(startVal)} - ${formatDateID(endVal)}`;
-      if (startVal) return `Periode: Mulai ${formatDateID(startVal)}`;
-      return `Periode: Sampai ${formatDateID(endVal)}`;
-    }
+  const startEl = document.getElementById('filterStart');
+  const endEl = document.getElementById('filterEnd');
+  const startVal = (startEl && startEl.value) || '';
+  const endVal = (endEl && endEl.value) || '';
+  if (!startVal && !endVal) return 'Periode: Semua Waktu';
+  if (startVal && endVal) return `Periode: ${formatDateID(startVal)} - ${formatDateID(endVal)}`;
+  if (startVal) return `Periode: Mulai ${formatDateID(startVal)}`;
+  return `Periode: Sampai ${formatDateID(endVal)}`;
+}
     const MUTASI_LABELS = {
       STOK_AWAL: 'Stok Awal',
       OPNAME: 'Opname Stok',
