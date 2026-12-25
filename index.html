@@ -1456,19 +1456,10 @@
       background: #15803d;
     }
   </style>
-<style>
-    html.kaspi-has-session,
-    html.kaspi-has-session body {
-      background: transparent !important;
-    }
-    html.kaspi-has-session #appShell {
-      display: block !important;
-    }
+  <style>
+     /* Tampilkan overlay transparan blur seketika saat refresh tanpa animasi lompat */
     html.kaspi-has-session #kaspiLoadingOverlay {
       display: flex !important;
-      background: rgba(15, 23, 42, 0.22) !important;
-      backdrop-filter: blur(5px) !important;
-      -webkit-backdrop-filter: blur(5px) !important;
       animation: none !important;
       opacity: 1 !important;
     }
@@ -1481,24 +1472,16 @@
       transition: none !important;
       animation: none !important;
     }
-
-    /* Kunci halaman awal sesuai sesi agar tidak sempat flash ke Dashboard */
-    html.kaspi-has-session:not([data-init-page="transaksi"]) #page-transaksi,
-    html.kaspi-has-session:not([data-init-page="inventaris"]) #page-inventaris,
-    html.kaspi-has-session:not([data-init-page="aktivitas"]) #page-aktivitas,
-    html.kaspi-has-session[data-init-page="transaksi"] #page-dashboard,
-    html.kaspi-has-session[data-init-page="inventaris"] #page-dashboard,
-    html.kaspi-has-session[data-init-page="aktivitas"] #page-dashboard {
+    html[data-init-page="transaksi"] #page-dashboard,
+    html[data-init-page="inventaris"] #page-dashboard,
+    html[data-init-page="aktivitas"] #page-dashboard {
       display: none !important;
     }
-    html.kaspi-has-session[data-init-page="transaksi"] #page-transaksi,
-    html.kaspi-has-session[data-init-page="inventaris"] #page-inventaris,
-    html.kaspi-has-session[data-init-page="aktivitas"] #page-aktivitas,
-    html.kaspi-has-session:not([data-init-page]) #page-dashboard,
-    html.kaspi-has-session[data-init-page="dashboard"] #page-dashboard {
+    html[data-init-page="transaksi"] #page-transaksi,
+    html[data-init-page="inventaris"] #page-inventaris,
+    html[data-init-page="aktivitas"] #page-aktivitas {
       display: block !important;
     }
-
     #kaspiLoadingOverlay.hiding {
       display: flex !important;
       opacity: 0 !important;
@@ -1507,23 +1490,15 @@
     }
   </style>
   <script>
-    (function () {
-      var hasActiveSession = sessionStorage.getItem('kaspi_session_active') === '1';
-      var hasLinkedGoogle = Boolean(localStorage.getItem('kaspi_google_user'));
-      var activeMode = localStorage.getItem('kaspi_active_mode');
-      if (hasActiveSession || (hasLinkedGoogle && activeMode === 'google')) {
-        document.documentElement.classList.add('kaspi-has-session');
-        try {
-          var sp = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
-          var key = (sp && sp.key) ? sp.key : 'dashboard';
-          if (['dashboard', 'transaksi', 'inventaris', 'aktivitas'].indexOf(key) !== -1) {
-            document.documentElement.setAttribute('data-init-page', key);
-          }
-        } catch (e) {
-          document.documentElement.setAttribute('data-init-page', 'dashboard');
-        }
-      }
-    })();
+   var hasActiveSession = sessionStorage.getItem('kaspi_session_active') === '1';
+    var hasLinkedGoogle = Boolean(localStorage.getItem('kaspi_google_user'));
+    if (hasActiveSession || hasLinkedGoogle) {
+      document.documentElement.classList.add('kaspi-has-session');
+      try {
+        var sp = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
+        if (sp && sp.key) document.documentElement.setAttribute('data-init-page', sp.key);
+      } catch (e) {}
+    }
   </script>
 </head>
 <body>
@@ -1920,14 +1895,14 @@
                       <small>Rekap penjualan, laba bersih, piutang &amp; status pembayaran</small>
                     </button>
                     <div class="export-divider"></div>
-<button type="button" class="export-item" onclick="eksporRekapLengkapExcel(); closeAllExportDropdowns();">
-  <span>📊 Rekap Lengkap Excel (.xls)</span>
-  <small>Data lengkap transaksi, stok, opname &amp; mutasi</small>
-</button>
-<button type="button" class="export-item" onclick="eksporRekapLengkapPDF(); closeAllExportDropdowns();">
-  <span>📄 Rekap Lengkap PDF</span>
-  <small>Data lengkap transaksi, stok, opname &amp; mutasi</small>
-</button>
+                    <button type="button" class="export-item" onclick="eksporBackupExcel(); closeAllExportDropdowns();">
+                      <span>💾 Backup Excel (.xls)</span>
+                      <small>Arsip lengkap transaksi, stok, opname &amp; mutasi</small>
+                    </button>
+                    <button type="button" class="export-item" onclick="eksporBackupPDF(); closeAllExportDropdowns();">
+                      <span>📄 Backup PDF</span>
+                      <small>Arsip lengkap transaksi, stok, opname &amp; mutasi</small>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -2842,17 +2817,19 @@ function exitToEntryGate() {
   clearTimeout(window._kaspiCloudTimer);
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
   sessionStorage.removeItem('kaspi_session_active');
-  sessionStorage.removeItem('kaspi_google_token');
+  localStorage.removeItem('kaspi_google_user');
   sessionStorage.removeItem('kaspi_active_page');
   document.documentElement.classList.remove('kaspi-has-session');
   document.documentElement.removeAttribute('data-init-page');
 
+  // Tutup sidebar & tirai hitam backdrop sidebar HP
   if (typeof toggleSidebar === 'function') toggleSidebar(false);
   const sb = document.getElementById('sidebar');
   const bd = document.getElementById('sidebarBackdrop');
   if (sb) sb.classList.remove('open');
   if (bd) bd.classList.remove('open');
 
+  // Tutup modal & loading overlay jika masih terbuka
   if (typeof closeModal === 'function') closeModal();
   const overlay = document.getElementById('kaspiLoadingOverlay');
   if (overlay) {
@@ -2864,8 +2841,9 @@ function exitToEntryGate() {
   const shell = document.getElementById('appShell');
   const gate = document.getElementById('entryGate');
   if (shell) shell.classList.remove('active');
-  if (gate) gate.style.display = 'flex';
-
+  if (gate) {
+    gate.style.display = 'flex';
+  }
   if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
 }
 // TAMBAHKAN KEMBALI FUNGSI YANG TERHAPUS INI:
@@ -3182,118 +3160,89 @@ async function putuskanAkunGoogle() {
     window.addEventListener('load', terapkanModeTampilan);
     document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
- function syncEntryGateUI() {
+   function syncEntryGateUI() {
   const boxNew = document.getElementById('entryGoogleNew');
   const boxSaved = document.getElementById('entryGoogleSaved');
-  const emailEl = document.getElementById('savedGoogleEmail');
   if (!boxNew || !boxSaved) return;
-
-  let user = null;
-  try {
-    const raw = localStorage.getItem('kaspi_google_user');
-    if (raw) user = JSON.parse(raw);
-  } catch (e) {
-    user = null;
-  }
-
-  if (user && user.email) {
-    if (emailEl) emailEl.textContent = user.email;
-    boxNew.classList.add('hidden-section');
-    boxSaved.classList.remove('hidden-section');
-  } else {
-    if (emailEl) emailEl.textContent = '';
-    boxNew.classList.remove('hidden-section');
-    boxSaved.classList.add('hidden-section');
-  }
+  boxNew.classList.remove('hidden-section');
+  boxSaved.classList.add('hidden-section');
 }
+
 async function masukAkunGoogleTersimpan() {
   const userRaw = localStorage.getItem('kaspi_google_user');
   if (!userRaw) return promptGoogleLink(false);
   showKaspiLoading('Memuat Data Akun...');
   try {
     const user = JSON.parse(userRaw);
-    const adaCloud = user.email ? await muatDataDariGoogleSheets(user.email) : false;
+    if (user.email) {
+      await muatDataDariGoogleSheets(user.email);
+    }
     _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
     sessionStorage.setItem('kaspi_session_active', '1');
     enterWorkspace();
     terapkanModeTampilan();
-    if (!adaCloud && !getGoogleSessionToken()) {
-      const badge = document.getElementById('lastSyncBadge');
-      if (badge) badge.textContent = '⚠️ Sesi Google habis (data lokal aktif)';
-    }
   } catch (e) {
     console.error('Gagal masuk akun tersimpan:', e);
   } finally {
     hideKaspiLoading();
   }
 }
+
 // Pertahankan sesi aktif saat refresh, hanya ke layar awal jika menekan tombol Keluar
 window.addEventListener('DOMContentLoaded', () => {
   localStorage.removeItem('kaspi_session_active');
   const userRaw = localStorage.getItem('kaspi_google_user');
   const hasLinkedGoogle = Boolean(userRaw);
-  const activeMode = localStorage.getItem('kaspi_active_mode');
-  const hasSessionFlag = sessionStorage.getItem('kaspi_session_active') === '1';
+  const isSessionActive = sessionStorage.getItem('kaspi_session_active') === '1' || hasLinkedGoogle;
+
   syncEntryGateUI();
 
-  if (hasSessionFlag || (hasLinkedGoogle && activeMode === 'google')) {
+  if (isSessionActive) {
     sessionStorage.setItem('kaspi_session_active', '1');
-    let savedPage = null;
-    try {
-      savedPage = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
-    } catch (e) {}
-    const targetKey = (savedPage && savedPage.key && document.getElementById('page-' + savedPage.key))
-      ? savedPage.key
-      : 'dashboard';
-    const targetLabel = (savedPage && savedPage.label) || document.getElementById('nav-' + targetKey)?.textContent?.trim() || 'Dashboard';
-
-    const applySavedNavState = () => {
-      document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + targetKey));
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.id === 'nav-' + targetKey));
-      document.getElementById('topTitle').textContent = targetLabel;
-      document.getElementById('breadcrumbCurrent').textContent = targetLabel;
+    const restoreLastPage = () => {
+      try {
+        const savedPage = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
+        if (savedPage && savedPage.key && document.getElementById('page-' + savedPage.key)) {
+          goPage(savedPage.key, savedPage.label || 'Dashboard');
+        }
+      } catch (e) {}
     };
-
     const finishRefreshLoad = () => {
-      if (typeof window.rapikanFormTransaksiProdukJadi === 'function') window.rapikanFormTransaksiProdukJadi();
+      if (typeof window.rapikanFormTransaksiProdukJadi === 'function') {
+        window.rapikanFormTransaksiProdukJadi();
+      }
       if (typeof terapkanUxAwamMebel === 'function') terapkanUxAwamMebel();
       if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
-      applySavedNavState();
-      requestAnimationFrame(() => setTimeout(hideKaspiLoading, 180));
+      requestAnimationFrame(() => {
+        setTimeout(hideKaspiLoading, 220);
+      });
     };
 
-    if (hasLinkedGoogle && activeMode === 'google') {
+    if (hasLinkedGoogle) {
       _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
-    } else {
-      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
-    }
-
-    document.getElementById('entryGate').style.display = 'none';
-    document.getElementById('appShell').classList.add('active');
-    applySavedNavState();
-    syncSidebarAccessibility();
-    loadDashboard();
-
-    if (hasLinkedGoogle && activeMode === 'google') {
+      enterWorkspace();
+      terapkanModeTampilan();
+      restoreLastPage();
       try {
         const user = JSON.parse(userRaw);
         if (user && user.email) {
-          muatDataDariGoogleSheets(user.email)
-            .then(adaData => {
-              if (adaData) {
-                loadDashboard();
-                applySavedNavState();
-              }
-            })
-            .catch(() => {})
-            .finally(finishRefreshLoad);
+          muatDataDariGoogleSheets(user.email).then(adaData => {
+            if (adaData) {
+              loadDashboard();
+              restoreLastPage();
+            }
+          }).catch(() => {}).finally(finishRefreshLoad);
           return;
         }
       } catch (e) {}
+      finishRefreshLoad();
+    } else {
+      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
+      enterWorkspace();
+      terapkanModeTampilan();
+      restoreLastPage();
+      finishRefreshLoad();
     }
-    finishRefreshLoad();
-  } else {
-    hideKaspiLoading();
   }
 });
             function openResetConfirmModal() {
@@ -5125,15 +5074,267 @@ function saveLocalState(st) {
       showExportNotification('Laporan PDF', notifDesc);
     }
     /* Backup Seluruh Data: Excel & PDF (Nama Pelanggan, Nama Barang, Kategori -> center) */
-    <div class="export-divider"></div>
-<button type="button" class="export-item" onclick="eksporRekapLengkapExcel(); closeAllExportDropdowns();">
-  <span>📊 Rekap Lengkap Excel (.xls)</span>
-  <small>Data lengkap transaksi, stok, opname &amp; mutasi</small>
-</button>
-<button type="button" class="export-item" onclick="eksporRekapLengkapPDF(); closeAllExportDropdowns();">
-  <span>📄 Rekap Lengkap PDF</span>
-  <small>Data lengkap transaksi, stok, opname &amp; mutasi</small>
-</button>
+               function eksporBackupExcel() {
+      const st = loadLocalState();
+      const s = (latestData && latestData.summary) || {};
+      const opname = getAllOpnameHistoryItems(st.mutasi || []);
+      const mutasi = getAllMutasiItems(st.mutasi || []);
+      const filename = `KASPI_Backup_Data_${todayISO()}.xls`;
+      const notifDesc = 'Arsip lengkap transaksi, stok, opname & mutasi';
+      const trxRows = (st.transaksi || []).map(t => `
+        <tr>
+          <td>${escapeHtml(t.idTransaksi)}</td>
+          <td>${escapeHtml(formatDateID(t.tanggal))}</td>
+          <td class="t-center">${escapeHtml(t.pelanggan)}</td>
+          <td>${escapeHtml(t.noWa || '-')}</td>
+          <td class="t-center">${escapeHtml(t.namaBarang)}</td>
+          <td class="t-center">${fmtNum(t.qty)}</td>
+          <td>${escapeHtml(t.metodeBayar || '-')}</td>
+          <td class="t-center">${fmtNum(t.totalPenjualan)}</td>
+          <td class="t-center">${fmtNum(t.labaBersih)}</td>
+          <td class="t-center">${fmtNum(t.sisaPiutang)}</td>
+          <td>${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
+        </tr>
+      `).join('');
+      const prodRows = (st.produk || []).map(p => `
+        <tr>
+          <td>${escapeHtml(p.kodeBarang)}</td>
+          <td class="t-center">${escapeHtml(p.namaBarang)}</td>
+          <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
+          <td>${escapeHtml(p.satuan || 'unit')}</td>
+          <td class="t-center">${fmtNum(p.hargaModal)}</td>
+          <td class="t-center">${fmtNum(p.hargaJual)}</td>
+          <td class="t-center">${fmtNum(p.stokSistem)}</td>
+          <td class="t-center">${fmtNum(p.batasMinimum)}</td>
+          <td>${escapeHtml(getStockStatus(p))}</td>
+        </tr>
+      `).join('');
+      const opnameRows = opname.map(m => {
+        const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, st.produk);
+        return `
+          <tr>
+            <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
+            <td>${escapeHtml(m.kodeBarang)}</td>
+            <td class="t-center">${escapeHtml(namaBrg)}</td>
+            <td class="t-center">${fmtNum(m.perubahan)}</td>
+            <td class="t-center">${fmtNum(m.stokAkhir)}</td>
+            <td class="t-center">${escapeHtml(m.keterangan)}</td>
+          </tr>
+        `;
+      }).join('');
+      const mutasiRows = mutasi.map(m => {
+        const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, st.produk);
+        return `
+          <tr>
+            <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
+            <td>${escapeHtml(m.kodeBarang)}</td>
+            <td class="t-center">${escapeHtml(namaBrg)}</td>
+            <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
+            <td class="t-center">${fmtNum(m.perubahan)}</td>
+            <td class="t-center">${fmtNum(m.stokAkhir)}</td>
+            <td class="t-center">${escapeHtml(m.keterangan)}</td>
+          </tr>
+        `;
+      }).join('');
+      const htmlDoc = wrapSimpleExcel(
+        'Backup Data KASPI',
+        `
+          <div class="sec">Ringkasan Utama</div>
+          <table class="centered-table" align="left">
+            <thead><tr><th>Keterangan</th><th>Jumlah (Rp)</th></tr></thead>
+            <tbody>
+              <tr><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${fmtNum(s.totalPenjualan)}</td></tr>
+              <tr><td class="t-left">Laba Bersih</td><td class="t-num">${fmtNum(s.totalLabaBersih)}</td></tr>
+              <tr><td class="t-left">Biaya Harian</td><td class="t-num">${fmtNum(s.totalBiayaOps)}</td></tr>
+              <tr><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-num">${fmtNum(s.totalPiutangAktif)}</td></tr>
+              <tr class="total-row"><td class="t-left">Uang Kas Tercatat</td><td class="t-num">${fmtNum(s.estimasiKasBersih)}</td></tr>
+            </tbody>
+          </table>
+          <div class="row-spacer">&nbsp;</div>
+          <div class="sec">Transaksi & Piutang</div>
+          <table class="full-table" align="left">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Tanggal</th>
+                <th>Pelanggan</th>
+                <th>No. WA</th>
+                <th>Barang</th>
+                <th>Qty</th>
+                <th>Pembayaran</th>
+                <th>Total (Rp)</th>
+                <th>Laba Bersih (Rp)</th>
+                <th>Sisa Piutang (Rp)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>${trxRows || '<tr><td colspan="11">Tidak ada data</td></tr>'}</tbody>
+          </table>
+          <div class="row-spacer">&nbsp;</div>
+          <div class="sec">Stok Barang</div>
+          <table class="full-table" align="left">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Nama Barang</th>
+                <th>Kategori</th>
+                <th>Satuan</th>
+                <th>Modal (Rp)</th>
+                <th>Jual (Rp)</th>
+                <th>Stok</th>
+                <th>Batas Min</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}</tbody>
+          </table>
+          <div class="row-spacer">&nbsp;</div>
+          <div class="sec">Catatan Opname Stok</div>
+          <table class="full-table" align="left">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Kode Barang</th>
+                <th>Nama Barang</th>
+                <th>Selisih</th>
+                <th>Stok Fisik</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody>${opnameRows || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody>
+          </table>
+          <div class="row-spacer">&nbsp;</div>
+          <div class="sec">Riwayat Mutasi Stok</div>
+          <table class="full-table" align="left">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Kode Barang</th>
+                <th>Nama Barang</th>
+                <th>Jenis</th>
+                <th>Perubahan</th>
+                <th>Stok Akhir</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>${mutasiRows || '<tr><td colspan="7">Tidak ada data</td></tr>'}</tbody>
+          </table>
+        `
+      );
+      triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
+      showExportNotification('Backup Excel (.xls)', notifDesc);
+    }
+    function eksporBackupPDF() {
+      const st = loadLocalState();
+      const s = (latestData && latestData.summary) || {};
+      const opname = getAllOpnameHistoryItems(st.mutasi || []);
+      const mutasi = getAllMutasiItems(st.mutasi || []);
+      const prod = st.produk || [];
+      const notifDesc = 'Arsip lengkap transaksi, stok, opname & mutasi';
+      const summaryItems = [
+        { label: 'Uang Masuk Penjualan', value: fmt(s.totalPenjualan) },
+        { label: 'Laba Bersih', value: fmt(s.totalLabaBersih) },
+        { label: 'Belum Dibayar (Piutang)', value: fmt(s.totalPiutangAktif) },
+        { label: 'Uang Kas Tercatat', value: fmt(s.estimasiKasBersih) }
+      ];
+      const trxRows = (st.transaksi || []).map(t => `
+        <tr>
+          <td><b>${escapeHtml(t.idTransaksi)}</b></td>
+          <td>${escapeHtml(formatDateID(t.tanggal))}</td>
+          <td class="t-center">${escapeHtml(t.pelanggan)}</td>
+          <td>${escapeHtml(t.noWa || '-')}</td>
+          <td class="t-center">${escapeHtml(t.namaBarang)}</td>
+          <td class="t-num">${fmtNum(t.qty)}</td>
+          <td>${escapeHtml(t.metodeBayar || '-')}</td>
+          <td class="t-num">${fmt(t.totalPenjualan)}</td>
+          <td class="t-num">${fmt(t.sisaPiutang)}</td>
+          <td>${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
+        </tr>
+      `).join('');
+      const prodRows = prod.map(p => `
+        <tr>
+          <td><b>${escapeHtml(p.kodeBarang)}</b></td>
+          <td class="t-center">${escapeHtml(p.namaBarang)}</td>
+          <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
+          <td>${escapeHtml(p.satuan || 'pcs')}</td>
+          <td class="t-num">${fmt(p.hargaModal)}</td>
+          <td class="t-num">${fmt(p.hargaJual)}</td>
+          <td class="t-num"><b>${fmtNum(p.stokSistem)}</b></td>
+          <td class="t-num">${fmtNum(p.batasMinimum)}</td>
+          <td>${escapeHtml(getStockStatus(p))}</td>
+        </tr>
+      `).join('');
+      const opnameRows = opname.map(m => {
+        const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, st.produk);
+        return `
+          <tr>
+            <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
+            <td><b>${escapeHtml(m.kodeBarang)}</b></td>
+            <td class="t-center"><b>${escapeHtml(namaBrg)}</b></td>
+            <td class="t-num">${fmtNum(m.perubahan)}</td>
+            <td class="t-num">${fmtNum(m.stokAkhir)}</td>
+            <td class="t-wrap">${escapeHtml(m.keterangan)}</td>
+          </tr>
+        `;
+      }).join('');
+      const mutasiRows = mutasi.map(m => {
+        const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, st.produk);
+        return `
+          <tr>
+            <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
+            <td><b>${escapeHtml(m.kodeBarang)}</b></td>
+            <td class="t-center"><b>${escapeHtml(namaBrg)}</b></td>
+            <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
+            <td class="t-num">${fmtNum(m.perubahan)}</td>
+            <td class="t-num">${fmtNum(m.stokAkhir)}</td>
+            <td class="t-wrap">${escapeHtml(m.keterangan)}</td>
+          </tr>
+        `;
+      }).join('');
+      const tablesHtml = `
+        <h3 class="sec-head">Ringkasan Utama</h3>
+        <table class="center-summary-table">
+          <thead><tr><th>Keterangan</th><th>Jumlah (Rp)</th></tr></thead>
+          <tbody>
+            <tr><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${fmt(s.totalPenjualan)}</td></tr>
+            <tr><td class="t-left">Laba Bersih</td><td class="t-num">${fmt(s.totalLabaBersih)}</td></tr>
+            <tr><td class="t-left">Biaya Harian</td><td class="t-num">${fmt(s.totalBiayaOps)}</td></tr>
+            <tr><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-num">${fmt(s.totalPiutangAktif)}</td></tr>
+            <tr class="pdf-total-row"><td class="t-left">Uang Kas Tercatat</td><td class="t-num">${fmt(s.estimasiKasBersih)}</td></tr>
+          </tbody>
+        </table>
+        <h3 class="sec-head">Transaksi & Piutang</h3>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Tanggal</th><th>Pelanggan</th><th>No. WA</th><th>Barang</th><th>Qty</th><th>Pembayaran</th><th>Total</th><th>Sisa Piutang</th><th>Status</th></tr>
+          </thead>
+          <tbody>${trxRows || '<tr><td colspan="10">Tidak ada data</td></tr>'}</tbody>
+        </table>
+        <h3 class="sec-head">Stok Barang</h3>
+        <table>
+          <thead>
+            <tr><th>Kode</th><th>Nama Barang</th><th>Kategori</th><th>Satuan</th><th>Modal</th><th>Jual</th><th>Stok</th><th>Min</th><th>Status</th></tr>
+          </thead>
+          <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}</tbody>
+        </table>
+        <h3 class="sec-head">Catatan Opname Stok</h3>
+        <table>
+          <thead>
+            <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Selisih</th><th>Stok Fisik</th><th>Catatan</th></tr>
+          </thead>
+          <tbody>${opnameRows || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody>
+        </table>
+        <h3 class="sec-head">Riwayat Mutasi Stok</h3>
+        <table>
+          <thead>
+            <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Jenis</th><th>Perubahan</th><th>Stok Akhir</th><th>Keterangan</th></tr>
+          </thead>
+          <tbody>${mutasiRows || '<tr><td colspan="7">Tidak ada data</td></tr>'}</tbody>
+        </table>
+      `;
+      openSimplePdfReport('Backup Data KASPI', summaryItems, tablesHtml, getActivePeriodLabel());
+      showExportNotification('Backup PDF', notifDesc);
+    }
     /* ==================== MODAL BIAYA & TERIMA BAYARAN ==================== */
     function openModal() {
       document.getElementById('appModal').classList.add('open');
@@ -6289,6 +6490,103 @@ rapikanFormTransaksiProdukJadi();
     window.addEventListener('DOMContentLoaded', setupMobileHelpers);
   } else {
     setupMobileHelpers();
+  }
+})();
+</script>
+<script>
+(function () {
+  // 1. Suntikkan CSS perataan kolom & tombol aksi otomatis ke halaman
+  if (!document.getElementById('kaspi-auto-layout-style')) {
+    var style = document.createElement('style');
+    style.id = 'kaspi-auto-layout-style';
+    style.textContent =
+      '.kaspi-left   { text-align: left !important; padding-left: 12px !important; }\n' +
+      '.kaspi-center { text-align: center !important; }\n' +
+      '.kaspi-right  { text-align: right !important; padding-right: 14px !important; font-variant-numeric: tabular-nums; }\n' +
+      '.kaspi-aksi-wrap { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; align-items: center !important; gap: 6px !important; max-width: 190px; margin: 0 auto !important; }\n' +
+      '.kaspi-aksi-wrap button { width: auto !important; min-width: 64px !important; padding: 4px 10px !important; font-size: 11.5px !important; white-space: nowrap !important; }';
+    document.head.appendChild(style);
+  }
+
+  // 2. Fungsi merapikan perataan kolom semua tabel & tata letak tombol aksi
+  function rapikanSemuaTabel() {
+    document.querySelectorAll('table').forEach(function (tbl) {
+      var headers = tbl.querySelectorAll('thead th');
+      if (!headers.length) return;
+      var colAlign = [];
+
+      headers.forEach(function (th, i) {
+        var txt = (th.textContent || '').trim().toLowerCase();
+        if (/total|harga|bayar|dibayar|dp|piutang|sisa|modal|hpp|laba|saldo|jumlah|qty|stok|nominal|masuk|keluar|selisih|biaya|ongkir|diskon|rp/.test(txt)) {
+          colAlign[i] = 'kaspi-right';
+        } else if (/tgl|tanggal|kode|id|satuan|status|aksi|no|tempo/.test(txt)) {
+          colAlign[i] = 'kaspi-center';
+        } else {
+          colAlign[i] = 'kaspi-left';
+        }
+        th.classList.remove('kaspi-left', 'kaspi-center', 'kaspi-right');
+        th.classList.add(colAlign[i]);
+      });
+
+      tbl.querySelectorAll('tbody tr').forEach(function (tr) {
+        if (tr.querySelector('td.empty-row')) return;
+        var cells = tr.querySelectorAll('td');
+        cells.forEach(function (td, i) {
+          if (colAlign[i]) {
+            td.classList.remove('kaspi-left', 'kaspi-center', 'kaspi-right');
+            td.classList.add(colAlign[i]);
+          }
+          // Rapikan pembungkus tombol di kolom Aksi
+          if (colAlign[i] === 'kaspi-center' && td.querySelector('button')) {
+            var wrap = td.querySelector('div') || td;
+            wrap.classList.add('kaspi-aksi-wrap');
+          }
+        });
+      });
+    });
+  }
+
+  // 3. Jalankan perapian otomatis setiap kali tabel diperbarui
+  var observer = new MutationObserver(function () {
+    rapikanSemuaTabel();
+  });
+
+  function initKaspiEnhancer() {
+    rapikanSemuaTabel();
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // 4. Auto-login jika akun Google sudah pernah tertaut sebelumnya
+    var savedKeys = ['kaspi_saved_google_user', 'kaspi_google_user', 'googleUser'];
+    var savedUser = null;
+    for (var k = 0; k < savedKeys.length; k++) {
+      var raw = localStorage.getItem(savedKeys[k]);
+      if (raw) {
+        try {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.email) { savedUser = parsed; break; }
+        } catch (e) {}
+      }
+    }
+
+    if (savedUser) {
+      // Sembunyikan layar gerbang jika muncul
+      ['entryGate', 'loginGate', 'authGate', 'welcomeGate'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      // Panggil fungsi masuk sesi Google bawaan aplikasi jika tersedia
+      if (typeof window.aktifkanSesiGoogle === 'function') {
+        window.aktifkanSesiGoogle(savedUser);
+      } else if (typeof window.loginWithGoogleProfile === 'function') {
+        window.loginWithGoogleProfile(savedUser);
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initKaspiEnhancer);
+  } else {
+    initKaspiEnhancer();
   }
 })();
 </script>
