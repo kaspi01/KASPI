@@ -1490,7 +1490,7 @@
     }
   </style>
   <script>
-   var hasActiveSession = sessionStorage.getItem('kaspi_session_active') === '1';
+   var hasActiveSession = false;
     var hasLinkedGoogle = Boolean(localStorage.getItem('kaspi_google_user'));
     if (hasActiveSession) {
       document.documentElement.classList.add('kaspi-has-session');
@@ -3219,8 +3219,8 @@ async function masukAkunGoogleTersimpan() {
 window.addEventListener('DOMContentLoaded', () => {
   localStorage.removeItem('kaspi_session_active');
   const userRaw = localStorage.getItem('kaspi_google_user');
-  const hasLinkedGoogle = Boolean(userRaw);
-  const isSessionActive = sessionStorage.getItem('kaspi_session_active') === '1' || hasLinkedGoogle;
+        sessionStorage.removeItem('kaspi_session_active');
+      const isSessionActive = false;
 
   syncEntryGateUI();
 
