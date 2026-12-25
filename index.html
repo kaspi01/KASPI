@@ -2817,19 +2817,17 @@ function exitToEntryGate() {
   clearTimeout(window._kaspiCloudTimer);
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
   sessionStorage.removeItem('kaspi_session_active');
-  localStorage.removeItem('kaspi_google_user');
+  sessionStorage.removeItem('kaspi_google_token');
   sessionStorage.removeItem('kaspi_active_page');
   document.documentElement.classList.remove('kaspi-has-session');
   document.documentElement.removeAttribute('data-init-page');
 
-  // Tutup sidebar & tirai hitam backdrop sidebar HP
   if (typeof toggleSidebar === 'function') toggleSidebar(false);
   const sb = document.getElementById('sidebar');
   const bd = document.getElementById('sidebarBackdrop');
   if (sb) sb.classList.remove('open');
   if (bd) bd.classList.remove('open');
 
-  // Tutup modal & loading overlay jika masih terbuka
   if (typeof closeModal === 'function') closeModal();
   const overlay = document.getElementById('kaspiLoadingOverlay');
   if (overlay) {
@@ -2841,9 +2839,8 @@ function exitToEntryGate() {
   const shell = document.getElementById('appShell');
   const gate = document.getElementById('entryGate');
   if (shell) shell.classList.remove('active');
-  if (gate) {
-    gate.style.display = 'flex';
-  }
+  if (gate) gate.style.display = 'flex';
+
   if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
 }
 // TAMBAHKAN KEMBALI FUNGSI YANG TERHAPUS INI:
@@ -3160,14 +3157,30 @@ async function putuskanAkunGoogle() {
     window.addEventListener('load', terapkanModeTampilan);
     document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
-   function syncEntryGateUI() {
+ function syncEntryGateUI() {
   const boxNew = document.getElementById('entryGoogleNew');
   const boxSaved = document.getElementById('entryGoogleSaved');
+  const emailEl = document.getElementById('savedGoogleEmail');
   if (!boxNew || !boxSaved) return;
-  boxNew.classList.remove('hidden-section');
-  boxSaved.classList.add('hidden-section');
-}
 
+  let user = null;
+  try {
+    const raw = localStorage.getItem('kaspi_google_user');
+    if (raw) user = JSON.parse(raw);
+  } catch (e) {
+    user = null;
+  }
+
+  if (user && user.email) {
+    if (emailEl) emailEl.textContent = user.email;
+    boxNew.classList.add('hidden-section');
+    boxSaved.classList.remove('hidden-section');
+  } else {
+    if (emailEl) emailEl.textContent = '';
+    boxNew.classList.remove('hidden-section');
+    boxSaved.classList.add('hidden-section');
+  }
+}
 async function masukAkunGoogleTersimpan() {
   const userRaw = localStorage.getItem('kaspi_google_user');
   if (!userRaw) return promptGoogleLink(false);
@@ -3193,11 +3206,12 @@ window.addEventListener('DOMContentLoaded', () => {
   localStorage.removeItem('kaspi_session_active');
   const userRaw = localStorage.getItem('kaspi_google_user');
   const hasLinkedGoogle = Boolean(userRaw);
-  const isSessionActive = sessionStorage.getItem('kaspi_session_active') === '1' || hasLinkedGoogle;
+  const activeMode = localStorage.getItem('kaspi_active_mode');
+  const hasSessionFlag = sessionStorage.getItem('kaspi_session_active') === '1';
 
   syncEntryGateUI();
 
-  if (isSessionActive) {
+  if (hasSessionFlag || (hasLinkedGoogle && activeMode === 'google')) {
     sessionStorage.setItem('kaspi_session_active', '1');
     const restoreLastPage = () => {
       try {
@@ -3213,25 +3227,25 @@ window.addEventListener('DOMContentLoaded', () => {
       }
       if (typeof terapkanUxAwamMebel === 'function') terapkanUxAwamMebel();
       if (typeof terapkanModeTampilan === 'function') terapkanModeTampilan();
-      requestAnimationFrame(() => {
-        setTimeout(hideKaspiLoading, 220);
-      });
+      requestAnimationFrame(() => setTimeout(hideKaspiLoading, 220));
     };
 
-    if (hasLinkedGoogle) {
-      _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'google');
+    if (hasLinkedGoogle && activeMode === 'google') {
       enterWorkspace();
       terapkanModeTampilan();
       restoreLastPage();
       try {
         const user = JSON.parse(userRaw);
         if (user && user.email) {
-          muatDataDariGoogleSheets(user.email).then(adaData => {
-            if (adaData) {
-              loadDashboard();
-              restoreLastPage();
-            }
-          }).catch(() => {}).finally(finishRefreshLoad);
+          muatDataDariGoogleSheets(user.email)
+            .then(adaData => {
+              if (adaData) {
+                loadDashboard();
+                restoreLastPage();
+              }
+            })
+            .catch(() => {})
+            .finally(finishRefreshLoad);
           return;
         }
       } catch (e) {}
@@ -3243,6 +3257,8 @@ window.addEventListener('DOMContentLoaded', () => {
       restoreLastPage();
       finishRefreshLoad();
     }
+  } else {
+    hideKaspiLoading();
   }
 });
             function openResetConfirmModal() {
