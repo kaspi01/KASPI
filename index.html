@@ -4983,39 +4983,45 @@ function saveLocalState(st) {
       openSimplePdfReport('Laporan Keuangan', summaryItems, tablesHtml, getActivePeriodLabel());
       showExportNotification('Laporan PDF', notifDesc);
     }
-    /* Laporan Transaksi & Piutang: Excel & PDF */
-   function eksporTransaksiExcel() {
+        /* Laporan Transaksi & Piutang: Excel & PDF */
+    function eksporTransaksiExcel() {
       const trx = (latestData && latestData.transaksiList) || [];
       const validTrx = trx.filter(t => !t.dibatalkan);
       const filename = `KASPI_Laporan_Transaksi_${todayISO()}.xls`;
       const notifDesc = 'Rekap penjualan, laba bersih, piutang & status pembayaran';
+      const totalQty = validTrx.reduce((a, t) => a + Number(t.qty || 0), 0);
       const totalJual = validTrx.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0);
       const totalLaba = validTrx.reduce((a, t) => a + Number(t.labaBersih || 0), 0);
       const totalPiutang = validTrx.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0);
+
       const rows = trx.map(t => `
         <tr>
           <td>${escapeHtml(t.idTransaksi)}</td>
           <td>${escapeHtml(formatDateID(t.tanggal))}</td>
-          <td class="t-center">${escapeHtml(t.pelanggan)}</td>
+          <td class="t-left">${escapeHtml(t.pelanggan)}</td>
           <td>${escapeHtml(t.noWa || '-')}</td>
-          <td class="t-center">${escapeHtml(t.namaBarang)}</td>
+          <td class="t-left">${escapeHtml(t.namaBarang)}</td>
           <td class="t-center">${fmtNum(t.qty)}</td>
           <td>${escapeHtml(t.metodeBayar || '-')}</td>
-          <td class="t-center">${fmtNum(t.totalPenjualan)}</td>
-          <td class="t-center">${fmtNum(t.labaBersih)}</td>
-          <td class="t-center">${fmtNum(t.sisaPiutang)}</td>
+          <td class="t-num">${fmtNum(t.totalPenjualan)}</td>
+          <td class="t-num">${fmtNum(t.labaBersih)}</td>
+          <td class="t-num">${fmtNum(t.sisaPiutang)}</td>
           <td>${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
         </tr>
       `).join('');
+
       const totalRow = trx.length ? `
         <tr class="total-row">
-          <td colspan="7">Total</td>
-          <td class="t-center">${fmtNum(totalJual)}</td>
-          <td class="t-center">${fmtNum(totalLaba)}</td>
-          <td class="t-center">${fmtNum(totalPiutang)}</td>
+          <td colspan="5">Total</td>
+          <td class="t-center">${fmtNum(totalQty)}</td>
+          <td></td>
+          <td class="t-num">${fmtNum(totalJual)}</td>
+          <td class="t-num">${fmtNum(totalLaba)}</td>
+          <td class="t-num">${fmtNum(totalPiutang)}</td>
           <td></td>
         </tr>
       ` : '';
+
       const htmlDoc = wrapSimpleExcel(
         'Laporan Transaksi & Piutang',
         `
@@ -5038,38 +5044,55 @@ function saveLocalState(st) {
             </thead>
             <tbody>${rows || '<tr><td colspan="11">Tidak ada data</td></tr>'}${totalRow}</tbody>
           </table>
-        `
+        `,
+        getActivePeriodLabel()
       );
       triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
       showExportNotification('Laporan Excel (.xls)', notifDesc);
     }
+
     function eksporTransaksiPDF() {
       const trx = (latestData && latestData.transaksiList) || [];
       const validTrx = trx.filter(t => !t.dibatalkan);
       const notifDesc = 'Rekap penjualan, laba bersih, piutang & status pembayaran';
+      const totalQty = validTrx.reduce((a, t) => a + Number(t.qty || 0), 0);
       const totalJual = validTrx.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0);
       const totalLaba = validTrx.reduce((a, t) => a + Number(t.labaBersih || 0), 0);
       const totalPiutang = validTrx.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0);
+
       const summaryItems = [
         { label: 'Jumlah Transaksi', value: fmtNum(trx.length) },
         { label: 'Total Penjualan', value: fmt(totalJual) },
         { label: 'Laba Bersih', value: fmt(totalLaba) },
         { label: 'Sisa Piutang', value: fmt(totalPiutang) }
       ];
+
       const rows = trx.map(t => `
         <tr>
           <td><b>${escapeHtml(t.idTransaksi)}</b></td>
           <td>${escapeHtml(formatDateID(t.tanggal))}</td>
-          <td class="t-center">${escapeHtml(t.pelanggan)}</td>
+          <td class="t-left">${escapeHtml(t.pelanggan)}</td>
           <td>${escapeHtml(t.noWa || '-')}</td>
-          <td class="t-center">${escapeHtml(t.namaBarang)}</td>
-          <td class="t-num">${fmtNum(t.qty)}</td>
+          <td class="t-left">${escapeHtml(t.namaBarang)}</td>
+          <td class="t-center">${fmtNum(t.qty)}</td>
           <td>${escapeHtml(t.metodeBayar || '-')}</td>
           <td class="t-num">${fmt(t.totalPenjualan)}</td>
           <td class="t-num"><b>${fmt(t.sisaPiutang)}</b></td>
           <td>${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
         </tr>
       `).join('');
+
+      const totalRow = trx.length ? `
+        <tr class="pdf-total-row">
+          <td colspan="5">Total</td>
+          <td class="t-center">${fmtNum(totalQty)}</td>
+          <td></td>
+          <td class="t-num">${fmt(totalJual)}</td>
+          <td class="t-num">${fmt(totalPiutang)}</td>
+          <td></td>
+        </tr>
+      ` : '';
+
       const tablesHtml = `
         <h3 class="sec-head">Daftar Transaksi & Piutang</h3>
         <table>
@@ -5079,7 +5102,7 @@ function saveLocalState(st) {
               <th>Qty</th><th>Pembayaran</th><th>Total</th><th>Sisa Piutang</th><th>Status</th>
             </tr>
           </thead>
-          <tbody>${rows || '<tr><td colspan="10">Tidak ada data</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td colspan="10">Tidak ada data</td></tr>'}${totalRow}</tbody>
         </table>
       `;
       openSimplePdfReport('Laporan Transaksi & Piutang', summaryItems, tablesHtml, getActivePeriodLabel());
