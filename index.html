@@ -1457,6 +1457,18 @@
     }
   </style>
   <style>
+    /* Perataan Tabel Transaksi Terbaru di Dashboard */
+    #dashRecentTrxTable th {
+      text-align: center !important;
+    }
+    #dashRecentTrxTable td:nth-child(3) {
+      text-align: left !important;
+    }
+    #dashRecentTrxTable td:nth-child(4),
+    #dashRecentTrxTable td:nth-child(5) {
+      text-align: right !important;
+      font-variant-numeric: tabular-nums;
+    }
      /* Tampilkan overlay transparan blur seketika saat refresh tanpa animasi lompat */
     html.kaspi-has-session #kaspiLoadingOverlay {
       display: flex !important;
