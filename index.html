@@ -1492,7 +1492,7 @@
   <script>
    var hasActiveSession = sessionStorage.getItem('kaspi_session_active') === '1';
     var hasLinkedGoogle = Boolean(localStorage.getItem('kaspi_google_user'));
-    if (hasActiveSession || hasLinkedGoogle) {
+    if (hasActiveSession) {
       document.documentElement.classList.add('kaspi-has-session');
       try {
         var sp = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
@@ -2817,19 +2817,19 @@ function exitToEntryGate() {
   clearTimeout(window._kaspiCloudTimer);
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
   sessionStorage.removeItem('kaspi_session_active');
-  localStorage.removeItem('kaspi_google_user');
+  sessionStorage.removeItem('kaspi_google_token');
   sessionStorage.removeItem('kaspi_active_page');
+  // CATATAN: Jangan hapus 'kaspi_google_user' agar akun tetap tersimpan
+
   document.documentElement.classList.remove('kaspi-has-session');
   document.documentElement.removeAttribute('data-init-page');
 
-  // Tutup sidebar & tirai hitam backdrop sidebar HP
   if (typeof toggleSidebar === 'function') toggleSidebar(false);
   const sb = document.getElementById('sidebar');
   const bd = document.getElementById('sidebarBackdrop');
   if (sb) sb.classList.remove('open');
   if (bd) bd.classList.remove('open');
 
-  // Tutup modal & loading overlay jika masih terbuka
   if (typeof closeModal === 'function') closeModal();
   const overlay = document.getElementById('kaspiLoadingOverlay');
   if (overlay) {
@@ -2841,9 +2841,8 @@ function exitToEntryGate() {
   const shell = document.getElementById('appShell');
   const gate = document.getElementById('entryGate');
   if (shell) shell.classList.remove('active');
-  if (gate) {
-    gate.style.display = 'flex';
-  }
+  if (gate) gate.style.display = 'flex';
+
   if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
 }
 // TAMBAHKAN KEMBALI FUNGSI YANG TERHAPUS INI:
@@ -3160,12 +3159,25 @@ async function putuskanAkunGoogle() {
     window.addEventListener('load', terapkanModeTampilan);
     document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
-   function syncEntryGateUI() {
+function syncEntryGateUI() {
   const boxNew = document.getElementById('entryGoogleNew');
   const boxSaved = document.getElementById('entryGoogleSaved');
+  const emailEl = document.getElementById('savedGoogleEmail');
   if (!boxNew || !boxSaved) return;
-  boxNew.classList.remove('hidden-section');
-  boxSaved.classList.add('hidden-section');
+
+  let user = null;
+  try {
+    user = JSON.parse(localStorage.getItem('kaspi_google_user') || 'null');
+  } catch (e) {}
+
+  if (user && user.email) {
+    if (emailEl) emailEl.textContent = user.email;
+    boxNew.classList.add('hidden-section');
+    boxSaved.classList.remove('hidden-section');
+  } else {
+    boxNew.classList.remove('hidden-section');
+    boxSaved.classList.add('hidden-section');
+  }
 }
 
 async function masukAkunGoogleTersimpan() {
@@ -3193,7 +3205,7 @@ window.addEventListener('DOMContentLoaded', () => {
   localStorage.removeItem('kaspi_session_active');
   const userRaw = localStorage.getItem('kaspi_google_user');
   const hasLinkedGoogle = Boolean(userRaw);
-  const isSessionActive = sessionStorage.getItem('kaspi_session_active') === '1' || hasLinkedGoogle;
+  const isSessionActive = sessionStorage.getItem('kaspi_session_active') === '1';
 
   syncEntryGateUI();
 
@@ -6567,21 +6579,6 @@ rapikanFormTransaksiProdukJadi();
         } catch (e) {}
       }
     }
-
-    if (savedUser) {
-      // Sembunyikan layar gerbang jika muncul
-      ['entryGate', 'loginGate', 'authGate', 'welcomeGate'].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.style.display = 'none';
-      });
-      // Panggil fungsi masuk sesi Google bawaan aplikasi jika tersedia
-      if (typeof window.aktifkanSesiGoogle === 'function') {
-        window.aktifkanSesiGoogle(savedUser);
-      } else if (typeof window.loginWithGoogleProfile === 'function') {
-        window.loginWithGoogleProfile(savedUser);
-      }
-    }
-  }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initKaspiEnhancer);
