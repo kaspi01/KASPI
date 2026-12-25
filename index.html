@@ -5,22 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <title>KASPI</title>
-      <script>
-    (function() {
-      var gsi = document.createElement('script');
-      gsi.src = ['https:/', 'https://google.com', 'gsi', 'client'].join('/');
-      gsi.async = true;
-      gsi.defer = true;
-      document.head.appendChild(gsi);
-
-      var xlsx = document.createElement('script');
-      xlsx.src = ['https:/', 'https://sheetjs.com', 'xlsx-0.20.3', 'package', 'dist', 'xlsx.full.min.js'].join('/');
-      xlsx.defer = true;
-      document.head.appendChild(xlsx);
-    })();
-  </script>
+ <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
-     :root {
+    :root {
       --sidebar-bg: #18202c;
       --sidebar-hover: #232e3f;
       --sidebar-w: 232px;
@@ -1470,26 +1457,12 @@
     }
   </style>
   <style>
-    /* Perataan Tabel Transaksi Terbaru di Dashboard */
-    #dashRecentTrxTable th {
-      text-align: center !important;
-    }
-    #dashRecentTrxTable td:nth-child(3) {
-      text-align: left !important;
-    }
-    #dashRecentTrxTable td:nth-child(4),
-    #dashRecentTrxTable td:nth-child(5) {
-      text-align: right !important;
-      font-variant-numeric: tabular-nums;
-    }
-    #kaspiLoadingOverlay {
-      display: none;
-    }
-    #kaspiLoadingOverlay.show {
+     /* Tampilkan overlay transparan blur seketika saat refresh tanpa animasi lompat */
+    html.kaspi-has-session #kaspiLoadingOverlay {
       display: flex !important;
+      animation: none !important;
       opacity: 1 !important;
     }
-
     html.kaspi-has-session #kaspiLoadingOverlay .kaspi-loading-box {
       animation: none !important;
     }
@@ -1519,7 +1492,7 @@
   <script>
    var hasActiveSession = sessionStorage.getItem('kaspi_session_active') === '1';
     var hasLinkedGoogle = Boolean(localStorage.getItem('kaspi_google_user'));
-    if (hasActiveSession) {
+    if (hasActiveSession || hasLinkedGoogle) {
       document.documentElement.classList.add('kaspi-has-session');
       try {
         var sp = JSON.parse(sessionStorage.getItem('kaspi_active_page') || 'null');
@@ -2701,14 +2674,8 @@
               color: #64748b;
               text-align: right;
             }
-.text-left   { text-align: left !important; }
-.text-center { text-align: center !important; }
-.text-right  { text-align: right !important; font-variant-numeric: tabular-nums; }
-table th.text-right, table td.text-right   { text-align: right !important; padding-right: 14px; }
-table th.text-center, table td.text-center { text-align: center !important; }
-table th.text-left, table td.text-left     { text-align: left !important; padding-left: 12px; }
-        </style>
-       </head>
+          </style>
+        </head>
         <body>
           <div class="top-bar">
             <strong>${escapeHtml(docTitle)}</strong>
@@ -2731,99 +2698,37 @@ table th.text-left, table td.text-left     { text-align: left !important; paddin
       win.focus();
       return true;
     }
-           function simpanTabelKeXlsxAsli(filename, title, bodyHtml) {
-      if (typeof XLSX === 'undefined') {
-        alert('Pustaka Excel sedang dimuat, silakan coba klik sekali lagi.');
-        return;
-      }
-      const printedAt = typeof formatPrintTimestampID === 'function'
-        ? formatPrintTimestampID(new Date())
-        : new Date().toLocaleString('id-ID');
-
-      const container = document.createElement('div');
-      container.innerHTML = bodyHtml || '';
-
-      const aoa = [
-        [title || 'LAPORAN KASPI'],
-        ['Dicetak pada: ' + printedAt],
-        []
-      ];
-
-      container.querySelectorAll('table').forEach((tbl) => {
-        tbl.querySelectorAll('tr').forEach((tr) => {
-          const rowVals = [];
-          tr.querySelectorAll('th, td').forEach((cell) => {
-            rowVals.push((cell.textContent || '').replace(/\s+/g, ' ').trim());
-          });
-          if (rowVals.some(v => v !== '')) aoa.push(rowVals);
-        });
-        aoa.push([]);
-      });
-
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
-
-      // Hitung lebar otomatis setiap kolom berdasarkan teks terpanjang + ruang napas
-      const colWidths = [];
-      aoa.forEach((row, rIdx) => {
-        if (rIdx <= 1) return; // Abaikan baris judul utama agar kolom A tidak terlalu lebar
-        row.forEach((val, cIdx) => {
-          const len = String(val || '').length;
-          if (!colWidths[cIdx] || len + 5 > colWidths[cIdx].wch) {
-            colWidths[cIdx] = { wch: Math.max(len + 5, 13) };
-          }
-        });
-      });
-      ws['!cols'] = colWidths;
-
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Laporan KASPI');
-      const cleanName = String(filename || 'KASPI_Laporan.xlsx').replace(/\.xls$/i, '.xlsx');
-      XLSX.writeFile(wb, cleanName);
-    }
-       function wrapSimpleExcel(title, bodyHtml) {
-      const printedAt = typeof formatPrintTimestampID === 'function' ? formatPrintTimestampID(new Date()) : new Date().toLocaleString('id-ID');
-      // Otomatis menambahkan definisi lebar kolom (<col>) pada setiap <table> agar aplikasi Excel HP tidak menyempitkan kolom
-      const styledBody = String(bodyHtml || '').replace(/<table([^>]*)>/gi, function(match, attrs) {
-        let cols = '<colgroup>';
-        for (let i = 0; i < 15; i++) {
-          cols += '<col width="145" style="width:145px;mso-width-source:userset;">';
-        }
-        cols += '</colgroup>';
-        const cleanAttrs = attrs.replace(/\s*border\s*=\s*["'][^"']*["']/gi, '');
-        return `<table${cleanAttrs} border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;margin-bottom:16pt;">${cols}`;
-      }).replace(/<th([^>]*)>/gi, function(match, attrs) {
-        return `<th${attrs} bgcolor="#1e293b" style="background-color:#1e293b;color:#ffffff;font-weight:bold;border:1px solid #64748b;padding:7pt 10pt;text-align:center;white-space:nowrap;">`;
-      });
-
+    function wrapSimpleExcel(title, bodyHtml) {
       return `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
         <head>
-          <meta charset="utf-8">
-          <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Laporan KASPI</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+          <meta charset="UTF-8">
           <style>
-            * { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; }
-            .title { font-size: 14pt; font-weight: bold; color: #0f172a; background-color: #e2e8f0; padding: 8pt; }
-            .sub-title { font-size: 10pt; color: #475569; padding: 4pt 8pt; }
-            .sec { font-size: 11.5pt; font-weight: bold; color: #1e293b; background-color: #f1f5f9; padding: 6pt 8pt; margin-top: 10pt; }
-            td { border: 1px solid #cbd5e1; padding: 6pt 10pt; white-space: nowrap; }
-            .t-left { text-align: left; }
-            .t-center { text-align: center; }
-            .t-right { text-align: right; }
-            .total-row td { font-weight: bold; background-color: #f8fafc; border-top: 2px solid #64748b; }
+            * { text-decoration: none !important; font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; }
+            .title { font-size: 13pt; font-weight: bold; color: #0f172a; margin: 0; text-align: center; line-height: 1.35; }
+            .title-spacer { height: 12pt; line-height: 12pt; font-size: 12pt; }
+            .row-spacer { height: 12pt; line-height: 12pt; font-size: 12pt; }
+            .sec { font-size: 11pt; font-weight: bold; color: #0f172a; margin: 0; text-align: left; line-height: 1.35; }
+            table { border-collapse: collapse; margin: 0; }
+            table.full-table { width: 100%; }
+            table.centered-table { margin-left: 0; margin-right: auto; }
+            th { background: #e2e8f0; color: #0f172a; font-size: 10.5pt; font-weight: bold; border: 1px solid #94a3b8; padding: 6px 10px; text-align: center; white-space: nowrap; line-height: 1.3; }
+            td { font-size: 10.5pt; border: 1px solid #cbd5e1; padding: 6px 10px; text-align: center; white-space: nowrap; line-height: 1.3; }
+            td.t-left { text-align: left; }
+            td.t-center { text-align: center; }
+            td.t-num { text-align: right; }
+            td.t-wrap { white-space: normal; text-align: center; }
+            .total-row td { font-weight: bold; background: #e2e8f0; }
           </style>
         </head>
         <body>
-          <table border="0" style="border-collapse:collapse;margin-bottom:10pt;">
-            <colgroup><col width="220"><col width="180"><col width="180"><col width="180"><col width="180"><col width="180"></colgroup>
-            <tr><td colspan="6" class="title" bgcolor="#e2e8f0" style="font-size:14pt;font-weight:bold;border:none;">${escapeHtml(title || 'LAPORAN KASPI')}</td></tr>
-            <tr><td colspan="6" class="sub-title" style="font-size:10pt;color:#475569;border:none;">Dicetak pada: ${escapeHtml(printedAt)}</td></tr>
-          </table>
-          ${styledBody}
+          <div class="title">${escapeHtml(title)}</div>
+          <div class="title-spacer">&nbsp;</div>
+          ${bodyHtml}
         </body>
         </html>
       `;
     }
-
     function showExportNotification(label, desc) {
       const box = document.getElementById('exportNotification');
       const text = document.getElementById('exportNotificationText');
@@ -2912,6 +2817,7 @@ function exitToEntryGate() {
   clearTimeout(window._kaspiCloudTimer);
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
   sessionStorage.removeItem('kaspi_session_active');
+  localStorage.removeItem('kaspi_google_user');
   sessionStorage.removeItem('kaspi_active_page');
   document.documentElement.classList.remove('kaspi-has-session');
   document.documentElement.removeAttribute('data-init-page');
@@ -3116,15 +3022,11 @@ function showKaspiLoading(text = 'Memproses...') {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const profile = await res.json();
             const cleanEmail = String(profile.email || '').trim().toLowerCase();
-            const googleProfileData = JSON.stringify({
-          email: cleanEmail,
-          name: profile.name || cleanEmail || 'Pengguna Google',
-          picture: profile.picture || ''
-        });
-        _simpanLokalAsli.call(localStorage, 'kaspi_google_user', googleProfileData);
-        try { localStorage.setItem('kaspi_google_user', googleProfileData); } catch (e) {}
-        if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
-         
+            _simpanLokalAsli.call(localStorage, 'kaspi_google_user', JSON.stringify({
+              email: cleanEmail,
+              name: profile.name || cleanEmail || 'Pengguna Google',
+              picture: profile.picture || ''
+            }));
             showKaspiLoading('Mengunduh Data Cloud...');
             const adaDataCloud = await muatDataDariGoogleSheets(cleanEmail);
 
@@ -3258,32 +3160,14 @@ async function putuskanAkunGoogle() {
     window.addEventListener('load', terapkanModeTampilan);
     document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
-       function syncEntryGateUI() {
-      const boxNew = document.getElementById('entryGoogleNew');
-      const boxSaved = document.getElementById('entryGoogleSaved');
-      if (!boxNew || !boxSaved) return;
+   function syncEntryGateUI() {
+  const boxNew = document.getElementById('entryGoogleNew');
+  const boxSaved = document.getElementById('entryGoogleSaved');
+  if (!boxNew || !boxSaved) return;
+  boxNew.classList.remove('hidden-section');
+  boxSaved.classList.add('hidden-section');
+}
 
-      const userRaw = localStorage.getItem('kaspi_google_user');
-      if (userRaw) {
-        try {
-          const user = JSON.parse(userRaw);
-          if (user && user.email) {
-            boxNew.classList.add('hidden-section');
-            boxSaved.classList.remove('hidden-section');
-            const nameEl = document.getElementById('savedGoogleName');
-            const emailEl = document.getElementById('savedGoogleEmail');
-            const picEl = document.getElementById('savedGooglePic');
-            if (nameEl) nameEl.textContent = user.name || 'Pengguna Google';
-            if (emailEl) emailEl.textContent = user.email;
-            if (picEl && user.picture) picEl.src = user.picture;
-            return;
-          }
-        } catch (e) {}
-      }
-
-      boxNew.classList.remove('hidden-section');
-      boxSaved.classList.add('hidden-section');
-    }
 async function masukAkunGoogleTersimpan() {
   const userRaw = localStorage.getItem('kaspi_google_user');
   if (!userRaw) return promptGoogleLink(false);
@@ -3308,9 +3192,10 @@ async function masukAkunGoogleTersimpan() {
 window.addEventListener('DOMContentLoaded', () => {
   localStorage.removeItem('kaspi_session_active');
   const userRaw = localStorage.getItem('kaspi_google_user');
-   const isSessionActive = sessionStorage.getItem('kaspi_session_active') === '1';
-  
-   syncEntryGateUI();
+  const hasLinkedGoogle = Boolean(userRaw);
+  const isSessionActive = sessionStorage.getItem('kaspi_session_active') === '1' || hasLinkedGoogle;
+
+  syncEntryGateUI();
 
   if (isSessionActive) {
     sessionStorage.setItem('kaspi_session_active', '1');
