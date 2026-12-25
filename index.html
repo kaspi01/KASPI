@@ -1194,11 +1194,30 @@
     #dashRecentTrxTable {
       min-width: 540px;
     }
-    #dashRecentTrxTable th,
-    #dashRecentTrxTable td {
-      padding: 9px 11px;
-      text-align: center;
-    }
+    #dashRecentTrxTable th {
+  padding: 9px 11px;
+  text-align: center !important;
+}
+#dashRecentTrxTable td {
+  padding: 9px 11px;
+  text-align: center;
+}
+/* Kolom ke-3 (Pelanggan) rata kiri */
+#dashRecentTrxTable td:nth-child(3) {
+  text-align: left !important;
+  padding-left: 12px !important;
+}
+/* Kolom ke-4 (Total) dan ke-5 (Sisa) rata kanan */
+#dashRecentTrxTable td:nth-child(4),
+#dashRecentTrxTable td:nth-child(5) {
+  text-align: right !important;
+  padding-right: 14px !important;
+  font-variant-numeric: tabular-nums;
+}
+/* Tetap rata tengah jika tabel kosong ("Belum ada transaksi.") */
+#dashRecentTrxTable td.empty-row {
+  text-align: center !important;
+}
     .jenis-label {
       color: var(--text-main);
       font-weight: 500;
@@ -6561,8 +6580,8 @@ rapikanFormTransaksiProdukJadi();
         } else {
           colAlign[i] = 'kaspi-left';
         }
-        th.classList.remove('kaspi-left', 'kaspi-center', 'kaspi-right');
-        th.classList.add(colAlign[i]);
+       th.classList.remove('kaspi-left', 'kaspi-center', 'kaspi-right');
+th.classList.add('kaspi-center');
       });
 
       tbl.querySelectorAll('tbody tr').forEach(function (tr) {
