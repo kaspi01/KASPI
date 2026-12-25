@@ -3451,25 +3451,25 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
             function openResetConfirmModal() {
-      toggleSidebar(false);
-      const backdrop = document.getElementById('appModal');
-      if (backdrop) backdrop.classList.add('modal-center');
-      document.getElementById('modalContent').innerHTML = `
-        <h3 class="card-title" style="margin-bottom:8px;color:var(--red);">Reset Seluruh Data</h3>
-        <p class="card-sub" style="margin-top:0;margin-bottom:10px;">
-          Seluruh data transaksi, piutang, stok, dan aktivitas akan dihapus.
-        </p>
-        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">
-         <button type="button" class="btn btn-light btn-sm" onclick="eksporBackupExcel()">📑 Laporan Usaha (.xls)</button>
-<button type="button" class="btn btn-light btn-sm" onclick="eksporBackupPDF()">📄 Laporan Usaha (PDF)</button>
-        </div>
-        <div style="display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-light" onclick="closeModal()">Batal</button>
-          <button type="button" class="btn btn-danger" onclick="confirmClearAllData()">Reset Data</button>
-        </div>
-      `;
-      openModal();
-    }
+  toggleSidebar(false);
+  const backdrop = document.getElementById('appModal');
+  if (backdrop) backdrop.classList.add('modal-center');
+  document.getElementById('modalContent').innerHTML = `
+    <h3 class="card-title" style="margin-bottom:8px;color:var(--red);">Reset Seluruh Data</h3>
+    <p class="card-sub" style="margin-top:0;margin-bottom:10px;">
+      Seluruh data transaksi, piutang, stok, dan aktivitas akan dihapus.
+    </p>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">
+      <button type="button" class="btn btn-light btn-sm" onclick="eksporBackupExcel()">💾 Backup Excel (.xls)</button>
+      <button type="button" class="btn btn-light btn-sm" onclick="eksporBackupPDF()">📄 Backup PDF</button>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-light" onclick="closeModal()">Batal</button>
+      <button type="button" class="btn btn-danger" onclick="confirmClearAllData()">Reset Data</button>
+    </div>
+  `;
+  openModal();
+}
 
     function confirmClearAllData() {
       closeModal();
