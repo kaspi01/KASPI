@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <title>KASPI</title>
- <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <style>
+  <script src="https://google.com" async defer></script>
   <script src="https://sheetjs.com"></script>
+  <style>
      :root {
       --sidebar-bg: #18202c;
       --sidebar-hover: #232e3f;
@@ -1470,12 +1470,14 @@
       text-align: right !important;
       font-variant-numeric: tabular-nums;
     }
-     /* Tampilkan overlay transparan blur seketika saat refresh tanpa animasi lompat */
-    html.kaspi-has-session #kaspiLoadingOverlay {
+    #kaspiLoadingOverlay {
+      display: none;
+    }
+    #kaspiLoadingOverlay.show {
       display: flex !important;
-      animation: none !important;
       opacity: 1 !important;
     }
+
     html.kaspi-has-session #kaspiLoadingOverlay .kaspi-loading-box {
       animation: none !important;
     }
