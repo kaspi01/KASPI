@@ -1281,6 +1281,61 @@
   line-height: 1.2 !important;
   white-space: nowrap !important;
 }
+/* Perataan Kolom Kartu Stok (#stokReportCard) */
+#stokReportCard table tbody tr td:nth-child(2),
+#stokReportCard table tbody tr td:nth-child(2).kaspi-left {
+  text-align: left !important;
+  padding-left: 12px !important;
+}
+#stokReportCard table tbody tr td:nth-child(3),
+#stokReportCard table tbody tr td:nth-child(9) {
+  text-align: center !important;
+}
+#stokReportCard table tbody tr td:nth-child(5),
+#stokReportCard table tbody tr td:nth-child(6),
+#stokReportCard table tbody tr td:nth-child(7),
+#stokReportCard table tbody tr td:nth-child(8) {
+  text-align: right !important;
+  padding-right: 14px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Perataan Kolom Riwayat Cek Stok Fisik (#opnameReportCard) */
+#opnameReportCard table tbody tr td:nth-child(3),
+#opnameReportCard table tbody tr td:nth-child(6),
+#opnameReportCard table tbody tr td:nth-child(3).kaspi-left,
+#opnameReportCard table tbody tr td:nth-child(6).kaspi-left {
+  text-align: left !important;
+  padding-left: 12px !important;
+}
+#opnameReportCard table tbody tr td:nth-child(4),
+#opnameReportCard table tbody tr td:nth-child(5) {
+  text-align: right !important;
+  padding-right: 14px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Perataan Kolom Riwayat Keluar-Masuk Barang (#mutasiReportCard) */
+#mutasiReportCard table tbody tr td:nth-child(3),
+#mutasiReportCard table tbody tr td:nth-child(7),
+#mutasiReportCard table tbody tr td:nth-child(3).kaspi-left,
+#mutasiReportCard table tbody tr td:nth-child(7).kaspi-left {
+  text-align: left !important;
+  padding-left: 12px !important;
+}
+#mutasiReportCard table tbody tr td:nth-child(5),
+#mutasiReportCard table tbody tr td:nth-child(6) {
+  text-align: right !important;
+  padding-right: 14px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pastikan baris kosong ("Belum ada produk terdaftar." / "Kosong") tetap rata tengah */
+#stokReportCard table td.empty-row,
+#opnameReportCard table td.empty-row,
+#mutasiReportCard table td.empty-row {
+  text-align: center !important;
+}
 /* Kolom ke-3 (Pelanggan) rata kiri */
 #dashRecentTrxTable td:nth-child(3) {
   text-align: left !important;
@@ -4688,11 +4743,11 @@ function saveLocalState(st) {
             return `<tr>
               <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
               <td><b>${escapeHtml(m.kodeBarang)}</b></td>
-              <td style="text-align:center;"><b>${escapeHtml(namaBrg)}</b></td>
+              <td><b>${escapeHtml(namaBrg)}</b></td>
               <td><span class="jenis-label">${escapeHtml(formatMutasiJenis(m.jenis))}</span></td>
               <td><b>${escapeHtml(chgText)}</b></td>
               <td>${fmtNum(m.stokAkhir)}</td>
-              <td class="col-wrap" style="text-align:center;">${escapeHtml(m.keterangan)}</td>
+              <td class="col-wrap">${escapeHtml(m.keterangan)}</td>
             </tr>`;
 
           }).join('')
