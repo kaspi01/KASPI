@@ -1202,6 +1202,51 @@
   padding: 9px 11px;
   text-align: center;
 }
+/* Perataan Daftar Transaksi & Piutang (#trxListCard) */
+#trxListCard table th {
+  text-align: center !important;
+}
+/* Pelanggan (kolom 3) & Barang (kolom 5) rata kiri */
+#trxListCard table td:nth-child(3),
+#trxListCard table td:nth-child(5) {
+  text-align: left !important;
+  padding-left: 12px !important;
+}
+/* Total (kolom 7), Laba Bersih (kolom 8), & Sisa Piutang (kolom 9) rata kanan */
+#trxListCard table td:nth-child(7),
+#trxListCard table td:nth-child(8),
+#trxListCard table td:nth-child(9) {
+  text-align: right !important;
+  padding-right: 14px !important;
+  font-variant-numeric: tabular-nums;
+}
+/* Tetap rata tengah saat baris kosong */
+#trxListCard table td.empty-row {
+  text-align: center !important;
+}
+/* Susun tombol Aksi sejajar menyamping (1 baris) & seragam */
+#trxListCard table td:last-child {
+  white-space: nowrap !important;
+}
+#trxListCard .trx-action-row {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  max-width: none !important;
+  margin: 0 auto !important;
+}
+#trxListCard .trx-action-row button {
+  padding: 4px 9px !important;
+  min-height: 28px !important;
+  min-width: auto !important;
+  width: auto !important;
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
 /* Kolom ke-3 (Pelanggan) rata kiri */
 #dashRecentTrxTable td:nth-child(3) {
   text-align: left !important;
@@ -6386,20 +6431,11 @@ btnLunas.textContent = '✓ Lunas';
 btnLunas.onclick = function () { lunasiPiutangCepat(t.idTransaksi); };
 actionBox.prepend(btnLunas);
 }
-// Rapikan semua tombol di kolom Aksi menjadi grid 2 kolom sejajar & seragam
-actionBox.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:190px;margin:0 auto;';
+actionBox.className = 'trx-action-row';
+actionBox.removeAttribute('style');
 actionBox.querySelectorAll('button').forEach(function (b) {
-b.style.width = 'auto';
-b.style.minWidth = '64px';
-b.style.padding = '4px 10px';
-b.style.fontSize = '11.5px';
-b.style.whiteSpace = 'nowrap';
-      });
-// Jika jumlah tombol ganjil (misal 3 tombol: Lunas, Cicil, Batal), tombol paling bawah melebar penuh agar simetris
-var allBtns = actionBox.querySelectorAll('button');
-if (allBtns.length % 2 === 1 && allBtns.length > 1) {
-allBtns[allBtns.length - 1].style.gridColumn = '1 / -1';
-}
+  b.removeAttribute('style');
+});
 });
 };
 if (document.readyState === 'loading') {
@@ -6559,9 +6595,10 @@ rapikanFormTransaksiProdukJadi();
       '.kaspi-left   { text-align: left !important; padding-left: 12px !important; }\n' +
       '.kaspi-center { text-align: center !important; }\n' +
       '.kaspi-right  { text-align: right !important; padding-right: 14px !important; font-variant-numeric: tabular-nums; }\n' +
-      '.kaspi-aksi-wrap { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; align-items: center !important; gap: 6px !important; max-width: 190px; margin: 0 auto !important; }\n' +
-      '.kaspi-aksi-wrap button { width: auto !important; min-width: 64px !important; padding: 4px 10px !important; font-size: 11.5px !important; white-space: nowrap !important; }';
-    document.head.appendChild(style);
+     '.kaspi-aksi-wrap { display: inline-flex !important; flex-wrap: nowrap !important; justify-content: center !important; align-items: center !important; gap: 5px !important; margin: 0 auto !important; }\n' +
+'.kaspi-aksi-wrap button { width: auto !important; min-width: auto !important; min-height: 28px !important; padding: 4px 9px !important; font-size: 11.5px !important; white-space: nowrap !important; }';
+  
+      document.head.appendChild(style);
   }
 
   // 2. Fungsi merapikan perataan kolom semua tabel & tata letak tombol aksi
