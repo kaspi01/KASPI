@@ -2674,8 +2674,14 @@
               color: #64748b;
               text-align: right;
             }
-          </style>
-        </head>
+.text-left   { text-align: left !important; }
+.text-center { text-align: center !important; }
+.text-right  { text-align: right !important; font-variant-numeric: tabular-nums; }
+table th.text-right, table td.text-right   { text-align: right !important; padding-right: 14px; }
+table th.text-center, table td.text-center { text-align: center !important; }
+table th.text-left, table td.text-left     { text-align: left !important; padding-left: 12px; }
+        </style>
+       </head>
         <body>
           <div class="top-bar">
             <strong>${escapeHtml(docTitle)}</strong>
@@ -3161,12 +3167,28 @@ async function putuskanAkunGoogle() {
     document.addEventListener('click', () => setTimeout(terapkanModeTampilan, 150));
 
    function syncEntryGateUI() {
-  const boxNew = document.getElementById('entryGoogleNew');
-  const boxSaved = document.getElementById('entryGoogleSaved');
-  if (!boxNew || !boxSaved) return;
-  boxNew.classList.remove('hidden-section');
-  boxSaved.classList.add('hidden-section');
-}
+      const userRaw = localStorage.getItem('kaspi_google_user');
+      const savedBox = document.getElementById('savedGoogleAccountBox');
+      const linkBox = document.getElementById('linkNewGoogleBox');
+      if (!savedBox || !linkBox) return;
+
+      if (userRaw) {
+        try {
+          const user = JSON.parse(userRaw);
+          if (user && user.email) {
+            savedBox.style.display = 'block';
+            linkBox.style.display = 'none';
+            const nameEl = document.getElementById('savedGoogleName');
+            const emailEl = document.getElementById('savedGoogleEmail');
+            if (nameEl) nameEl.textContent = user.name || 'Pengguna Google';
+            if (emailEl) emailEl.textContent = user.email;
+            return;
+          }
+        } catch (e) {}
+      }
+      savedBox.style.display = 'none';
+      linkBox.style.display = 'block';
+    }
 
 async function masukAkunGoogleTersimpan() {
   const userRaw = localStorage.getItem('kaspi_google_user');
@@ -6490,103 +6512,6 @@ rapikanFormTransaksiProdukJadi();
     window.addEventListener('DOMContentLoaded', setupMobileHelpers);
   } else {
     setupMobileHelpers();
-  }
-})();
-</script>
-<script>
-(function () {
-  // 1. Suntikkan CSS perataan header (semua tengah), isi tabel, & tombol aksi
-  if (!document.getElementById('kaspi-auto-layout-style')) {
-    var style = document.createElement('style');
-    style.id = 'kaspi-auto-layout-style';
-    style.textContent =
-      'table thead th { text-align: center !important; vertical-align: middle !important; }\n' +
-      '.kaspi-left   { text-align: left !important; padding-left: 12px !important; }\n' +
-      '.kaspi-center { text-align: center !important; }\n' +
-      '.kaspi-right  { text-align: right !important; padding-right: 14px !important; font-variant-numeric: tabular-nums; }\n' +
-      '.kaspi-aksi-wrap { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; align-items: center !important; gap: 6px !important; max-width: 190px; margin: 0 auto !important; }\n' +
-      '.kaspi-aksi-wrap button { width: auto !important; min-width: 64px !important; padding: 4px 10px !important; font-size: 11.5px !important; white-space: nowrap !important; }';
-    document.head.appendChild(style);
-  }
-
-  // 2. Fungsi merapikan isi kolom tabel & tata letak tombol aksi
-  function rapikanSemuaTabel() {
-    document.querySelectorAll('table').forEach(function (tbl) {
-      var headers = tbl.querySelectorAll('thead th');
-      if (!headers.length) return;
-      var colAlign = [];
-
-      headers.forEach(function (th, i) {
-        var txt = (th.textContent || '').trim().toLowerCase();
-        if (/total|harga|bayar|dibayar|dp|piutang|sisa|modal|hpp|laba|saldo|jumlah|qty|stok|nominal|masuk|keluar|selisih|biaya|ongkir|diskon|rp/.test(txt)) {
-          colAlign[i] = 'kaspi-right';
-        } else if (/tgl|tanggal|kode|id|satuan|status|aksi|no|tempo/.test(txt)) {
-          colAlign[i] = 'kaspi-center';
-        } else {
-          colAlign[i] = 'kaspi-left';
-        }
-        // Semua header dibuat rata tengah
-        th.classList.remove('kaspi-left', 'kaspi-right');
-        th.classList.add('kaspi-center');
-      });
-
-      tbl.querySelectorAll('tbody tr').forEach(function (tr) {
-        if (tr.querySelector('td.empty-row')) return;
-        var cells = tr.querySelectorAll('td');
-        cells.forEach(function (td, i) {
-          if (colAlign[i]) {
-            td.classList.remove('kaspi-left', 'kaspi-center', 'kaspi-right');
-            td.classList.add(colAlign[i]);
-          }
-          // Rapikan pembungkus tombol di kolom Aksi
-          if (colAlign[i] === 'kaspi-center' && td.querySelector('button')) {
-            var wrap = td.querySelector('div') || td;
-            wrap.classList.add('kaspi-aksi-wrap');
-          }
-        });
-      });
-    });
-  }
-
-  // 3. Jalankan perapian otomatis setiap kali tabel diperbarui
-  var observer = new MutationObserver(function () {
-    rapikanSemuaTabel();
-  });
-
-  function initKaspiEnhancer() {
-    rapikanSemuaTabel();
-    observer.observe(document.body, { childList: true, subtree: true });
-
-    // 4. Auto-login jika akun Google sudah pernah tertaut sebelumnya
-    var savedKeys = ['kaspi_saved_google_user', 'kaspi_google_user', 'googleUser'];
-    var savedUser = null;
-    for (var k = 0; k < savedKeys.length; k++) {
-      var raw = localStorage.getItem(savedKeys[k]);
-      if (raw) {
-        try {
-          var parsed = JSON.parse(raw);
-          if (parsed && parsed.email) { savedUser = parsed; break; }
-        } catch (e) {}
-      }
-    }
-
-    if (savedUser) {
-      ['entryGate', 'loginGate', 'authGate', 'welcomeGate'].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.style.display = 'none';
-      });
-      if (typeof window.aktifkanSesiGoogle === 'function') {
-        window.aktifkanSesiGoogle(savedUser);
-      } else if (typeof window.loginWithGoogleProfile === 'function') {
-        window.loginWithGoogleProfile(savedUser);
-      }
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initKaspiEnhancer);
-  } else {
-    initKaspiEnhancer();
   }
 })();
 </script>
