@@ -2884,12 +2884,10 @@
     }
 function wrapSimpleExcel(title, bodyHtml, periodText) {
   const periodLabel = periodText !== undefined ? periodText : getActivePeriodLabel();
-
-  // Hitung lebar kolom otomatis & ubah judul seksi menjadi baris tabel agar terbaca di WPS Office / Excel HP
   const temp = document.createElement('div');
   temp.innerHTML = bodyHtml;
 
-  // Ubah <div class="sec"> & <div class="row-spacer"> menjadi baris kosong antar tabel
+  // 1. Ubah <div class="row-spacer"> dan <div class="sec"> menjadi baris tabel agar terbaca di WPS Office
   temp.querySelectorAll('.row-spacer').forEach(el => {
     const gapTbl = document.createElement('table');
     gapTbl.innerHTML = '<tr><td style="border:none;height:14pt;">&nbsp;</td></tr>';
@@ -2901,44 +2899,51 @@ function wrapSimpleExcel(title, bodyHtml, periodText) {
     el.replaceWith(secTbl);
   });
 
-  // Hitung lebar maksimum tiap kolom (index 0..10) di seluruh tabel agar tidak ada teks terpotong
-  const colWidths = [];
+  // 2. Hitung lebar karakter maksimum untuk setiap kolom (A=0, B=1, C=2, ...) di seluruh tabel
+  const maxColsWidth = [];
   temp.querySelectorAll('table').forEach(tbl => {
     if (tbl.querySelectorAll('th').length === 0) return;
     tbl.querySelectorAll('tr').forEach(tr => {
-      let colIdx = 0;
+      let cIdx = 0;
       tr.querySelectorAll('th, td').forEach(cell => {
         const span = Number(cell.getAttribute('colspan') || 1);
         if (span === 1) {
-          const len = (cell.textContent || '').trim().length;
-          const px = Math.min(340, Math.max(85, len * 9 + 30));
-          if (!colWidths[colIdx] || px > colWidths[colIdx]) {
-            colWidths[colIdx] = px;
+          const textLen = (cell.textContent || '').trim().length;
+          // Hitung lebar dalam pixel (minimal 95px, ~10px per karakter + ruang napas 36px)
+          const px = Math.min(360, Math.max(95, textLen * 10 + 36));
+          if (!maxColsWidth[cIdx] || px > maxColsWidth[cIdx]) {
+            maxColsWidth[cIdx] = px;
           }
         }
-        colIdx += span;
+        cIdx += span;
       });
     });
   });
 
-  // Terapkan <colgroup> ke setiap tabel data
+  // 3. Pasang atribut width="..." langsung pada setiap <th> & <td> baris pertama (format yang dibaca WPS Office HP)
   temp.querySelectorAll('table').forEach(tbl => {
-    if (tbl.querySelectorAll('th').length === 0) return;
-    const cg = document.createElement('colgroup');
-    const colCount = tbl.querySelectorAll('thead th').length || colWidths.length;
-    for (let i = 0; i < colCount; i++) {
-      const col = document.createElement('col');
-      const w = colWidths[i] || 110;
-      col.setAttribute('width', String(w));
-      col.style.width = w + 'px';
-      cg.appendChild(col);
-    }
-    tbl.insertBefore(cg, tbl.firstChild);
+    const ths = tbl.querySelectorAll('thead th');
+    if (!ths.length) return;
+    ths.forEach((th, i) => {
+      const w = maxColsWidth[i] || 115;
+      th.setAttribute('width', String(w));
+      th.style.width = w + 'px';
+      th.style.minWidth = w + 'px';
+    });
+    // Beri ruang napas tipis pada sel angka & teks rata kiri agar tidak menempel ke garis kolom
+    tbl.querySelectorAll('tbody td').forEach(td => {
+      if (td.classList.contains('t-num')) {
+        td.innerHTML = td.innerHTML + '&nbsp;';
+      } else if (td.classList.contains('t-left')) {
+        td.innerHTML = '&nbsp;' + td.innerHTML;
+      }
+    });
   });
 
+  const totalCols = Math.max(5, maxColsWidth.length);
   const periodRow = periodLabel
-    ? `<tr><td colspan="11" style="border:none;font-size:10pt;color:#475569;text-align:center;padding:2px 4px 10px;">${escapeHtml(periodLabel)}</td></tr>`
-    : `<tr><td colspan="11" style="border:none;height:8pt;"></td></tr>`;
+    ? `<tr><td colspan="${totalCols}" style="border:none;font-size:10pt;color:#475569;text-align:center;padding:2px 4px 10px;">${escapeHtml(periodLabel)}</td></tr>`
+    : `<tr><td colspan="${totalCols}" style="border:none;height:8pt;"></td></tr>`;
 
   return `
     <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">
@@ -2975,7 +2980,7 @@ function wrapSimpleExcel(title, bodyHtml, periodText) {
     </head>
     <body>
       <table>
-        <tr><td colspan="11" style="border:none;font-size:13pt;font-weight:bold;color:#0f172a;text-align:center;padding:6px 4px 2px;">${escapeHtml(title)}</td></tr>
+        <tr><td colspan="${totalCols}" style="border:none;font-size:13pt;font-weight:bold;color:#0f172a;text-align:center;padding:6px 4px 2px;">${escapeHtml(title)}</td></tr>
         ${periodRow}
       </table>
       ${temp.innerHTML}
