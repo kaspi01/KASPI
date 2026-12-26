@@ -6323,28 +6323,20 @@ function eksporResetBackupPDF() {
       openModal();
     }
 
-       function formatSapaanPelanggan(namaRaw) {
-  const nama = String(namaRaw || '').trim();
-  if (!nama) return 'Pelanggan';
-  const sudahAdaSapaan = /^(bapak|ibu|pak|bu|kak|kakak|mas|mbak|om|tante|bang|abang|teh|teteh|aa|kang|bpk|ny|tn|sdr|sdri)\.?\s+/i.test(nama);
-  return sudahAdaSapaan ? nama : `Bapak/Ibu ${nama}`;
-}
-
-function sendWhatsAppReminder(idTrx) {
-  const st = loadLocalState();
-  const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
-  if (!trx) return;
-  let wa = String(trx.noWa || '').replace(/\D/g, '');
-  if (!wa) {
-    alert('Nomor WhatsApp pelanggan belum diisi pada transaksi ini.');
-    return;
-  }
-  if (wa.startsWith('0')) wa = '62' + wa.slice(1);
-  const sapaan = formatSapaanPelanggan(trx.pelanggan);
-  const tempoText = trx.jatuhTempo ? ` (jatuh tempo ${formatDateID(trx.jatuhTempo)})` : '';
-  const pesan = `Halo ${sapaan}, sekadar mengingatkan tagihan belanja (${trx.idTransaksi} - ${trx.namaBarang}) dengan sisa pembayaran sebesar ${fmt(trx.sisaPiutang)}${tempoText}. Terima kasih.`;
-  window.open('https://whatsapp.com' + wa + '&text=' + encodeURIComponent(pesan), '_blank');
-}
+        function sendWhatsAppReminder(idTrx) {
+      const st = loadLocalState();
+      const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
+      if (!trx) return;
+      let wa = String(trx.noWa || '').replace(/\D/g, '');
+      if (!wa) {
+        alert('Nomor WhatsApp pelanggan belum diisi pada transaksi ini.');
+        return;
+      }
+      if (wa.startsWith('0')) wa = '62' + wa.slice(1);
+      const tempoText = trx.jatuhTempo ? ` (jatuh tempo ${formatDateID(trx.jatuhTempo)})` : '';
+      const pesan = `Halo Kak ${trx.pelanggan}, sekadar mengingatkan tagihan belanja (${trx.idTransaksi} - ${trx.namaBarang}) dengan sisa pembayaran sebesar ${fmt(trx.sisaPiutang)}${tempoText}. Terima kasih.`;
+      window.open('https://api.whatsapp.com/send?phone=' + wa + '&text=' + encodeURIComponent(pesan), '_blank');
+    }
 
     const _renderDashboardAsli = renderDashboard;
     renderDashboard = function(res) {
