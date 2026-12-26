@@ -6349,6 +6349,12 @@ function eksporResetBackupPDF() {
   return `Halo ${firstWord}`;
 }
 
+function formatSapaanPelanggan(namaRaw) {
+  const nama = String(namaRaw || '').trim();
+  if (!nama) return 'Pelanggan';
+  const adaSapaan = /^(pak|bapak|bu|ibu|mas|mbak|kak|kakak|bang|abang|om|tante|teh|teteh|aa|kang|pt|cv|toko|ud)\b/i.test(nama);
+  return adaSapaan ? nama : nama;
+}
 function sendWhatsAppReminder(idTrx) {
   const st = loadLocalState();
   const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
@@ -7398,4 +7404,3 @@ rapikanFormTransaksiProdukJadi();
 </style>
 </body>
 </html>
-
