@@ -2882,108 +2882,38 @@
       win.focus();
       return true;
     }
-function wrapSimpleExcel(title, bodyHtml, periodText) {
+ function wrapSimpleExcel(title, bodyHtml, periodText) {
   const periodLabel = periodText !== undefined ? periodText : getActivePeriodLabel();
-  const temp = document.createElement('div');
-  temp.innerHTML = bodyHtml;
-
-  // 1. Ubah <div class="row-spacer"> dan <div class="sec"> menjadi baris tabel agar terbaca di WPS Office
-  temp.querySelectorAll('.row-spacer').forEach(el => {
-    const gapTbl = document.createElement('table');
-    gapTbl.innerHTML = '<tr><td style="border:none;height:14pt;">&nbsp;</td></tr>';
-    el.replaceWith(gapTbl);
-  });
-  temp.querySelectorAll('.sec').forEach(el => {
-    const secTbl = document.createElement('table');
-    secTbl.innerHTML = `<tr><td colspan="11" style="border:none;font-size:11pt;font-weight:bold;color:#0f172a;text-align:left;padding:6px 2px;">${el.innerHTML}</td></tr>`;
-    el.replaceWith(secTbl);
-  });
-
-  // 2. Hitung lebar karakter maksimum untuk setiap kolom (A=0, B=1, C=2, ...) di seluruh tabel
-  const maxColsWidth = [];
-  temp.querySelectorAll('table').forEach(tbl => {
-    if (tbl.querySelectorAll('th').length === 0) return;
-    tbl.querySelectorAll('tr').forEach(tr => {
-      let cIdx = 0;
-      tr.querySelectorAll('th, td').forEach(cell => {
-        const span = Number(cell.getAttribute('colspan') || 1);
-        if (span === 1) {
-          const textLen = (cell.textContent || '').trim().length;
-          // Hitung lebar dalam pixel (minimal 95px, ~10px per karakter + ruang napas 36px)
-          const px = Math.min(360, Math.max(95, textLen * 10 + 36));
-          if (!maxColsWidth[cIdx] || px > maxColsWidth[cIdx]) {
-            maxColsWidth[cIdx] = px;
-          }
-        }
-        cIdx += span;
-      });
-    });
-  });
-
-  // 3. Pasang atribut width="..." langsung pada setiap <th> & <td> baris pertama (format yang dibaca WPS Office HP)
-  temp.querySelectorAll('table').forEach(tbl => {
-    const ths = tbl.querySelectorAll('thead th');
-    if (!ths.length) return;
-    ths.forEach((th, i) => {
-      const w = maxColsWidth[i] || 115;
-      th.setAttribute('width', String(w));
-      th.style.width = w + 'px';
-      th.style.minWidth = w + 'px';
-    });
-    // Beri ruang napas tipis pada sel angka & teks rata kiri agar tidak menempel ke garis kolom
-    tbl.querySelectorAll('tbody td').forEach(td => {
-      if (td.classList.contains('t-num')) {
-        td.innerHTML = td.innerHTML + '&nbsp;';
-      } else if (td.classList.contains('t-left')) {
-        td.innerHTML = '&nbsp;' + td.innerHTML;
-      }
-    });
-  });
-
-  const totalCols = Math.max(5, maxColsWidth.length);
-  const periodRow = periodLabel
-    ? `<tr><td colspan="${totalCols}" style="border:none;font-size:10pt;color:#475569;text-align:center;padding:2px 4px 10px;">${escapeHtml(periodLabel)}</td></tr>`
-    : `<tr><td colspan="${totalCols}" style="border:none;height:8pt;"></td></tr>`;
-
+  const periodHtml = periodLabel
+    ? `<div style="font-size:10pt;color:#475569;text-align:center;margin:2px 0 0;">${escapeHtml(periodLabel)}</div>`
+    : '';
   return `
-    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
     <head>
       <meta charset="UTF-8">
-      <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Laporan KASPI</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
       <style>
-        * { text-decoration: none !important; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; }
-        table { border-collapse: collapse; }
-        th {
-          background: #e2e8f0;
-          color: #0f172a;
-          font-size: 10pt;
-          font-weight: bold;
-          border: 1px solid #94a3b8;
-          padding: 7px 10px;
-          text-align: center;
-          white-space: nowrap;
-        }
-        td {
-          font-size: 10pt;
-          border: 1px solid #cbd5e1;
-          padding: 6px 10px;
-          text-align: center;
-          white-space: nowrap;
-          mso-number-format:"\\@";
-        }
+        * { text-decoration: none !important; font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; }
+        .title { font-size: 13pt; font-weight: bold; color: #0f172a; margin: 0; text-align: center; line-height: 1.35; }
+        .title-spacer { height: 12pt; line-height: 12pt; font-size: 12pt; }
+        .row-spacer { height: 12pt; line-height: 12pt; font-size: 12pt; }
+        .sec { font-size: 11pt; font-weight: bold; color: #0f172a; margin: 0; text-align: left; line-height: 1.35; }
+        table { border-collapse: collapse; margin: 0; }
+        table.full-table { width: 100%; }
+        table.centered-table { margin-left: 0; margin-right: auto; }
+        th { background: #e2e8f0; color: #0f172a; font-size: 10.5pt; font-weight: bold; border: 1px solid #94a3b8; padding: 6px 10px; text-align: center; white-space: nowrap; line-height: 1.3; }
+        td { font-size: 10.5pt; border: 1px solid #cbd5e1; padding: 6px 10px; text-align: center; white-space: nowrap; line-height: 1.3; }
         td.t-left { text-align: left; }
         td.t-center { text-align: center; }
-        td.t-num { text-align: right; mso-number-format:"\\#\\,\\#\\#0"; }
-        td.t-wrap { white-space: normal; text-align: left; }
-        .total-row td { font-weight: bold; background: #e2e8f0; color: #0f172a; }
+        td.t-num { text-align: right; }
+        td.t-wrap { white-space: normal; text-align: center; }
+        .total-row td { font-weight: bold; background: #e2e8f0; }
       </style>
     </head>
     <body>
-      <table>
-        <tr><td colspan="${totalCols}" style="border:none;font-size:13pt;font-weight:bold;color:#0f172a;text-align:center;padding:6px 4px 2px;">${escapeHtml(title)}</td></tr>
-        ${periodRow}
-      </table>
-      ${temp.innerHTML}
+      <div class="title">${escapeHtml(title)}</div>
+      ${periodHtml}
+      <div class="title-spacer">&nbsp;</div>
+      ${bodyHtml}
     </body>
     </html>
   `;
@@ -5011,284 +4941,77 @@ function saveLocalState(st) {
       }, 500);
     }
     function triggerDownload(content, filename, mimeType) {
-  const blob = new Blob(['\uFEFF' + content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/* ==================== PEMBUAT FILE .XLSX ASLI (RAPI DI WPS OFFICE HP & EXCEL) ==================== */
-function downloadNativeXlsx(filename, docTitle, periodText, sheets) {
-  const escXml = v => String(v ?? '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-  const colName = idx => {
-    let s = '', n = idx + 1;
-    while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
-    return s;
-  };
-  const crcTable = (() => {
-    const t = new Uint32Array(256);
-    for (let i = 0; i < 256; i++) {
-      let c = i;
-      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-      t[i] = c;
+      const blob = new Blob(['\uFEFF' + content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    return t;
-  })();
-  const crc32 = bytes => {
-    let crc = 0xffffffff;
-    for (let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
-    return (crc ^ 0xffffffff) >>> 0;
-  };
-  const enc = new TextEncoder();
-
-  // Style index: 0=Normal, 1=Title, 2=Period, 3=Header, 4=Center, 5=Left, 6=Number(Right), 7=TotalLabel, 8=TotalCenter, 9=TotalNumber
-  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://openxmlformats.org">
-  <numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>
-  <fonts count="4">
-    <font><sz val="10"/><name val="Arial"/></font>
-    <font><b/><sz val="13"/><name val="Arial"/></font>
-    <font><sz val="10"/><color rgb="FF475569"/><name val="Arial"/></font>
-    <font><b/><sz val="10"/><name val="Arial"/></font>
-  </fonts>
-  <fills count="4">
-    <fill><patternFill patternType="none"/></fill>
-    <fill><patternFill patternType="gray125"/></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/></patternFill></fill>
-  </fills>
-  <borders count="2">
-    <border/>
-    <border>
-      <left style="thin"><color rgb="FFCBD5E1"/></left>
-      <right style="thin"><color rgb="FFCBD5E1"/></right>
-      <top style="thin"><color rgb="FFCBD5E1"/></top>
-      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
-    </border>
-  </borders>
-  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="10">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
-    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="164" fontId="3" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
-  </cellXfs>
-</styleSheet>`;
-
-  const buildSheetXml = sh => {
-    const colCount = sh.headers.length;
-    const widths = sh.headers.map((h, i) => {
-      let maxLen = String(h).length;
-      (sh.rows || []).forEach(r => {
-        const val = r[i];
-        const len = typeof val === 'number' ? fmtNum(val).length : String(val ?? '').length;
-        if (len > maxLen) maxLen = len;
-      });
-      if (sh.totalRow && sh.totalRow[i] !== undefined && sh.totalRow[i] !== '') {
-        const tLen = typeof sh.totalRow[i] === 'number' ? fmtNum(sh.totalRow[i]).length : String(sh.totalRow[i]).length;
-        if (tLen > maxLen) maxLen = tLen;
-      }
-      return Math.min(48, Math.max(13, maxLen + 6));
-    });
-
-    const colsXml = `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`;
-    let rNum = 1;
-    const rowsXml = [];
-
-    // Baris 1: Judul Utama (Merge A1..LastCol1)
-    const lastCol = colName(colCount - 1);
-    const titleCells = Array.from({ length: colCount }, (_, c) =>
-      c === 0 ? `<c r="A1" s="1" t="inlineStr"><is><t>${escXml(sh.title || docTitle)}</t></is></c>` : `<c r="${colName(c)}1" s="1"/>`
-    ).join('');
-    rowsXml.push(`<row r="1" ht="24" customHeight="1">${titleCells}</row>`);
-    const merges = [`<mergeCell ref="A1:${lastCol}1"/>`];
-    rNum = 2;
-
-    if (periodText) {
-      const pCells = Array.from({ length: colCount }, (_, c) =>
-        c === 0 ? `<c r="A2" s="2" t="inlineStr"><is><t>${escXml(periodText)}</t></is></c>` : `<c r="${colName(c)}2" s="2"/>`
-      ).join('');
-      rowsXml.push(`<row r="2" ht="18" customHeight="1">${pCells}</row>`);
-      merges.push(`<mergeCell ref="A2:${lastCol}2"/>`);
-      rNum = 3;
+    /* Laporan Keuangan: Excel & PDF */
+        function eksporRingkasanExcel() {
+      const s = (latestData && latestData.summary) || {};
+      const daily = [...((latestData && latestData.dailyCashflow) || [])]
+        .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+      const filename = `KASPI_Laporan_Keuangan_${todayISO()}.xls`;
+      const notifDesc = 'Ringkasan arus kas, laba bersih, piutang & rekap harian';
+      const dailyRows = daily.map(d => `
+        <tr>
+          <td>${escapeHtml(formatDateID(d.tanggal))}</td>
+          <td class="t-center">${fmtNum(d.penjualan)}</td>
+          <td class="t-center">${fmtNum(d.modal)}</td>
+          <td class="t-center">${fmtNum(d.biayaOps)}</td>
+          <td class="t-center">${fmtNum(d.labaBersih)}</td>
+        </tr>
+      `).join('');
+      const totalRow = daily.length ? `
+        <tr class="total-row">
+          <td>Total</td>
+          <td class="t-center">${fmtNum(daily.reduce((a, b) => a + Number(b.penjualan || 0), 0))}</td>
+          <td class="t-center">${fmtNum(daily.reduce((a, b) => a + Number(b.modal || 0), 0))}</td>
+          <td class="t-center">${fmtNum(daily.reduce((a, b) => a + Number(b.biayaOps || 0), 0))}</td>
+          <td class="t-center">${fmtNum(daily.reduce((a, b) => a + Number(b.labaBersih || 0), 0))}</td>
+        </tr>
+      ` : '';
+      const htmlDoc = wrapSimpleExcel(
+        'Laporan Keuangan',
+        `
+          <div class="sec">Ringkasan Utama</div>
+          <table class="centered-table" align="left">
+            <thead>
+              <tr><th>Keterangan</th><th>Jumlah (Rp)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${fmtNum(s.totalPenjualan)}</td></tr>
+              <tr><td class="t-left">Modal Barang</td><td class="t-num">${fmtNum(s.totalModal)}</td></tr>
+              <tr><td class="t-left">Biaya Harian</td><td class="t-num">${fmtNum(s.totalBiayaOps)}</td></tr>
+              <tr><td class="t-left">Laba Bersih</td><td class="t-num">${fmtNum(s.totalLabaBersih)}</td></tr>
+              <tr><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-num">${fmtNum(s.totalPiutangAktif)}</td></tr>
+              <tr class="total-row"><td class="t-left">Uang Kas Tercatat</td><td class="t-num">${fmtNum(s.estimasiKasBersih)}</td></tr>
+            </tbody>
+          </table>
+          <div class="row-spacer">&nbsp;</div>
+          <div class="sec">Rekap Harian</div>
+          <table class="full-table" align="left">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Uang Masuk (Rp)</th>
+                <th>Modal (Rp)</th>
+                <th>Biaya Harian (Rp)</th>
+                <th>Laba Bersih (Rp)</th>
+              </tr>
+            </thead>
+            <tbody>${dailyRows || '<tr><td colspan="5">Tidak ada data</td></tr>'}${totalRow}</tbody>
+          </table>
+        `
+      );
+      triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
+      showExportNotification('Laporan Excel (.xls)', notifDesc);
     }
-    rNum++; // 1 baris kosong sebelum header tabel
-
-    // Header Tabel
-    const hCells = sh.headers.map((h, c) =>
-      `<c r="${colName(c)}${rNum}" s="3" t="inlineStr"><is><t>${escXml(h)}</t></is></c>`
-    ).join('');
-    rowsXml.push(`<row r="${rNum}" ht="22" customHeight="1">${hCells}</row>`);
-    rNum++;
-
-    // Baris Data
-    const dataRows = (sh.rows && sh.rows.length) ? sh.rows : [sh.headers.map((_, i) => i === 0 ? 'Tidak ada data' : '')];
-    dataRows.forEach(row => {
-      const cells = sh.headers.map((_, c) => {
-        const align = (sh.aligns && sh.aligns[c]) || 'center';
-        const val = row[c];
-        const ref = `${colName(c)}${rNum}`;
-        if (typeof val === 'number' && !isNaN(val)) {
-          return `<c r="${ref}" s="6"><v>${val}</v></c>`;
-        }
-        const styleId = align === 'left' ? 5 : (align === 'right' ? 6 : 4);
-        return `<c r="${ref}" s="${styleId}" t="inlineStr"><is><t>${escXml(val ?? '')}</t></is></c>`;
-      }).join('');
-      rowsXml.push(`<row r="${rNum}" ht="20" customHeight="1">${cells}</row>`);
-      rNum++;
-    });
-
-    // Baris Total (jika ada)
-    if (sh.totalRow && sh.rows && sh.rows.length) {
-      const tCells = sh.headers.map((_, c) => {
-        const val = sh.totalRow[c];
-        const ref = `${colName(c)}${rNum}`;
-        if (typeof val === 'number' && !isNaN(val)) {
-          return `<c r="${ref}" s="9"><v>${val}</v></c>`;
-        }
-        return `<c r="${ref}" s="${c === 0 ? 7 : 8}" t="inlineStr"><is><t>${escXml(val ?? '')}</t></is></c>`;
-      }).join('');
-      rowsXml.push(`<row r="${rNum}" ht="22" customHeight="1">${tCells}</row>`);
-    }
-
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://openxmlformats.org">
-  ${colsXml}
-  <sheetData>${rowsXml.join('')}</sheetData>
-  <mergeCells count="${merges.length}">${merges.join('')}</mergeCells>
-</worksheet>`;
-  };
-
-  // Susun paket ZIP (.xlsx) tanpa dependensi eksternal
-  const files = [
-    {
-      name: '[Content_Types].xml',
-      data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://openxmlformats.org">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-  ${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}
-</Types>`)
-    },
-    {
-      name: '_rels/.rels',
-      data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://openxmlformats.org">
-  <Relationship Id="rId1" Type="http://openxmlformats.org" Target="xl/workbook.xml"/>
-</Relationships>`)
-    },
-    {
-      name: 'xl/workbook.xml',
-      data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://openxmlformats.org" xmlns:r="http://openxmlformats.org">
-  <sheets>${sheets.map((sh, i) => `<sheet name="${escXml(sh.name.slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>
-</workbook>`)
-    },
-    {
-      name: 'xl/_rels/workbook.xml.rels',
-      data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://openxmlformats.org">
-    ${sheets.map((_, i) => <Relationship Id="rId${i + 1}" Type="http://openxmlformats.org" Target="worksheets/sheet${i + 1}.xml"/>).join('')}
-
-) }, { name: 'xl/styles.xml', data: enc.encode(stylesXml) } ]; sheets.forEach((sh, i) => { files.push({ name: xl/worksheets/sheet${i + 1}.xml`, data: enc.encode(buildSheetXml(sh)) });
-});
-// Rakit file ZIP biner
-const localParts = [];
-const centralParts = [];
-let offset = 0;
-files.forEach(f => {
-const nameBytes = enc.encode(f.name);
-const crc = crc32(f.data);
-const size = f.data.length;
-const lh = new Uint8Array(30 + nameBytes.length);
-const dv = new DataView(lh.buffer);
-dv.setUint32(0, 0x04034b50, true);
-dv.setUint16(4, 20, true);
-dv.setUint32(14, crc, true);
-dv.setUint32(18, size, true);
-dv.setUint32(22, size, true);
-dv.setUint16(26, nameBytes.length, true);
-lh.set(nameBytes, 30);
-localParts.push(lh, f.data);
-const ch = new Uint8Array(46 + nameBytes.length);
-const cdv = new DataView(ch.buffer);
-cdv.setUint32(0, 0x02014b50, true);
-cdv.setUint16(4, 20, true);
-cdv.setUint16(6, 20, true);
-cdv.setUint32(16, crc, true);
-cdv.setUint32(20, size, true);
-cdv.setUint32(24, size, true);
-cdv.setUint16(28, nameBytes.length, true);
-cdv.setUint32(42, offset, true);
-ch.set(nameBytes, 46);
-centralParts.push(ch);
-offset += lh.length + size;
-});
-const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
-const eocd = new Uint8Array(22);
-const edv = new DataView(eocd.buffer);
-edv.setUint32(0, 0x06054b50, true);
-edv.setUint16(8, files.length, true);
-edv.setUint16(10, files.length, true);
-edv.setUint32(12, centralSize, true);
-edv.setUint32(16, offset, true);
-const blob = new Blob([...localParts, ...centralParts, eocd], {
-type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-});
-const url = URL.createObjectURL(blob);
-const a = document.createElement('a');
-a.href = url;
-a.download = filename;
-document.body.appendChild(a);
-a.click();
-document.body.removeChild(a);
-setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
-/* Laporan Keuangan: Excel & PDF */
-       function eksporRingkasanExcel() {
-  const s = (latestData && latestData.summary) || {};
-  const daily = [...((latestData && latestData.dailyCashflow) || [])].sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
-  downloadNativeXlsx(`KASPI_Laporan_Keuangan_${todayISO()}.xlsx`, 'Laporan Keuangan KASPI', getActivePeriodLabel(), [
-    {
-      name: 'Ringkasan Utama',
-      title: 'Ringkasan Keuangan Utama',
-      headers: ['Keterangan', 'Jumlah (Rp)'],
-      aligns: ['left', 'right'],
-      rows: [
-        ['Uang Masuk Penjualan', Number(s.totalPenjualan || 0)],
-        ['Modal Barang', Number(s.totalModal || 0)],
-        ['Biaya Harian', Number(s.totalBiayaOps || 0)],
-        ['Laba Bersih', Number(s.totalLabaBersih || 0)],
-        ['Belum Dibayar (Piutang)', Number(s.totalPiutangAktif || 0)]
-      ],
-      totalRow: ['Uang Kas Tercatat', Number(s.estimasiKasBersih || 0)]
-    },
-    {
-      name: 'Rekap Harian',
-      title: 'Rekap Keuangan Harian',
-      headers: ['Tanggal', 'Uang Masuk (Rp)', 'Modal (Rp)', 'Biaya Harian (Rp)', 'Laba Bersih (Rp)'],
-      aligns: ['center', 'right', 'right', 'right', 'right'],
-      rows: daily.map(d => [formatDateID(d.tanggal), Number(d.penjualan || 0), Number(d.modal || 0), Number(d.biayaOps || 0), Number(d.labaBersih || 0)]),
-      totalRow: ['Total', daily.reduce((a, b) => a + Number(b.penjualan || 0), 0), daily.reduce((a, b) => a + Number(b.modal || 0), 0), daily.reduce((a, b) => a + Number(b.biayaOps || 0), 0), daily.reduce((a, b) => a + Number(b.labaBersih || 0), 0)]
-    }
-  ]);
-  showExportNotification('Laporan Excel (.xlsx)', 'Ringkasan arus kas, laba bersih, piutang & rekap harian');
-}
     function eksporRingkasanPDF() {
       const s = (latestData && latestData.summary) || {};
       const daily = [...((latestData && latestData.dailyCashflow) || [])]
@@ -5344,18 +5067,71 @@ setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
         /* Laporan Transaksi & Piutang: Excel & PDF */
     function eksporTransaksiExcel() {
-  const trx = (latestData && latestData.transaksiList) || [];
-  const valid = trx.filter(t => !t.dibatalkan);
-  downloadNativeXlsx(`KASPI_Laporan_Transaksi_${todayISO()}.xlsx`, 'Laporan Transaksi & Piutang', getActivePeriodLabel(), [{
-    name: 'Transaksi & Piutang',
-    title: 'Daftar Transaksi & Piutang',
-    headers: ['ID', 'Tanggal', 'Pelanggan', 'No. WA', 'Barang', 'Qty', 'Pembayaran', 'Total (Rp)', 'Laba Bersih (Rp)', 'Sisa Piutang (Rp)', 'Status'],
-    aligns: ['center', 'center', 'left', 'center', 'left', 'center', 'center', 'right', 'right', 'right', 'center'],
-    rows: trx.map(t => [t.idTransaksi, formatDateID(t.tanggal), t.pelanggan, t.noWa || '-', t.namaBarang, Number(t.qty || 0), t.metodeBayar || '-', Number(t.totalPenjualan || 0), Number(t.labaBersih || 0), Number(t.sisaPiutang || 0), t.dibatalkan ? 'Dibatalkan' : t.statusPiutang]),
-    totalRow: ['Total', '', '', '', '', valid.reduce((a, t) => a + Number(t.qty || 0), 0), '', valid.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0), valid.reduce((a, t) => a + Number(t.labaBersih || 0), 0), valid.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0), '']
-  }]);
-  showExportNotification('Laporan Excel (.xlsx)', 'Rekap penjualan, laba bersih, piutang & status pembayaran');
-}
+      const trx = (latestData && latestData.transaksiList) || [];
+      const validTrx = trx.filter(t => !t.dibatalkan);
+      const filename = `KASPI_Laporan_Transaksi_${todayISO()}.xls`;
+      const notifDesc = 'Rekap penjualan, laba bersih, piutang & status pembayaran';
+      const totalQty = validTrx.reduce((a, t) => a + Number(t.qty || 0), 0);
+      const totalJual = validTrx.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0);
+      const totalLaba = validTrx.reduce((a, t) => a + Number(t.labaBersih || 0), 0);
+      const totalPiutang = validTrx.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0);
+
+      const rows = trx.map(t => `
+        <tr>
+          <td>${escapeHtml(t.idTransaksi)}</td>
+          <td>${escapeHtml(formatDateID(t.tanggal))}</td>
+          <td class="t-left">${escapeHtml(t.pelanggan)}</td>
+          <td>${escapeHtml(t.noWa || '-')}</td>
+          <td class="t-left">${escapeHtml(t.namaBarang)}</td>
+          <td class="t-center">${fmtNum(t.qty)}</td>
+          <td>${escapeHtml(t.metodeBayar || '-')}</td>
+          <td class="t-num">${fmtNum(t.totalPenjualan)}</td>
+          <td class="t-num">${fmtNum(t.labaBersih)}</td>
+          <td class="t-num">${fmtNum(t.sisaPiutang)}</td>
+          <td>${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
+        </tr>
+      `).join('');
+
+      const totalRow = trx.length ? `
+        <tr class="total-row">
+          <td colspan="5">Total</td>
+          <td class="t-center">${fmtNum(totalQty)}</td>
+          <td></td>
+          <td class="t-num">${fmtNum(totalJual)}</td>
+          <td class="t-num">${fmtNum(totalLaba)}</td>
+          <td class="t-num">${fmtNum(totalPiutang)}</td>
+          <td></td>
+        </tr>
+      ` : '';
+
+      const htmlDoc = wrapSimpleExcel(
+        'Laporan Transaksi & Piutang',
+        `
+          <div class="sec">Daftar Transaksi & Piutang</div>
+          <table class="full-table" align="left">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Tanggal</th>
+                <th>Pelanggan</th>
+                <th>No. WA</th>
+                <th>Barang</th>
+                <th>Qty</th>
+                <th>Pembayaran</th>
+                <th>Total (Rp)</th>
+                <th>Laba Bersih (Rp)</th>
+                <th>Sisa Piutang (Rp)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>${rows || '<tr><td colspan="11">Tidak ada data</td></tr>'}${totalRow}</tbody>
+          </table>
+        `,
+        getActivePeriodLabel()
+      );
+      triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
+      showExportNotification('Laporan Excel (.xls)', notifDesc);
+    }
 
     function eksporTransaksiPDF() {
       const trx = (latestData && latestData.transaksiList) || [];
@@ -5416,37 +5192,114 @@ setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
         /* Laporan Stok: Excel & PDF */
     function eksporStokExcel() {
-  const prod = getFilteredStockList();
-  const allRec = (latestData && latestData.mutasiList) || loadLocalState().mutasi || [];
-  const opname = getAllOpnameHistoryItems(allRec).filter(m => isWithinHistoryDateRange(m.waktu));
-  const mutasi = getAllMutasiItems(allRec).filter(m => isWithinHistoryDateRange(m.waktu));
-  const allProd = getRegisteredProducts();
-  downloadNativeXlsx(`KASPI_Laporan_Stok_${todayISO()}.xlsx`, 'Laporan Stok Barang', getActivePeriodLabel(), [
-    {
-      name: 'Kartu Stok',
-      title: 'Kartu Stok Barang',
-      headers: ['Kode', 'Nama Barang', 'Kategori', 'Satuan', 'Harga Modal (Rp)', 'Harga Jual (Rp)', 'Stok', 'Batas Min', 'Status'],
-      aligns: ['center', 'left', 'center', 'center', 'right', 'right', 'right', 'right', 'center'],
-      rows: prod.map(p => [p.kodeBarang, p.namaBarang, p.kategori || 'Umum', p.satuan || 'unit', Number(p.hargaModal || 0), Number(p.hargaJual || 0), Number(p.stokSistem || 0), Number(p.batasMinimum || 0), getStockStatus(p)]),
-      totalRow: ['Total Stok Fisik', '', '', '', '', '', prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0), '', '']
-    },
-    {
-      name: 'Catatan Opname',
-      title: 'Catatan Opname Stok',
-      headers: ['Waktu', 'Kode Barang', 'Nama Barang', 'Selisih', 'Stok Fisik', 'Catatan'],
-      aligns: ['center', 'center', 'left', 'right', 'right', 'left'],
-      rows: opname.map(m => [formatDateTimeID(m.waktu), m.kodeBarang, m.namaBarang || resolveProductName(m.kodeBarang, allProd), Number(m.perubahan || 0), Number(m.stokAkhir || 0), m.keterangan])
-    },
-    {
-      name: 'Riwayat Mutasi',
-      title: 'Riwayat Mutasi Stok',
-      headers: ['Waktu', 'Kode Barang', 'Nama Barang', 'Jenis', 'Perubahan', 'Stok Akhir', 'Keterangan'],
-      aligns: ['center', 'center', 'left', 'center', 'right', 'right', 'left'],
-      rows: mutasi.map(m => [formatDateTimeID(m.waktu), m.kodeBarang, m.namaBarang || resolveProductName(m.kodeBarang, allProd), formatMutasiJenis(m.jenis), Number(m.perubahan || 0), Number(m.stokAkhir || 0), m.keterangan])
+      const prod = getFilteredStockList();
+      const allRecords = (latestData && latestData.mutasiList) || loadLocalState().mutasi || [];
+      const opname = getAllOpnameHistoryItems(allRecords).filter(m => isWithinHistoryDateRange(m.waktu));
+      const mutasi = getAllMutasiItems(allRecords).filter(m => isWithinHistoryDateRange(m.waktu));
+      const allProd = getRegisteredProducts();
+      const filename = `KASPI_Laporan_Stok_${todayISO()}.xls`;
+      const notifDesc = 'Ringkasan kartu stok, catatan opname & mutasi barang';
+
+      const prodRows = prod.map(p => `
+        <tr>
+          <td>${escapeHtml(p.kodeBarang)}</td>
+          <td class="t-left">${escapeHtml(p.namaBarang)}</td>
+          <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
+          <td>${escapeHtml(p.satuan || 'unit')}</td>
+          <td class="t-num">${fmtNum(p.hargaModal)}</td>
+          <td class="t-num">${fmtNum(p.hargaJual)}</td>
+          <td class="t-num">${fmtNum(p.stokSistem)}</td>
+          <td class="t-num">${fmtNum(p.batasMinimum)}</td>
+          <td>${escapeHtml(getStockStatus(p))}</td>
+        </tr>
+      `).join('');
+
+      const opnameRows = opname.map(m => {
+        const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, allProd);
+        return `
+          <tr>
+            <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
+            <td>${escapeHtml(m.kodeBarang)}</td>
+            <td class="t-left">${escapeHtml(namaBrg)}</td>
+            <td class="t-num">${fmtNum(m.perubahan)}</td>
+            <td class="t-num">${fmtNum(m.stokAkhir)}</td>
+            <td class="t-left">${escapeHtml(m.keterangan)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const mutasiRows = mutasi.map(m => {
+        const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, allProd);
+        return `
+          <tr>
+            <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
+            <td>${escapeHtml(m.kodeBarang)}</td>
+            <td class="t-left">${escapeHtml(namaBrg)}</td>
+            <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
+            <td class="t-num">${fmtNum(m.perubahan)}</td>
+            <td class="t-num">${fmtNum(m.stokAkhir)}</td>
+            <td class="t-left">${escapeHtml(m.keterangan)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const htmlDoc = wrapSimpleExcel(
+        'Laporan Stok Barang',
+        `
+          <div class="sec">Kartu Stok</div>
+          <table class="full-table" align="left">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Nama Barang</th>
+                <th>Kategori</th>
+                <th>Satuan</th>
+                <th>Harga Modal (Rp)</th>
+                <th>Harga Jual (Rp)</th>
+                <th>Stok</th>
+                <th>Batas Min</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}</tbody>
+          </table>
+          <div class="row-spacer">&nbsp;</div>
+          <div class="sec">Catatan Opname Stok</div>
+          <table class="full-table" align="left">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Kode Barang</th>
+                <th>Nama Barang</th>
+                <th>Selisih</th>
+                <th>Stok Fisik</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody>${opnameRows || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody>
+          </table>
+          <div class="row-spacer">&nbsp;</div>
+          <div class="sec">Riwayat Mutasi Stok</div>
+          <table class="full-table" align="left">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Kode Barang</th>
+                <th>Nama Barang</th>
+                <th>Jenis</th>
+                <th>Perubahan</th>
+                <th>Stok Akhir</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>${mutasiRows || '<tr><td colspan="7">Tidak ada data</td></tr>'}</tbody>
+          </table>
+        `,
+        getActivePeriodLabel()
+      );
+      triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
+      showExportNotification('Laporan Excel (.xls)', notifDesc);
     }
-  ]);
-  showExportNotification('Laporan Excel (.xlsx)', 'Ringkasan kartu stok, catatan opname & mutasi barang');
-}
 
     function eksporStokPDF() {
       const prod = getFilteredStockList();
@@ -5532,46 +5385,7 @@ setTimeout(() => URL.revokeObjectURL(url), 1500);
       openSimplePdfReport('Laporan Stok Barang', summaryItems, tablesHtml, getActivePeriodLabel());
       showExportNotification('Laporan PDF', notifDesc);
     }
-  function eksporLaporanUsahaExcel() {
-  const st = loadLocalState();
-  const s = (latestData && latestData.summary) || {};
-  const trxAll = st.transaksi || [];
-  const validTrx = trxAll.filter(t => !t.dibatalkan);
-  const prod = st.produk || [];
-  downloadNativeXlsx(`KASPI_Laporan_Usaha_${todayISO()}.xlsx`, 'Laporan Usaha KASPI', getActivePeriodLabel(), [
-    {
-      name: 'Ringkasan Utama',
-      title: 'Ringkasan Utama Usaha',
-      headers: ['Keterangan', 'Jumlah (Rp)'],
-      aligns: ['left', 'right'],
-      rows: [
-        ['Uang Masuk Penjualan', Number(s.totalPenjualan || 0)],
-        ['Laba Bersih', Number(s.totalLabaBersih || 0)],
-        ['Biaya Harian', Number(s.totalBiayaOps || 0)],
-        ['Belum Dibayar (Piutang)', Number(s.totalPiutangAktif || 0)]
-      ],
-      totalRow: ['Uang Kas Tercatat', Number(s.estimasiKasBersih || 0)]
-    },
-    {
-      name: 'Transaksi & Piutang',
-      title: 'Daftar Transaksi & Piutang',
-      headers: ['ID', 'Tanggal', 'Pelanggan', 'No. WA', 'Barang', 'Qty', 'Pembayaran', 'Total (Rp)', 'Laba Bersih (Rp)', 'Sisa Piutang (Rp)', 'Status'],
-      aligns: ['center', 'center', 'left', 'center', 'left', 'center', 'center', 'right', 'right', 'right', 'center'],
-      rows: trxAll.map(t => [t.idTransaksi, formatDateID(t.tanggal), t.pelanggan, t.noWa || '-', t.namaBarang, Number(t.qty || 0), t.metodeBayar || '-', Number(t.totalPenjualan || 0), Number(t.labaBersih || 0), Number(t.sisaPiutang || 0), t.dibatalkan ? 'Dibatalkan' : t.statusPiutang]),
-      totalRow: ['Total', '', '', '', '', validTrx.reduce((a, t) => a + Number(t.qty || 0), 0), '', validTrx.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0), validTrx.reduce((a, t) => a + Number(t.labaBersih || 0), 0), validTrx.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0), '']
-    },
-    {
-      name: 'Stok Barang',
-      title: 'Daftar Stok Barang',
-      headers: ['Kode', 'Nama Barang', 'Kategori', 'Satuan', 'Modal (Rp)', 'Jual (Rp)', 'Stok', 'Batas Min', 'Status'],
-      aligns: ['center', 'left', 'center', 'center', 'right', 'right', 'right', 'right', 'center'],
-      rows: prod.map(p => [p.kodeBarang, p.namaBarang, p.kategori || 'Umum', p.satuan || 'unit', Number(p.hargaModal || 0), Number(p.hargaJual || 0), Number(p.stokSistem || 0), Number(p.batasMinimum || 0), getStockStatus(p)]),
-      totalRow: ['Total Stok Fisik', '', '', '', '', '', prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0), '', '']
-    }
-  ]);
-  showExportNotification('Laporan Usaha (.xlsx)', 'Rekap ringkasan usaha, transaksi & piutang, serta stok barang');
-}
- function eksporBackupPDF() {
+   function eksporBackupPDF() {
   const st = loadLocalState();
   const s = (latestData && latestData.summary) || {};
   const trxAll = st.transaksi || [];
@@ -5664,70 +5478,7 @@ setTimeout(() => URL.revokeObjectURL(url), 1500);
   openSimplePdfReport('Laporan Usaha KASPI', summaryItems, tablesHtml, getActivePeriodLabel());
   showExportNotification('Laporan Usaha (PDF)', notifDesc);
 }
-    function eksporBackupExcel() {
-  const st = loadLocalState();
-  const s = (latestData && latestData.summary) || {};
-  const trxAll = st.transaksi || [];
-  const validTrx = trxAll.filter(t => !t.dibatalkan);
-  const prod = st.produk || [];
-  const opname = getAllOpnameHistoryItems(st.mutasi || []);
-  const mutasi = getAllMutasiItems(st.mutasi || []);
-  const logs = st.logs || [];
-  downloadNativeXlsx(`KASPI_Backup_Data_${todayISO()}.xlsx`, 'Backup Data KASPI', '', [
-    {
-      name: 'Ringkasan Utama',
-      title: 'Ringkasan Utama',
-      headers: ['Keterangan', 'Jumlah (Rp)'],
-      aligns: ['left', 'right'],
-      rows: [
-        ['Uang Masuk Penjualan', Number(s.totalPenjualan || 0)],
-        ['Laba Bersih', Number(s.totalLabaBersih || 0)],
-        ['Biaya Harian', Number(s.totalBiayaOps || 0)],
-        ['Belum Dibayar (Piutang)', Number(s.totalPiutangAktif || 0)]
-      ],
-      totalRow: ['Uang Kas Tercatat', Number(s.estimasiKasBersih || 0)]
-    },
-    {
-      name: 'Transaksi & Piutang',
-      title: 'Transaksi & Piutang',
-      headers: ['ID', 'Tanggal', 'Pelanggan', 'No. WA', 'Barang', 'Qty', 'Pembayaran', 'Total (Rp)', 'Laba Bersih (Rp)', 'Sisa Piutang (Rp)', 'Status'],
-      aligns: ['center', 'center', 'left', 'center', 'left', 'center', 'center', 'right', 'right', 'right', 'center'],
-      rows: trxAll.map(t => [t.idTransaksi, formatDateID(t.tanggal), t.pelanggan, t.noWa || '-', t.namaBarang, Number(t.qty || 0), t.metodeBayar || '-', Number(t.totalPenjualan || 0), Number(t.labaBersih || 0), Number(t.sisaPiutang || 0), t.dibatalkan ? 'Dibatalkan' : t.statusPiutang]),
-      totalRow: ['Total', '', '', '', '', validTrx.reduce((a, t) => a + Number(t.qty || 0), 0), '', validTrx.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0), validTrx.reduce((a, t) => a + Number(t.labaBersih || 0), 0), validTrx.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0), '']
-    },
-    {
-name: 'Stok Barang',
-title: 'Stok Barang',
-headers: ['Kode', 'Nama Barang', 'Kategori', 'Satuan', 'Modal (Rp)', 'Jual (Rp)', 'Stok', 'Batas Min', 'Status'],
-aligns: ['center', 'left', 'center', 'center', 'right', 'right', 'right', 'right', 'center'],
-rows: prod.map(p => [p.kodeBarang, p.namaBarang, p.kategori || 'Umum', p.satuan || 'unit', Number(p.hargaModal || 0), Number(p.hargaJual || 0), Number(p.stokSistem || 0), Number(p.batasMinimum || 0), getStockStatus(p)]),
-totalRow: ['Total Stok Fisik', '', '', '', '', '', prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0), '', '']
-},
-{
-name: 'Catatan Opname Stok',
-title: 'Catatan Opname Stok',
-headers: ['Waktu', 'Kode Barang', 'Nama Barang', 'Selisih', 'Stok Fisik', 'Catatan'],
-aligns: ['center', 'center', 'left', 'right', 'right', 'left'],
-rows: opname.map(m => [formatDateTimeID(m.waktu), m.kodeBarang, m.namaBarang || resolveProductName(m.kodeBarang, prod), Number(m.perubahan || 0), Number(m.stokAkhir || 0), m.keterangan])
-},
-{
-name: 'Riwayat Mutasi Stok',
-title: 'Riwayat Mutasi Stok',
-headers: ['Waktu', 'Kode Barang', 'Nama Barang', 'Jenis', 'Perubahan', 'Stok Akhir', 'Keterangan'],
-aligns: ['center', 'center', 'left', 'center', 'right', 'right', 'left'],
-rows: mutasi.map(m => [formatDateTimeID(m.waktu), m.kodeBarang, m.namaBarang || resolveProductName(m.kodeBarang, prod), formatMutasiJenis(m.jenis), Number(m.perubahan || 0), Number(m.stokAkhir || 0), m.keterangan])
-},
-{
-name: 'Riwayat Aktivitas',
-title: 'Riwayat Aktivitas Sistem',
-headers: ['Waktu', 'Aktivitas', 'Detail'],
-aligns: ['center', 'center', 'left'],
-rows: logs.map(l => { const meta = ACTION_META[normalizeActionKey(l.aksi)] || { label: String(l.aksi || 'Aktivitas') }; return [formatDateTimeID(l.timestamp), meta.label, l.detail]; })
-}
-]);
-showExportNotification('Backup Excel (.xlsx)', 'Arsip lengkap transaksi, stok, opname, mutasi & riwayat aktivitas');
-}
-/* ==================== MODAL BIAYA & TERIMA BAYARAN ==================== */
+    /* ==================== MODAL BIAYA & TERIMA BAYARAN ==================== */
     function openModal() {
       document.getElementById('appModal').classList.add('open');
     }
