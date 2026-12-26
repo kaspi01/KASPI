@@ -7267,49 +7267,63 @@ rapikanFormTransaksiProdukJadi();
   }
 })();
 </script>
-<style>
-/* Pastikan wrapper aksi selalu menang & beri jarak antar tombol + antar kolom */
-#trxListCard td:last-child,
-#stokReportCard td:last-child,
-#opnameReportCard td:last-child {
-  padding-left: 12px !important;
-  padding-right: 12px !important;
-}
+<style id="fix-aksi-tabel">
+  /* Jarak antar sel & kolom Aksi lebih lega */
+  #trxListCard table,
+  #stokReportCard table,
+  #opnameReportCard table {
+    border-collapse: separate !important;
+    border-spacing: 0 4px !important;
+  }
 
-#trxListCard .trx-action-row {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(78px, 1fr)) !important;
-  gap: 8px 8px !important;
-  width: auto !important;
-  min-width: 168px !important;
-  max-width: 220px !important;
-  margin: 0 auto !important;
-}
+  #trxListCard td:last-child,
+  #stokReportCard td:last-child,
+  #opnameReportCard td:last-child {
+    padding: 8px 14px !important;
+    min-width: 196px !important;
+  }
 
-#trxListCard .trx-action-row .btn,
-#trxListCard .trx-action-row button {
-  margin: 0 !important;
-  padding: 5px 8px !important;
-  min-height: 30px !important;
-  width: 100% !important;
-}
+  /* Grid 2 kolom rapi untuk tombol transaksi (Tagih WA, Lunas, Cicil, Batal) */
+  #trxListCard .trx-action-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(84px, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 176px !important;
+    max-width: 230px !important;
+    margin: 0 auto !important;
+  }
 
-#stokReportCard .stok-action-row,
-#opnameReportCard .opname-action-row,
-.kaspi-aksi-wrap {
-  display: inline-flex !important;
-  flex-wrap: nowrap !important;
-  gap: 8px !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
+  #trxListCard .trx-action-row .btn,
+  #trxListCard .trx-action-row button {
+    margin: 0 !important;
+    padding: 6px 10px !important;
+    min-height: 30px !important;
+    width: 100% !important;
+    font-size: 11.5px !important;
+    line-height: 1.2 !important;
+    border-radius: 7px !important;
+  }
 
-#stokReportCard .stok-action-row .btn,
-#opnameReportCard .opname-action-row .btn,
-.kaspi-aksi-wrap .btn {
-  margin: 0 !important;
-  padding: 5px 10px !important;
-  min-height: 30px !important;
-}
+  /* Tombol stok, opname, dan wrapper umum sejajar & berjarak */
+  #stokReportCard .stok-action-row,
+  #opnameReportCard .opname-action-row,
+  .kaspi-aksi-wrap {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  #stokReportCard .stok-action-row .btn,
+  #opnameReportCard .opname-action-row .btn,
+  .kaspi-aksi-wrap .btn {
+    margin: 0 !important;
+    padding: 6px 11px !important;
+    min-height: 30px !important;
+    border-radius: 7px !important;
+  }
+</style>
 </body>
 </html>
