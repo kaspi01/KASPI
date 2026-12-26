@@ -2882,11 +2882,64 @@
       win.focus();
       return true;
     }
- function wrapSimpleExcel(title, bodyHtml, periodText) {
+function wrapSimpleExcel(title, bodyHtml, periodText) {
   const periodLabel = periodText !== undefined ? periodText : getActivePeriodLabel();
+
+  // Hitung lebar kolom otomatis & ubah judul seksi menjadi baris tabel agar terbaca di WPS Office / Excel HP
+  const temp = document.createElement('div');
+  temp.innerHTML = bodyHtml;
+
+  // Ubah <div class="sec"> & <div class="row-spacer"> menjadi baris kosong antar tabel
+  temp.querySelectorAll('.row-spacer').forEach(el => {
+    const gapTbl = document.createElement('table');
+    gapTbl.innerHTML = '<tr><td style="border:none;height:14pt;">&nbsp;</td></tr>';
+    el.replaceWith(gapTbl);
+  });
+  temp.querySelectorAll('.sec').forEach(el => {
+    const secTbl = document.createElement('table');
+    secTbl.innerHTML = `<tr><td colspan="11" style="border:none;font-size:11pt;font-weight:bold;color:#0f172a;text-align:left;padding:6px 2px;">${el.innerHTML}</td></tr>`;
+    el.replaceWith(secTbl);
+  });
+
+  // Hitung lebar maksimum tiap kolom (index 0..10) di seluruh tabel agar tidak ada teks terpotong
+  const colWidths = [];
+  temp.querySelectorAll('table').forEach(tbl => {
+    if (tbl.querySelectorAll('th').length === 0) return;
+    tbl.querySelectorAll('tr').forEach(tr => {
+      let colIdx = 0;
+      tr.querySelectorAll('th, td').forEach(cell => {
+        const span = Number(cell.getAttribute('colspan') || 1);
+        if (span === 1) {
+          const len = (cell.textContent || '').trim().length;
+          const px = Math.min(340, Math.max(85, len * 9 + 30));
+          if (!colWidths[colIdx] || px > colWidths[colIdx]) {
+            colWidths[colIdx] = px;
+          }
+        }
+        colIdx += span;
+      });
+    });
+  });
+
+  // Terapkan <colgroup> ke setiap tabel data
+  temp.querySelectorAll('table').forEach(tbl => {
+    if (tbl.querySelectorAll('th').length === 0) return;
+    const cg = document.createElement('colgroup');
+    const colCount = tbl.querySelectorAll('thead th').length || colWidths.length;
+    for (let i = 0; i < colCount; i++) {
+      const col = document.createElement('col');
+      const w = colWidths[i] || 110;
+      col.setAttribute('width', String(w));
+      col.style.width = w + 'px';
+      cg.appendChild(col);
+    }
+    tbl.insertBefore(cg, tbl.firstChild);
+  });
+
   const periodRow = periodLabel
     ? `<tr><td colspan="11" style="border:none;font-size:10pt;color:#475569;text-align:center;padding:2px 4px 10px;">${escapeHtml(periodLabel)}</td></tr>`
     : `<tr><td colspan="11" style="border:none;height:8pt;"></td></tr>`;
+
   return `
     <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">
     <head>
@@ -2894,24 +2947,21 @@
       <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Laporan KASPI</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
       <style>
         * { text-decoration: none !important; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; }
-        table { border-collapse: collapse; table-layout: auto; }
-        .doc-header td { border: none !important; }
-        .sec-row td { border: none !important; font-size: 11pt; font-weight: bold; color: #0f172a; text-align: left; padding: 12px 4px 5px; }
-        .spacer-row td { border: none !important; height: 10pt; }
+        table { border-collapse: collapse; }
         th {
           background: #e2e8f0;
           color: #0f172a;
           font-size: 10pt;
           font-weight: bold;
           border: 1px solid #94a3b8;
-          padding: 7px 14px;
+          padding: 7px 10px;
           text-align: center;
           white-space: nowrap;
         }
         td {
           font-size: 10pt;
           border: 1px solid #cbd5e1;
-          padding: 6px 14px;
+          padding: 6px 10px;
           text-align: center;
           white-space: nowrap;
           mso-number-format:"\\@";
@@ -2924,11 +2974,11 @@
       </style>
     </head>
     <body>
-      <table class="doc-header">
+      <table>
         <tr><td colspan="11" style="border:none;font-size:13pt;font-weight:bold;color:#0f172a;text-align:center;padding:6px 4px 2px;">${escapeHtml(title)}</td></tr>
         ${periodRow}
       </table>
-      ${bodyHtml}
+      ${temp.innerHTML}
     </body>
     </html>
   `;
