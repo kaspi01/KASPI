@@ -6323,20 +6323,54 @@ function eksporResetBackupPDF() {
       openModal();
     }
 
-        function sendWhatsAppReminder(idTrx) {
-      const st = loadLocalState();
-      const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
-      if (!trx) return;
-      let wa = String(trx.noWa || '').replace(/\D/g, '');
-      if (!wa) {
-        alert('Nomor WhatsApp pelanggan belum diisi pada transaksi ini.');
-        return;
-      }
-      if (wa.startsWith('0')) wa = '62' + wa.slice(1);
-      const tempoText = trx.jatuhTempo ? ` (jatuh tempo ${formatDateID(trx.jatuhTempo)})` : '';
-      const pesan = `Halo Kak ${trx.pelanggan}, sekadar mengingatkan tagihan belanja (${trx.idTransaksi} - ${trx.namaBarang}) dengan sisa pembayaran sebesar ${fmt(trx.sisaPiutang)}${tempoText}. Terima kasih.`;
-      window.open('https://api.whatsapp.com/send?phone=' + wa + '&text=' + encodeURIComponent(pesan), '_blank');
-    }
+        function buildWaGreeting(rawName) {
+  const cleaned = String(rawName || '')
+    .trim()
+    .replace(/^(kak|kang|teh|mas|mbak|pak|bpk|ibu|bu|mr\.?|mrs\.?|ms\.?)\s+/i, '')
+    .trim();
+
+  if (!cleaned) return 'Halo';
+
+  const firstWord = cleaned.split(/\s+/)[0];
+  const lower = firstWord.toLowerCase();
+
+  // Penyesuaian ringan berbasis pola nama (tetap aman di-override jika perlu)
+  if (/^(h\.|hj\.|drs\.|dr\.|ir\.|prof\.)/i.test(cleaned)) {
+    return `Halo ${cleaned}`;
+  }
+  if (/(wati|ningrum|sari|dewi|lestari|putri|ayu|fitri|ratna|indah|yanti)$/i.test(lower)) {
+    return `Halo Ibu ${firstWord}`;
+  }
+  if (/(wan|ono|anto|adi|udi|darma|jaya|putra|hendra|budi|agus|heri)$/i.test(lower)) {
+    return `Halo Bapak ${firstWord}`;
+  }
+
+  // Default luwes tanpa memaksa "Kak"
+  return `Halo ${firstWord}`;
+}
+
+function sendWhatsAppReminder(idTrx) {
+  const st = loadLocalState();
+  const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
+  if (!trx) return;
+
+  let wa = String(trx.noWa || '').replace(/\D/g, '');
+  if (!wa) {
+    alert('Nomor WhatsApp pelanggan belum diisi pada transaksi ini.');
+    return;
+  }
+  if (wa.startsWith('0')) wa = '62' + wa.slice(1);
+
+  const greeting = buildWaGreeting(trx.pelanggan);
+  const isOverdue = Boolean(trx.jatuhTempo && trx.jatuhTempo <= todayISO());
+  const tempoText = trx.jatuhTempo ? ` (jatuh tempo ${formatDateID(trx.jatuhTempo)})` : '';
+
+  const pesan = isOverdue
+    ? `${greeting}, izin menginformasikan bahwa tagihan pesanan ${trx.idTransaksi} (${trx.namaBarang}) sudah melewati jatuh tempo${tempoText} dengan sisa ${fmt(trx.sisaPiutang)}. Jika sudah transfer, boleh kabari ya. Terima kasih.`
+    : `${greeting}, sekadar mengingatkan tagihan pesanan ${trx.idTransaksi} (${trx.namaBarang}) dengan sisa pembayaran ${fmt(trx.sisaPiutang)}${tempoText}. Terima kasih.`;
+
+  window.open('https://api.whatsapp.com/send?phone=' + wa + '&text=' + encodeURIComponent(pesan), '_blank');
+}
 
     const _renderDashboardAsli = renderDashboard;
     renderDashboard = function(res) {
@@ -7364,3 +7398,4 @@ rapikanFormTransaksiProdukJadi();
 </style>
 </body>
 </html>
+
