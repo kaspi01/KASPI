@@ -7267,5 +7267,49 @@ rapikanFormTransaksiProdukJadi();
   }
 })();
 </script>
+<style>
+/* Pastikan wrapper aksi selalu menang & beri jarak antar tombol + antar kolom */
+#trxListCard td:last-child,
+#stokReportCard td:last-child,
+#opnameReportCard td:last-child {
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+
+#trxListCard .trx-action-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(78px, 1fr)) !important;
+  gap: 8px 8px !important;
+  width: auto !important;
+  min-width: 168px !important;
+  max-width: 220px !important;
+  margin: 0 auto !important;
+}
+
+#trxListCard .trx-action-row .btn,
+#trxListCard .trx-action-row button {
+  margin: 0 !important;
+  padding: 5px 8px !important;
+  min-height: 30px !important;
+  width: 100% !important;
+}
+
+#stokReportCard .stok-action-row,
+#opnameReportCard .opname-action-row,
+.kaspi-aksi-wrap {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+#stokReportCard .stok-action-row .btn,
+#opnameReportCard .opname-action-row .btn,
+.kaspi-aksi-wrap .btn {
+  margin: 0 !important;
+  padding: 5px 10px !important;
+  min-height: 30px !important;
+}
 </body>
 </html>
