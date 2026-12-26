@@ -5281,8 +5281,6 @@ function eksporStokExcel() {
   const notifDesc = 'Ringkasan kartu stok, riwayat cek stok fisik & keluar-masuk barang';
 
   const totalStok = prod.reduce((sum, p) => sum + Number(p.stokSistem || 0), 0);
-  const totalNilaiModal = prod.reduce((sum, p) => sum + (Number(p.hargaModal || 0) * Number(p.stokSistem || 0)), 0);
-  const totalNilaiJual = prod.reduce((sum, p) => sum + (Number(p.hargaJual || 0) * Number(p.stokSistem || 0)), 0);
 
   const prodRows = prod.map((p, i) => `
     <tr class="${i % 2 === 1 ? 'zebra' : ''}">
@@ -5300,11 +5298,9 @@ function eksporStokExcel() {
 
   const prodTotalRow = prod.length ? `
     <tr class="total-row">
-      <td colspan="4" class="t-center">TOTAL</td>
-      <td class="t-num">${totalNilaiModal}</td>
-      <td class="t-num">${totalNilaiJual}</td>
+      <td colspan="6" class="t-center">TOTAL STOK</td>
       <td class="t-num">${totalStok}</td>
-      <td colspan="2" class="t-center">${fmtNum(prod.length)} Jenis Barang</td>
+      <td colspan="2"></td>
     </tr>
   ` : '';
 
@@ -5403,8 +5399,6 @@ function eksporStokPDF() {
   const notifDesc = 'Ringkasan kartu stok, riwayat cek stok fisik & keluar-masuk barang';
 
   const totalStok = prod.reduce((sum, p) => sum + Number(p.stokSistem || 0), 0);
-  const totalNilaiModal = prod.reduce((sum, p) => sum + (Number(p.hargaModal || 0) * Number(p.stokSistem || 0)), 0);
-  const totalNilaiJual = prod.reduce((sum, p) => sum + (Number(p.hargaJual || 0) * Number(p.stokSistem || 0)), 0);
 
   const summaryItems = [
     { label: 'Total Barang', value: fmtNum(prod.length) },
@@ -5429,11 +5423,9 @@ function eksporStokPDF() {
 
   const prodTotalRow = prod.length ? `
     <tr class="pdf-total-row">
-      <td colspan="4">Total</td>
-      <td class="t-num">${fmt(totalNilaiModal)}</td>
-      <td class="t-num">${fmt(totalNilaiJual)}</td>
+      <td colspan="6">Total Stok</td>
       <td class="t-num">${fmtNum(totalStok)}</td>
-      <td colspan="2">${fmtNum(prod.length)} Jenis</td>
+      <td colspan="2"></td>
     </tr>
   ` : '';
 
