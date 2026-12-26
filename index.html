@@ -5271,14 +5271,18 @@ function saveLocalState(st) {
       showExportNotification('Laporan PDF', notifDesc);
     }
         /* Laporan Stok: Excel & PDF */
-  function eksporStokExcel() {
+function eksporStokExcel() {
   const prod = getFilteredStockList();
   const allRecords = (latestData && latestData.mutasiList) || loadLocalState().mutasi || [];
   const opname = getAllOpnameHistoryItems(allRecords).filter(m => isWithinHistoryDateRange(m.waktu));
   const mutasi = getAllMutasiItems(allRecords).filter(m => isWithinHistoryDateRange(m.waktu));
   const allProd = getRegisteredProducts();
   const filename = `KASPI_Laporan_Stok_${todayISO()}.xls`;
-  const notifDesc = 'Ringkasan kartu stok, catatan opname & mutasi barang';
+  const notifDesc = 'Ringkasan kartu stok, riwayat cek stok fisik & keluar-masuk barang';
+
+  const totalStok = prod.reduce((sum, p) => sum + Number(p.stokSistem || 0), 0);
+  const totalNilaiModal = prod.reduce((sum, p) => sum + (Number(p.hargaModal || 0) * Number(p.stokSistem || 0)), 0);
+  const totalNilaiJual = prod.reduce((sum, p) => sum + (Number(p.hargaJual || 0) * Number(p.stokSistem || 0)), 0);
 
   const prodRows = prod.map((p, i) => `
     <tr class="${i % 2 === 1 ? 'zebra' : ''}">
@@ -5293,6 +5297,16 @@ function saveLocalState(st) {
       <td class="t-center">${escapeHtml(getStockStatus(p))}</td>
     </tr>
   `).join('');
+
+  const prodTotalRow = prod.length ? `
+    <tr class="total-row">
+      <td colspan="4" class="t-center">TOTAL</td>
+      <td class="t-num">${totalNilaiModal}</td>
+      <td class="t-num">${totalNilaiJual}</td>
+      <td class="t-num">${totalStok}</td>
+      <td colspan="2" class="t-center">${fmtNum(prod.length)} Jenis Barang</td>
+    </tr>
+  ` : '';
 
   const opnameRows = opname.map((m, i) => {
     const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, allProd);
@@ -5341,10 +5355,9 @@ function saveLocalState(st) {
             <th style="width:110px;">Status</th>
           </tr>
         </thead>
-        <tbody>${prodRows || '<tr><td colspan="9" class="empty-cell">Belum ada data barang</td></tr>'}</tbody>
+        <tbody>${prodRows || '<tr><td colspan="9" class="empty-cell">Belum ada data barang</td></tr>'}${prodTotalRow}</tbody>
       </table>
-
-            <table>
+      <table>
         <tr><td colspan="9" class="sec-title">B. Riwayat Cek Stok Fisik</td></tr>
         <thead>
           <tr>
@@ -5381,90 +5394,104 @@ function saveLocalState(st) {
   showExportNotification('Laporan Excel (.xls)', notifDesc);
 }
 
-    function eksporStokPDF() {
-      const prod = getFilteredStockList();
-      const allRecords = (latestData && latestData.mutasiList) || loadLocalState().mutasi || [];
-      const opname = getAllOpnameHistoryItems(allRecords).filter(m => isWithinHistoryDateRange(m.waktu));
-      const mutasi = getAllMutasiItems(allRecords).filter(m => isWithinHistoryDateRange(m.waktu));
-      const allProd = getRegisteredProducts();
-      const notifDesc = 'Ringkasan kartu stok, catatan opname & mutasi barang';
+function eksporStokPDF() {
+  const prod = getFilteredStockList();
+  const allRecords = (latestData && latestData.mutasiList) || loadLocalState().mutasi || [];
+  const opname = getAllOpnameHistoryItems(allRecords).filter(m => isWithinHistoryDateRange(m.waktu));
+  const mutasi = getAllMutasiItems(allRecords).filter(m => isWithinHistoryDateRange(m.waktu));
+  const allProd = getRegisteredProducts();
+  const notifDesc = 'Ringkasan kartu stok, riwayat cek stok fisik & keluar-masuk barang';
 
-      const summaryItems = [
-        { label: 'Total Barang', value: fmtNum(prod.length) },
-        { label: 'Stok Aman', value: fmtNum(prod.filter(p => getStockStatus(p) === 'Aman').length) },
-        { label: 'Stok Menipis', value: fmtNum(prod.filter(p => getStockStatus(p) === 'Menipis').length) },
-        { label: 'Stok Habis', value: fmtNum(prod.filter(p => getStockStatus(p) === 'Habis').length) }
-      ];
+  const totalStok = prod.reduce((sum, p) => sum + Number(p.stokSistem || 0), 0);
+  const totalNilaiModal = prod.reduce((sum, p) => sum + (Number(p.hargaModal || 0) * Number(p.stokSistem || 0)), 0);
+  const totalNilaiJual = prod.reduce((sum, p) => sum + (Number(p.hargaJual || 0) * Number(p.stokSistem || 0)), 0);
 
-      const prodRows = prod.map(p => `
-        <tr>
-          <td><b>${escapeHtml(p.kodeBarang)}</b></td>
-          <td class="t-left">${escapeHtml(p.namaBarang)}</td>
-          <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
-          <td>${escapeHtml(p.satuan || 'unit')}</td>
-          <td class="t-num">${fmt(p.hargaModal)}</td>
-          <td class="t-num">${fmt(p.hargaJual)}</td>
-          <td class="t-num"><b>${fmtNum(p.stokSistem)}</b></td>
-          <td class="t-num">${fmtNum(p.batasMinimum)}</td>
-          <td>${escapeHtml(getStockStatus(p))}</td>
-        </tr>
-      `).join('');
+  const summaryItems = [
+    { label: 'Total Barang', value: fmtNum(prod.length) },
+    { label: 'Stok Aman', value: fmtNum(prod.filter(p => getStockStatus(p) === 'Aman').length) },
+    { label: 'Stok Menipis', value: fmtNum(prod.filter(p => getStockStatus(p) === 'Menipis').length) },
+    { label: 'Stok Habis', value: fmtNum(prod.filter(p => getStockStatus(p) === 'Habis').length) }
+  ];
 
-      const opnameRows = opname.map(m => {
-        const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, allProd);
-        return `
-          <tr>
-            <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
-            <td><b>${escapeHtml(m.kodeBarang)}</b></td>
-            <td class="t-left"><b>${escapeHtml(namaBrg)}</b></td>
-            <td class="t-num">${fmtNum(m.perubahan)}</td>
-            <td class="t-num">${fmtNum(m.stokAkhir)}</td>
-            <td class="t-left t-wrap">${escapeHtml(m.keterangan)}</td>
-          </tr>
-        `;
-      }).join('');
+  const prodRows = prod.map(p => `
+    <tr>
+      <td><b>${escapeHtml(p.kodeBarang)}</b></td>
+      <td class="t-left">${escapeHtml(p.namaBarang)}</td>
+      <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
+      <td>${escapeHtml(p.satuan || 'unit')}</td>
+      <td class="t-num">${fmt(p.hargaModal)}</td>
+      <td class="t-num">${fmt(p.hargaJual)}</td>
+      <td class="t-num"><b>${fmtNum(p.stokSistem)}</b></td>
+      <td class="t-num">${fmtNum(p.batasMinimum)}</td>
+      <td>${escapeHtml(getStockStatus(p))}</td>
+    </tr>
+  `).join('');
 
-      const mutasiRows = mutasi.map(m => {
-        const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, allProd);
-        return `
-          <tr>
-            <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
-            <td><b>${escapeHtml(m.kodeBarang)}</b></td>
-            <td class="t-left"><b>${escapeHtml(namaBrg)}</b></td>
-            <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
-            <td class="t-num">${fmtNum(m.perubahan)}</td>
-            <td class="t-num">${fmtNum(m.stokAkhir)}</td>
-            <td class="t-left t-wrap">${escapeHtml(m.keterangan)}</td>
-          </tr>
-        `;
-      }).join('');
+  const prodTotalRow = prod.length ? `
+    <tr class="pdf-total-row">
+      <td colspan="4">Total</td>
+      <td class="t-num">${fmt(totalNilaiModal)}</td>
+      <td class="t-num">${fmt(totalNilaiJual)}</td>
+      <td class="t-num">${fmtNum(totalStok)}</td>
+      <td colspan="2">${fmtNum(prod.length)} Jenis</td>
+    </tr>
+  ` : '';
 
-      const tablesHtml = `
-        <h3 class="sec-head">Kartu Stok</h3>
-        <table>
-          <thead>
-            <tr><th>Kode</th><th>Nama Barang</th><th>Kategori</th><th>Satuan</th><th>Modal</th><th>Jual</th><th>Stok</th><th>Min</th><th>Status</th></tr>
-          </thead>
-          <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}</tbody>
-        </table>
-                <h3 class="sec-head">Riwayat Cek Stok Fisik</h3>
-        <table>
-          <thead>
-            <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Selisih</th><th>Stok Fisik</th><th>Catatan</th></tr>
-          </thead>
-          <tbody>${opnameRows || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody>
-        </table>
-        <h3 class="sec-head">Riwayat Keluar-Masuk Barang</h3>
-        <table>
-          <thead>
-            <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Jenis</th><th>Perubahan</th><th>Stok Akhir</th><th>Keterangan</th></tr>
-          </thead>
-          <tbody>${mutasiRows || '<tr><td colspan="7">Tidak ada data</td></tr>'}</tbody>
-        </table>
-      `;
-      openSimplePdfReport('Laporan Stok Barang', summaryItems, tablesHtml, getActivePeriodLabel());
-      showExportNotification('Laporan PDF', notifDesc);
-    }
+  const opnameRows = opname.map(m => {
+    const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, allProd);
+    return `
+      <tr>
+        <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
+        <td><b>${escapeHtml(m.kodeBarang)}</b></td>
+        <td class="t-left"><b>${escapeHtml(namaBrg)}</b></td>
+        <td class="t-num">${fmtNum(m.perubahan)}</td>
+        <td class="t-num">${fmtNum(m.stokAkhir)}</td>
+        <td class="t-left t-wrap">${escapeHtml(m.keterangan)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const mutasiRows = mutasi.map(m => {
+    const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, allProd);
+    return `
+      <tr>
+        <td>${escapeHtml(formatDateTimeID(m.waktu))}</td>
+        <td><b>${escapeHtml(m.kodeBarang)}</b></td>
+        <td class="t-left"><b>${escapeHtml(namaBrg)}</b></td>
+        <td>${escapeHtml(formatMutasiJenis(m.jenis))}</td>
+        <td class="t-num">${fmtNum(m.perubahan)}</td>
+        <td class="t-num">${fmtNum(m.stokAkhir)}</td>
+        <td class="t-left t-wrap">${escapeHtml(m.keterangan)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const tablesHtml = `
+    <h3 class="sec-head">Kartu Stok</h3>
+    <table>
+      <thead>
+        <tr><th>Kode</th><th>Nama Barang</th><th>Kategori</th><th>Satuan</th><th>Modal</th><th>Jual</th><th>Stok</th><th>Min</th><th>Status</th></tr>
+      </thead>
+      <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}${prodTotalRow}</tbody>
+    </table>
+    <h3 class="sec-head">Riwayat Cek Stok Fisik</h3>
+    <table>
+      <thead>
+        <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Selisih</th><th>Stok Fisik</th><th>Catatan</th></tr>
+      </thead>
+      <tbody>${opnameRows || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody>
+    </table>
+    <h3 class="sec-head">Riwayat Keluar-Masuk Barang</h3>
+    <table>
+      <thead>
+        <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Jenis</th><th>Perubahan</th><th>Stok Akhir</th><th>Keterangan</th></tr>
+      </thead>
+      <tbody>${mutasiRows || '<tr><td colspan="7">Tidak ada data</td></tr>'}</tbody>
+    </table>
+  `;
+  openSimplePdfReport('Laporan Stok Barang', summaryItems, tablesHtml, getActivePeriodLabel());
+  showExportNotification('Laporan PDF', notifDesc);
+}
        function eksporBackupExcel() {
       const st = loadLocalState();
       const s = (latestData && latestData.summary) || {};
