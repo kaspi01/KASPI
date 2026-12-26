@@ -5385,6 +5385,128 @@ function saveLocalState(st) {
       openSimplePdfReport('Laporan Stok Barang', summaryItems, tablesHtml, getActivePeriodLabel());
       showExportNotification('Laporan PDF', notifDesc);
     }
+       function eksporBackupExcel() {
+      const st = loadLocalState();
+      const s = (latestData && latestData.summary) || {};
+      const trxAll = st.transaksi || [];
+      const validTrx = trxAll.filter(t => !t.dibatalkan);
+      const prod = st.produk || [];
+      const filename = `KASPI_Laporan_Usaha_${todayISO()}.xls`;
+      const notifDesc = 'Rekap ringkasan usaha, transaksi & piutang, serta stok barang';
+
+      const trxRows = trxAll.map(t => `
+        <tr>
+          <td>${escapeHtml(t.idTransaksi)}</td>
+          <td>${escapeHtml(formatDateID(t.tanggal))}</td>
+          <td class="t-left">${escapeHtml(t.pelanggan)}</td>
+          <td>${escapeHtml(t.noWa || '-')}</td>
+          <td class="t-left">${escapeHtml(t.namaBarang)}</td>
+          <td class="t-center">${fmtNum(t.qty)}</td>
+          <td>${escapeHtml(t.metodeBayar || '-')}</td>
+          <td class="t-num">${fmtNum(t.totalPenjualan)}</td>
+          <td class="t-num">${fmtNum(t.labaBersih)}</td>
+          <td class="t-num">${fmtNum(t.sisaPiutang)}</td>
+          <td>${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
+        </tr>
+      `).join('');
+
+      const trxTotalRow = trxAll.length ? `
+        <tr class="total-row">
+          <td colspan="5">Total</td>
+          <td class="t-center">${fmtNum(validTrx.reduce((a, t) => a + Number(t.qty || 0), 0))}</td>
+          <td></td>
+          <td class="t-num">${fmtNum(validTrx.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0))}</td>
+          <td class="t-num">${fmtNum(validTrx.reduce((a, t) => a + Number(t.labaBersih || 0), 0))}</td>
+          <td class="t-num">${fmtNum(validTrx.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0))}</td>
+          <td></td>
+        </tr>
+      ` : '';
+
+      const prodRows = prod.map(p => `
+        <tr>
+          <td>${escapeHtml(p.kodeBarang)}</td>
+          <td class="t-left">${escapeHtml(p.namaBarang)}</td>
+          <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
+          <td>${escapeHtml(p.satuan || 'unit')}</td>
+          <td class="t-num">${fmtNum(p.hargaModal)}</td>
+          <td class="t-num">${fmtNum(p.hargaJual)}</td>
+          <td class="t-num">${fmtNum(p.stokSistem)}</td>
+          <td class="t-num">${fmtNum(p.batasMinimum)}</td>
+          <td>${escapeHtml(getStockStatus(p))}</td>
+        </tr>
+      `).join('');
+
+      const prodTotalRow = prod.length ? `
+        <tr class="total-row">
+          <td colspan="6">Total Stok Fisik</td>
+          <td class="t-num">${fmtNum(prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0))}</td>
+          <td colspan="2"></td>
+        </tr>
+      ` : '';
+
+      const htmlDoc = wrapSimpleExcel(
+        'Laporan Usaha KASPI',
+        `
+          <div class="sec">Ringkasan Utama</div>
+          <table class="centered-table" align="left">
+            <thead>
+              <tr><th>Keterangan</th><th>Jumlah (Rp)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${fmtNum(s.totalPenjualan)}</td></tr>
+              <tr><td class="t-left">Modal Barang</td><td class="t-num">${fmtNum(s.totalModal)}</td></tr>
+              <tr><td class="t-left">Biaya Harian</td><td class="t-num">${fmtNum(s.totalBiayaOps)}</td></tr>
+              <tr><td class="t-left">Laba Bersih</td><td class="t-num">${fmtNum(s.totalLabaBersih)}</td></tr>
+              <tr><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-num">${fmtNum(s.totalPiutangAktif)}</td></tr>
+              <tr class="total-row"><td class="t-left">Uang Kas Tercatat</td><td class="t-num">${fmtNum(s.estimasiKasBersih)}</td></tr>
+            </tbody>
+          </table>
+          <div class="row-spacer">&nbsp;</div>
+          <div class="sec">Transaksi & Piutang</div>
+          <table class="full-table" align="left">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Tanggal</th>
+                <th>Pelanggan</th>
+                <th>No. WA</th>
+                <th>Barang</th>
+                <th>Qty</th>
+                <th>Pembayaran</th>
+                <th>Total (Rp)</th>
+                <th>Laba Bersih (Rp)</th>
+                <th>Sisa Piutang (Rp)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>${trxRows || '<tr><td colspan="11">Tidak ada data</td></tr>'}${trxTotalRow}</tbody>
+          </table>
+          <div class="row-spacer">&nbsp;</div>
+          <div class="sec">Stok Barang</div>
+          <table class="full-table" align="left">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Nama Barang</th>
+                <th>Kategori</th>
+                <th>Satuan</th>
+                <th>Harga Modal (Rp)</th>
+                <th>Harga Jual (Rp)</th>
+                <th>Stok</th>
+                <th>Batas Min</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}${prodTotalRow}</tbody>
+          </table>
+        `,
+        getActivePeriodLabel()
+      );
+
+      triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
+      showExportNotification('Laporan Usaha (.xls)', notifDesc);
+    }
+
    function eksporBackupPDF() {
   const st = loadLocalState();
   const s = (latestData && latestData.summary) || {};
