@@ -6324,19 +6324,25 @@ function eksporResetBackupPDF() {
     }
 
         function sendWhatsAppReminder(idTrx) {
-      const st = loadLocalState();
-      const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
-      if (!trx) return;
-      let wa = String(trx.noWa || '').replace(/\D/g, '');
-      if (!wa) {
-        alert('Nomor WhatsApp pelanggan belum diisi pada transaksi ini.');
-        return;
-      }
-      if (wa.startsWith('0')) wa = '62' + wa.slice(1);
-      const tempoText = trx.jatuhTempo ? ` (jatuh tempo ${formatDateID(trx.jatuhTempo)})` : '';
-      const pesan = `Halo Kak ${trx.pelanggan}, sekadar mengingatkan tagihan belanja (${trx.idTransaksi} - ${trx.namaBarang}) dengan sisa pembayaran sebesar ${fmt(trx.sisaPiutang)}${tempoText}. Terima kasih.`;
-      window.open('https://api.whatsapp.com/send?phone=' + wa + '&text=' + encodeURIComponent(pesan), '_blank');
-    }
+  const st = loadLocalState();
+  const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
+  if (!trx) return;
+  let wa = String(trx.noWa || '').replace(/\D/g, '');
+  if (!wa) {
+    alert('Nomor WhatsApp pelanggan belum diisi pada transaksi ini.');
+    return;
+  }
+  if (wa.startsWith('0')) wa = '62' + wa.slice(1);
+
+  // Sapaan otomatis menyesuaikan nama pelanggan
+  const namaPelanggan = String(trx.pelanggan || '').trim();
+  const sudahAdaSapaan = /^(pak|bapak|bu|ibu|mas|mbak|kak|kakak|bang|abang|om|tante|koh|ci|cik|koh|pt|cv|toko|ud|bengkel|warung)\b/i.test(namaPelanggan);
+  const sapaan = sudahAdaSapaan ? `Halo ${namaPelanggan}` : `Halo ${namaPelanggan || 'Pelanggan'}`;
+
+  const tempoText = trx.jatuhTempo ? ` (jatuh tempo ${formatDateID(trx.jatuhTempo)})` : '';
+  const pesan = `${sapaan}, sekadar mengingatkan tagihan belanja (${trx.idTransaksi} - ${trx.namaBarang}) dengan sisa pembayaran sebesar ${fmt(trx.sisaPiutang)}${tempoText}. Terima kasih.`;
+  window.open('https://whatsapp.com' + wa + '&text=' + encodeURIComponent(pesan), '_blank');
+}
 
     const _renderDashboardAsli = renderDashboard;
     renderDashboard = function(res) {
