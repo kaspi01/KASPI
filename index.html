@@ -6359,7 +6359,6 @@ function sendWhatsAppReminder(idTrx) {
   const st = loadLocalState();
   const trx = (st.transaksi || []).find(t => t.idTransaksi === idTrx);
   if (!trx) return;
-
   let wa = String(trx.noWa || '').replace(/\D/g, '');
   if (!wa) {
     alert('Nomor WhatsApp pelanggan belum diisi pada transaksi ini.');
@@ -6367,14 +6366,9 @@ function sendWhatsAppReminder(idTrx) {
   }
   if (wa.startsWith('0')) wa = '62' + wa.slice(1);
 
-  const greeting = buildWaGreeting(trx.pelanggan);
-  const isOverdue = Boolean(trx.jatuhTempo && trx.jatuhTempo <= todayISO());
+  const sapaan = formatSapaanPelanggan(trx.pelanggan);
   const tempoText = trx.jatuhTempo ? ` (jatuh tempo ${formatDateID(trx.jatuhTempo)})` : '';
-
-  const pesan = isOverdue
-    ? `${greeting}, izin menginformasikan bahwa tagihan pesanan ${trx.idTransaksi} (${trx.namaBarang}) sudah melewati jatuh tempo${tempoText} dengan sisa ${fmt(trx.sisaPiutang)}. Jika sudah transfer, boleh kabari ya. Terima kasih.`
-    : `${greeting}, sekadar mengingatkan tagihan pesanan ${trx.idTransaksi} (${trx.namaBarang}) dengan sisa pembayaran ${fmt(trx.sisaPiutang)}${tempoText}. Terima kasih.`;
-
+  const pesan = `Halo ${sapaan}, sekadar mengingatkan tagihan belanja (${trx.idTransaksi} - ${trx.namaBarang}) dengan sisa pembayaran sebesar ${fmt(trx.sisaPiutang)}${tempoText}. Terima kasih.`;
   window.open('https://api.whatsapp.com/send?phone=' + wa + '&text=' + encodeURIComponent(pesan), '_blank');
 }
 
