@@ -7117,6 +7117,383 @@ rapikanFormTransaksiProdukJadi();
 </script>
 <script>
 (function () {
+  function excelColGroup(widths) {
+    return '<colgroup>' + widths.map(function (w) {
+      return '<col width="' + Number(w) + '" style="mso-width-source:userset;width:' + Number(w) + 'pt;">';
+    }).join('') + '</colgroup>';
+  }
+
+  function excelNum(val) {
+    var n = Number(val || 0);
+    return '<td class="t-num xls-num">' + fmtNum(n) + '</td>';
+  }
+
+  function excelText(val, cls) {
+    return '<td class="' + (cls || 't-center') + ' xls-txt">' + escapeHtml(val == null || val === '' ? '-' : val) + '</td>';
+  }
+
+  function excelSection(title, subtitle) {
+    return '' +
+      '<div class="sec-wrap">' +
+        '<div class="sec">' + escapeHtml(title) + '</div>' +
+        (subtitle ? '<div class="sec-sub">' + escapeHtml(subtitle) + '</div>' : '') +
+      '</div>';
+  }
+
+  function excelKpiStrip(items) {
+    var ths = items.map(function (it) {
+      return '<th class="kpi-th">' + escapeHtml(it.label) + '</th>';
+    }).join('');
+    var tds = items.map(function (it) {
+      return '<td class="kpi-td">' + escapeHtml(it.value) + '</td>';
+    }).join('');
+    return '' +
+      '<table class="kpi-table">' +
+        excelColGroup(items.map(function () { return 155; })) +
+        '<thead><tr>' + ths + '</tr></thead>' +
+        '<tbody><tr>' + tds + '</tr></tbody>' +
+      '</table>' +
+      '<div class="row-spacer">&nbsp;</div>';
+  }
+
+  function buildSummaryTable(s) {
+    return '' +
+      excelSection('Ringkasan Utama', 'Posisi kas, beban, laba bersih, dan piutang') +
+      '<table class="summary-table">' +
+        excelColGroup([260, 150]) +
+        '<thead><tr><th>Keterangan</th><th>Jumlah (Rp)</th></tr></thead>' +
+        '<tbody>' +
+          '<tr><td class="t-left">Uang Masuk Penjualan</td>' + excelNum(s.totalPenjualan) + '</tr>' +
+          '<tr class="zebra"><td class="t-left">Modal Barang</td>' + excelNum(s.totalModal) + '</tr>' +
+          '<tr><td class="t-left">Biaya Harian</td>' + excelNum(s.totalBiayaOps) + '</tr>' +
+          '<tr class="zebra"><td class="t-left">Laba Bersih</td>' + excelNum(s.totalLabaBersih) + '</tr>' +
+          '<tr><td class="t-left">Belum Dibayar (Piutang)</td>' + excelNum(s.totalPiutangAktif) + '</tr>' +
+          '<tr class="total-row"><td class="t-left">Uang Kas Tercatat</td>' + excelNum(s.estimasiKasBersih) + '</tr>' +
+        '</tbody>' +
+      '</table>';
+  }
+
+  function buildTrxTable(trxAll, validTrx) {
+    var rows = trxAll.map(function (t, i) {
+      var z = i % 2 === 1 ? ' class="zebra"' : '';
+      return '<tr' + z + '>' +
+        excelText(t.idTransaksi, 't-center') +
+        excelText(formatDateID(t.tanggal), 't-center') +
+        excelText(t.pelanggan, 't-left') +
+        excelText(t.noWa || '-', 't-center') +
+        excelText(t.namaBarang, 't-left') +
+        '<td class="t-center xls-num">' + fmtNum(t.qty) + '</td>' +
+        excelText(t.metodeBayar || '-', 't-center') +
+        excelNum(t.totalPenjualan) +
+        excelNum(t.labaBersih) +
+        excelNum(t.sisaPiutang) +
+        excelText(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang, 't-center') +
+      '</tr>';
+    }).join('');
+
+    var totalRow = trxAll.length ? (
+      '<tr class="total-row">' +
+        '<td colspan="5" class="t-left">Total (' + fmtNum(validTrx.length) + ' transaksi aktif)</td>' +
+        '<td class="t-center xls-num">' + fmtNum(validTrx.reduce(function (a, t) { return a + Number(t.qty || 0); }, 0)) + '</td>' +
+        '<td class="t-center">-</td>' +
+        excelNum(validTrx.reduce(function (a, t) { return a + Number(t.totalPenjualan || 0); }, 0)) +
+        excelNum(validTrx.reduce(function (a, t) { return a + Number(t.labaBersih || 0); }, 0)) +
+        excelNum(validTrx.reduce(function (a, t) { return a + Number(t.sisaPiutang || 0); }, 0)) +
+        '<td class="t-center">-</td>' +
+      '</tr>'
+    ) : '';
+
+    return '' +
+      excelSection('Transaksi & Piutang', 'Rekap penjualan, laba bersih, sisa piutang, dan status bayar') +
+      '<table class="data-table">' +
+        excelColGroup([105, 95, 175, 115, 220, 65, 95, 125, 125, 125, 105]) +
+        '<thead><tr>' +
+          '<th>ID</th><th>Tanggal</th><th>Pelanggan</th><th>No. WA</th><th>Barang</th>' +
+          '<th>Qty</th><th>Pembayaran</th><th>Total (Rp)</th><th>Laba Bersih (Rp)</th>' +
+          '<th>Sisa Piutang (Rp)</th><th>Status</th>' +
+        '</tr></thead>' +
+        '<tbody>' + (rows || '<tr><td colspan="11" class="t-center">Tidak ada data</td></tr>') + totalRow + '</tbody>' +
+      '</table>';
+  }
+
+  function buildProdTable(prod, includeTotal) {
+    var rows = prod.map(function (p, i) {
+      var z = i % 2 === 1 ? ' class="zebra"' : '';
+      return '<tr' + z + '>' +
+        excelText(p.kodeBarang, 't-center') +
+        excelText(p.namaBarang, 't-left') +
+        excelText(p.kategori || 'Umum', 't-center') +
+        excelText(p.satuan || 'unit', 't-center') +
+        excelNum(p.hargaModal) +
+        excelNum(p.hargaJual) +
+        '<td class="t-num xls-num">' + fmtNum(p.stokSistem) + '</td>' +
+        '<td class="t-num xls-num">' + fmtNum(p.batasMinimum) + '</td>' +
+        excelText(getStockStatus(p), 't-center') +
+      '</tr>';
+    }).join('');
+
+    var totalRow = (includeTotal && prod.length) ? (
+      '<tr class="total-row">' +
+        '<td colspan="6" class="t-left">Total Stok Fisik</td>' +
+        '<td class="t-num xls-num">' + fmtNum(prod.reduce(function (a, p) { return a + Number(p.stokSistem || 0); }, 0)) + '</td>' +
+        '<td colspan="2" class="t-center">-</td>' +
+      '</tr>'
+    ) : '';
+
+    return '' +
+      excelSection('Kartu Stok Barang', 'Harga modal, harga jual, stok sistem, batas minimum, dan status') +
+      '<table class="data-table">' +
+        excelColGroup([105, 230, 120, 80, 120, 120, 90, 90, 100]) +
+        '<thead><tr>' +
+          '<th>Kode</th><th>Nama Barang</th><th>Kategori</th><th>Satuan</th>' +
+          '<th>Harga Modal (Rp)</th><th>Harga Jual (Rp)</th><th>Stok</th><th>Batas Min</th><th>Status</th>' +
+        '</tr></thead>' +
+        '<tbody>' + (rows || '<tr><td colspan="9" class="t-center">Tidak ada data</td></tr>') + totalRow + '</tbody>' +
+      '</table>';
+  }
+
+  function buildOpnameTable(opname, allProd) {
+    var rows = opname.map(function (m, i) {
+      var z = i % 2 === 1 ? ' class="zebra"' : '';
+      var namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, allProd);
+      return '<tr' + z + '>' +
+        excelText(formatDateTimeID(m.waktu), 't-center') +
+        excelText(m.kodeBarang, 't-center') +
+        excelText(namaBrg, 't-left') +
+        '<td class="t-num xls-num">' + fmtNum(m.perubahan) + '</td>' +
+        '<td class="t-num xls-num">' + fmtNum(m.stokAkhir) + '</td>' +
+        excelText(m.keterangan, 't-left') +
+      '</tr>';
+    }).join('');
+
+    return '' +
+      excelSection('Catatan Opname Stok', 'Selisih hasil pengecekan fisik dan catatan') +
+      '<table class="data-table">' +
+        excelColGroup([130, 105, 210, 95, 95, 270]) +
+        '<thead><tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Selisih</th><th>Stok Fisik</th><th>Catatan</th></tr></thead>' +
+        '<tbody>' + (rows || '<tr><td colspan="6" class="t-center">Tidak ada data</td></tr>') + '</tbody>' +
+      '</table>';
+  }
+
+  function buildMutasiTable(mutasi, allProd) {
+    var rows = mutasi.map(function (m, i) {
+      var z = i % 2 === 1 ? ' class="zebra"' : '';
+      var namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, allProd);
+      return '<tr' + z + '>' +
+        excelText(formatDateTimeID(m.waktu), 't-center') +
+        excelText(m.kodeBarang, 't-center') +
+        excelText(namaBrg, 't-left') +
+        excelText(formatMutasiJenis(m.jenis), 't-center') +
+        '<td class="t-num xls-num">' + fmtNum(m.perubahan) + '</td>' +
+        '<td class="t-num xls-num">' + fmtNum(m.stokAkhir) + '</td>' +
+        excelText(m.keterangan, 't-left') +
+      '</tr>';
+    }).join('');
+
+    return '' +
+      excelSection('Riwayat Mutasi Stok', 'Pergerakan barang masuk, keluar, dan koreksi') +
+      '<table class="data-table">' +
+        excelColGroup([130, 105, 200, 125, 95, 95, 270]) +
+        '<thead><tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Jenis</th><th>Perubahan</th><th>Stok Akhir</th><th>Keterangan</th></tr></thead>' +
+        '<tbody>' + (rows || '<tr><td colspan="7" class="t-center">Tidak ada data</td></tr>') + '</tbody>' +
+      '</table>';
+  }
+
+  window.wrapSimpleExcel = function (title, bodyHtml, periodText) {
+    var periodLabel = periodText !== undefined ? periodText : getActivePeriodLabel();
+    var printedAt = formatPrintTimestampID(new Date());
+    return '' +
+      '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+            'xmlns:x="urn:schemas-microsoft-com:office:excel" ' +
+            'xmlns="http://www.w3.org/TR/REC-html40">' +
+      '<head>' +
+        '<meta http-equiv="Content-Type" content="text/html; charset=utf-8">' +
+        '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>' +
+          '<x:Name>Laporan KASPI</x:Name>' +
+          '<x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>' +
+        '</x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->' +
+        '<style>' +
+          'body { font-family: Calibri, Arial, sans-serif; font-size: 10.5pt; color: #0f172a; margin: 14pt; }' +
+          '.banner { background: #0f172a; color: #ffffff; padding: 12pt 14pt; border-bottom: 3pt solid #2563eb; }' +
+          '.banner-title { font-size: 15pt; font-weight: 700; margin: 0 0 3pt; }' +
+          '.banner-meta { font-size: 9.5pt; color: #cbd5e1; margin: 0; }' +
+          '.title-spacer, .row-spacer { height: 14pt; line-height: 14pt; font-size: 10pt; }' +
+          '.sec-wrap { margin-top: 10pt; margin-bottom: 6pt; }' +
+          '.sec { font-size: 11.5pt; font-weight: 700; color: #0f172a; border-left: 4pt solid #2563eb; padding-left: 7pt; }' +
+          '.sec-sub { font-size: 9pt; color: #64748b; padding-left: 11pt; margin-top: 1pt; }' +
+          'table { border-collapse: collapse; mso-displayed-currency: "Rp"; }' +
+          '.kpi-table th { background: #eff6ff; color: #1e3a8a; font-size: 9.5pt; font-weight: 700; border: 0.75pt solid #bfdbfe; padding: 6pt 10pt; text-align: center; }' +
+          '.kpi-table td { background: #ffffff; color: #0f172a; font-size: 11pt; font-weight: 700; border: 0.75pt solid #cbd5e1; padding: 7pt 10pt; text-align: center; }' +
+          'th { background: #1e293b; color: #ffffff; font-size: 9.5pt; font-weight: 700; border: 0.75pt solid #0f172a; padding: 7pt 9pt; text-align: center; vertical-align: middle; white-space: nowrap; }' +
+          'td { font-size: 10pt; border: 0.75pt solid #cbd5e1; padding: 6.5pt 9pt; vertical-align: middle; mso-data-placement: same-cell; }' +
+          'tr.zebra td { background: #f8fafc; }' +
+          'tr.total-row td { background: #e2e8f0; color: #0f172a; font-weight: 700; border-top: 1.5pt solid #0f172a; border-bottom: 1.5pt solid #0f172a; }' +
+          '.t-left { text-align: left; }' +
+          '.t-center { text-align: center; }' +
+          '.t-num { text-align: right; }' +
+          '.xls-num { mso-number-format: "#,##0"; }' +
+          '.xls-txt { mso-number-format: "\\@"; }' +
+          '.footer-note { margin-top: 14pt; font-size: 8.5pt; color: #64748b; }' +
+        '</style>' +
+      '</head>' +
+      '<body>' +
+        '<div class="banner">' +
+          '<div class="banner-title">KASPI — ' + escapeHtml(title) + '</div>' +
+          '<div class="banner-meta">' + escapeHtml(periodLabel || 'Periode: Semua Waktu') + ' &nbsp;|&nbsp; Dicetak: ' + escapeHtml(printedAt) + '</div>' +
+        '</div>' +
+        '<div class="title-spacer">&nbsp;</div>' +
+        bodyHtml +
+        '<div class="footer-note">Catatan: Disimpan dalam format Excel (.xls) dengan perataan kolom otomatis.</div>' +
+      '</body></html>';
+  };
+
+  window.eksporRingkasanExcel = function () {
+    var s = (latestData && latestData.summary) || {};
+    var daily = [].concat((latestData && latestData.dailyCashflow) || [])
+      .sort(function (a, b) { return String(a.tanggal).localeCompare(String(b.tanggal)); });
+    var dailyRows = daily.map(function (d, i) {
+      return '<tr' + (i % 2 === 1 ? ' class="zebra"' : '') + '>' +
+        excelText(formatDateID(d.tanggal), 't-center') +
+        excelNum(d.penjualan) +
+        excelNum(d.modal) +
+        excelNum(d.biayaOps) +
+        excelNum(d.labaBersih) +
+      '</tr>';
+    }).join('');
+    var totalRow = daily.length ? (
+      '<tr class="total-row">' +
+        '<td class="t-left">Total</td>' +
+        excelNum(daily.reduce(function (a, b) { return a + Number(b.penjualan || 0); }, 0)) +
+        excelNum(daily.reduce(function (a, b) { return a + Number(b.modal || 0); }, 0)) +
+        excelNum(daily.reduce(function (a, b) { return a + Number(b.biayaOps || 0); }, 0)) +
+        excelNum(daily.reduce(function (a, b) { return a + Number(b.labaBersih || 0); }, 0)) +
+      '</tr>'
+    ) : '';
+    var htmlDoc = window.wrapSimpleExcel(
+      'Laporan Keuangan',
+      excelKpiStrip([
+        { label: 'Uang Masuk', value: fmt(s.totalPenjualan) },
+        { label: 'Laba Bersih', value: fmt(s.totalLabaBersih) },
+        { label: 'Piutang Aktif', value: fmt(s.totalPiutangAktif) },
+        { label: 'Kas Tercatat', value: fmt(s.estimasiKasBersih) }
+      ]) +
+      buildSummaryTable(s) +
+      '<div class="row-spacer">&nbsp;</div>' +
+      excelSection('Rekap Harian', 'Rincian uang masuk, modal, biaya harian, dan laba bersih per tanggal') +
+      '<table class="data-table">' +
+        excelColGroup([115, 135, 135, 135, 135]) +
+        '<thead><tr><th>Tanggal</th><th>Uang Masuk (Rp)</th><th>Modal (Rp)</th><th>Biaya Harian (Rp)</th><th>Laba Bersih (Rp)</th></tr></thead>' +
+        '<tbody>' + (dailyRows || '<tr><td colspan="5" class="t-center">Tidak ada data</td></tr>') + totalRow + '</tbody>' +
+      '</table>'
+    );
+    triggerDownload(htmlDoc, 'KASPI_Laporan_Keuangan_' + todayISO() + '.xls', 'application/vnd.ms-excel;charset=utf-8;');
+    showExportNotification('Laporan Excel (.xls)', 'Ringkasan arus kas, laba bersih, piutang & rekap harian');
+  };
+
+  window.eksporTransaksiExcel = function () {
+    var trx = (latestData && latestData.transaksiList) || [];
+    var validTrx = trx.filter(function (t) { return !t.dibatalkan; });
+    var htmlDoc = window.wrapSimpleExcel(
+      'Laporan Transaksi & Piutang',
+      excelKpiStrip([
+        { label: 'Transaksi Aktif', value: fmtNum(validTrx.length) },
+        { label: 'Total Penjualan', value: fmt(validTrx.reduce(function (a, t) { return a + Number(t.totalPenjualan || 0); }, 0)) },
+        { label: 'Laba Bersih', value: fmt(validTrx.reduce(function (a, t) { return a + Number(t.labaBersih || 0); }, 0)) },
+        { label: 'Sisa Piutang', value: fmt(validTrx.reduce(function (a, t) { return a + Number(t.sisaPiutang || 0); }, 0)) }
+      ]) +
+      buildTrxTable(trx, validTrx)
+    );
+    triggerDownload(htmlDoc, 'KASPI_Laporan_Transaksi_' + todayISO() + '.xls', 'application/vnd.ms-excel;charset=utf-8;');
+    showExportNotification('Laporan Excel (.xls)', 'Rekap penjualan, laba bersih, piutang & status pembayaran');
+  };
+
+  window.eksporStokExcel = function () {
+    var prod = getFilteredStockList();
+    var allRecords = (latestData && latestData.mutasiList) || loadLocalState().mutasi || [];
+    var opname = getAllOpnameHistoryItems(allRecords).filter(function (m) { return isWithinHistoryDateRange(m.waktu); });
+    var mutasi = getAllMutasiItems(allRecords).filter(function (m) { return isWithinHistoryDateRange(m.waktu); });
+    var allProd = getRegisteredProducts();
+    var htmlDoc = window.wrapSimpleExcel(
+      'Laporan Stok Barang',
+      excelKpiStrip([
+        { label: 'Total Barang', value: fmtNum(prod.length) },
+        { label: 'Aman', value: fmtNum(prod.filter(function (p) { return getStockStatus(p) === 'Aman'; }).length) },
+        { label: 'Menipis', value: fmtNum(prod.filter(function (p) { return getStockStatus(p) === 'Menipis'; }).length) },
+        { label: 'Habis', value: fmtNum(prod.filter(function (p) { return getStockStatus(p) === 'Habis'; }).length) }
+      ]) +
+      buildProdTable(prod, true) +
+      '<div class="row-spacer">&nbsp;</div>' +
+      buildOpnameTable(opname, allProd) +
+      '<div class="row-spacer">&nbsp;</div>' +
+      buildMutasiTable(mutasi, allProd)
+    );
+    triggerDownload(htmlDoc, 'KASPI_Laporan_Stok_' + todayISO() + '.xls', 'application/vnd.ms-excel;charset=utf-8;');
+    showExportNotification('Laporan Excel (.xls)', 'Ringkasan kartu stok, catatan opname & mutasi barang');
+  };
+
+  window.eksporBackupExcel = function () {
+    var st = loadLocalState();
+    var s = (latestData && latestData.summary) || {};
+    var trxAll = st.transaksi || [];
+    var validTrx = trxAll.filter(function (t) { return !t.dibatalkan; });
+    var prod = st.produk || [];
+    var htmlDoc = window.wrapSimpleExcel(
+      'Laporan Usaha KASPI',
+      buildSummaryTable(s) +
+      '<div class="row-spacer">&nbsp;</div>' +
+      buildTrxTable(trxAll, validTrx) +
+      '<div class="row-spacer">&nbsp;</div>' +
+      buildProdTable(prod, true)
+    );
+    triggerDownload(htmlDoc, 'KASPI_Laporan_Usaha_' + todayISO() + '.xls', 'application/vnd.ms-excel;charset=utf-8;');
+    showExportNotification('Laporan Usaha (.xls)', 'Rekap ringkasan usaha, transaksi & piutang, serta stok barang');
+  };
+
+  window.eksporResetBackupExcel = function () {
+    var st = loadLocalState();
+    var s = (latestData && latestData.summary) || {};
+    var trxAll = st.transaksi || [];
+    var validTrx = trxAll.filter(function (t) { return !t.dibatalkan; });
+    var prod = st.produk || [];
+    var allRecords = st.mutasi || [];
+    var opname = getAllOpnameHistoryItems(allRecords);
+    var mutasi = getAllMutasiItems(allRecords);
+    var logs = st.logs || [];
+    var logRows = logs.map(function (l, i) {
+      var meta = ACTION_META[normalizeActionKey(l.aksi)] || { label: String(l.aksi || 'Aktivitas') };
+      return '<tr' + (i % 2 === 1 ? ' class="zebra"' : '') + '>' +
+        excelText(formatDateTimeID(l.timestamp), 't-center') +
+        excelText(meta.label, 't-center') +
+        excelText(l.detail, 't-left') +
+      '</tr>';
+    }).join('');
+    var htmlDoc = window.wrapSimpleExcel(
+      'Backup Data Lengkap KASPI',
+      buildSummaryTable(s) +
+      '<div class="row-spacer">&nbsp;</div>' +
+      buildTrxTable(trxAll, validTrx) +
+      '<div class="row-spacer">&nbsp;</div>' +
+      buildProdTable(prod, true) +
+      '<div class="row-spacer">&nbsp;</div>' +
+      buildOpnameTable(opname, prod) +
+      '<div class="row-spacer">&nbsp;</div>' +
+      buildMutasiTable(mutasi, prod) +
+      '<div class="row-spacer">&nbsp;</div>' +
+      excelSection('Riwayat Aktivitas Sistem', 'Log seluruh perubahan data') +
+      '<table class="data-table">' +
+        excelColGroup([135, 130, 460]) +
+        '<thead><tr><th>Waktu</th><th>Aktivitas</th><th>Detail</th></tr></thead>' +
+        '<tbody>' + (logRows || '<tr><td colspan="3" class="t-center">Tidak ada data</td></tr>') + '</tbody>' +
+      '</table>',
+      'Periode: Semua Waktu (Backup Lengkap)'
+    );
+    triggerDownload(htmlDoc, 'KASPI_Backup_Data_' + todayISO() + '.xls', 'application/vnd.ms-excel;charset=utf-8;');
+    showExportNotification('Backup Data (.xls)', 'Backup lengkap ringkasan usaha, transaksi, stok, opname, mutasi & aktivitas sistem');
+  };
+})();
+</script>
+<script>
+(function () {
   // 1. Suntikkan CSS perataan kolom & tombol aksi otomatis ke halaman
   if (!document.getElementById('kaspi-auto-layout-style')) {
     var style = document.createElement('style');
