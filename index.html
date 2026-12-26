@@ -5344,8 +5344,8 @@ function saveLocalState(st) {
         <tbody>${prodRows || '<tr><td colspan="9" class="empty-cell">Belum ada data barang</td></tr>'}</tbody>
       </table>
 
-      <table>
-        <tr><td colspan="9" class="sec-title">B. Riwayat Cek Stok Fisik (Opname)</td></tr>
+            <table>
+        <tr><td colspan="9" class="sec-title">B. Riwayat Cek Stok Fisik</td></tr>
         <thead>
           <tr>
             <th style="width:140px;">Waktu</th>
@@ -5356,11 +5356,10 @@ function saveLocalState(st) {
             <th colspan="4">Catatan</th>
           </tr>
         </thead>
-        <tbody>${opnameRows || '<tr><td colspan="9" class="empty-cell">Belum ada riwayat opname</td></tr>'}</tbody>
+        <tbody>${opnameRows || '<tr><td colspan="9" class="empty-cell">Belum ada riwayat cek stok fisik</td></tr>'}</tbody>
       </table>
-
       <table>
-        <tr><td colspan="9" class="sec-title">C. Riwayat Keluar-Masuk Barang (Mutasi)</td></tr>
+        <tr><td colspan="9" class="sec-title">C. Riwayat Keluar-Masuk Barang</td></tr>
         <thead>
           <tr>
             <th style="width:140px;">Waktu</th>
@@ -5372,7 +5371,7 @@ function saveLocalState(st) {
             <th colspan="3">Keterangan</th>
           </tr>
         </thead>
-        <tbody>${mutasiRows || '<tr><td colspan="9" class="empty-cell">Belum ada riwayat mutasi</td></tr>'}</tbody>
+        <tbody>${mutasiRows || '<tr><td colspan="9" class="empty-cell">Belum ada riwayat keluar-masuk barang</td></tr>'}</tbody>
       </table>
     `,
     getActivePeriodLabel(),
@@ -5448,14 +5447,14 @@ function saveLocalState(st) {
           </thead>
           <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}</tbody>
         </table>
-        <h3 class="sec-head">Catatan Opname Stok</h3>
+                <h3 class="sec-head">Riwayat Cek Stok Fisik</h3>
         <table>
           <thead>
             <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Selisih</th><th>Stok Fisik</th><th>Catatan</th></tr>
           </thead>
           <tbody>${opnameRows || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody>
         </table>
-        <h3 class="sec-head">Riwayat Mutasi Stok</h3>
+        <h3 class="sec-head">Riwayat Keluar-Masuk Barang</h3>
         <table>
           <thead>
             <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Jenis</th><th>Perubahan</th><th>Stok Akhir</th><th>Keterangan</th></tr>
@@ -5839,8 +5838,8 @@ function eksporResetBackupExcel() {
         </thead>
         <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}${prodTotalRow}</tbody>
       </table>
-      <div class="row-spacer">&nbsp;</div>
-      <div class="sec">Catatan Opname Stok</div>
+           <div class="row-spacer">&nbsp;</div>
+      <div class="sec">Riwayat Cek Stok Fisik</div>
       <table class="full-table" align="left">
         <thead>
           <tr>
@@ -5855,7 +5854,7 @@ function eksporResetBackupExcel() {
         <tbody>${opnameRows || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody>
       </table>
       <div class="row-spacer">&nbsp;</div>
-      <div class="sec">Riwayat Mutasi Stok</div>
+      <div class="sec">Riwayat Keluar-Masuk Barang</div>
       <table class="full-table" align="left">
         <thead>
           <tr>
@@ -6022,14 +6021,14 @@ function eksporResetBackupPDF() {
       </thead>
       <tbody>${prodRows || '<tr><td colspan="9">Tidak ada data</td></tr>'}${prodTotalRow}</tbody>
     </table>
-    <h3 class="sec-head">Catatan Opname Stok</h3>
+        <h3 class="sec-head">Riwayat Cek Stok Fisik</h3>
     <table>
       <thead>
         <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Selisih</th><th>Stok Fisik</th><th>Catatan</th></tr>
       </thead>
       <tbody>${opnameRows || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody>
     </table>
-    <h3 class="sec-head">Riwayat Mutasi Stok</h3>
+    <h3 class="sec-head">Riwayat Keluar-Masuk Barang</h3>
     <table>
       <thead>
         <tr><th>Waktu</th><th>Kode Barang</th><th>Nama Barang</th><th>Jenis</th><th>Perubahan</th><th>Stok Akhir</th><th>Keterangan</th></tr>
