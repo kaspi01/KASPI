@@ -5337,7 +5337,7 @@ function eksporStokExcel() {
     'LAPORAN STOK BARANG KASPI',
     `
       <table>
-        <tr><td colspan="9" class="sec-title">A. Kartu Stok Saat Ini</td></tr>
+        <tr><td colspan="9" class="sec-title">A. Stok Barang</td></tr>
         <thead>
           <tr>
             <th style="width:110px;">Kode</th>
@@ -5459,7 +5459,7 @@ function eksporStokPDF() {
   }).join('');
 
   const tablesHtml = `
-    <h3 class="sec-head">Kartu Stok</h3>
+    <h3 class="sec-head">Stok Barang</h3>
     <table>
       <thead>
         <tr><th>Kode</th><th>Nama Barang</th><th>Kategori</th><th>Satuan</th><th>Modal</th><th>Jual</th><th>Stok</th><th>Min</th><th>Status</th></tr>
@@ -5537,7 +5537,7 @@ function eksporStokPDF() {
 
       const prodTotalRow = prod.length ? `
         <tr class="total-row">
-          <td colspan="6">Total Stok Fisik</td>
+          <td colspan="6">Total Stok</td>
           <td class="t-num">${fmtNum(prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0))}</td>
           <td colspan="2"></td>
         </tr>
@@ -5663,7 +5663,7 @@ function eksporStokPDF() {
 
   const prodTotalRow = prod.length ? `
     <tr class="pdf-total-row">
-      <td colspan="6">Total Stok Fisik</td>
+      <td colspan="6">Total Stok</td>
       <td class="t-num">${fmtNum(prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0))}</td>
       <td colspan="2"></td>
     </tr>
@@ -5756,7 +5756,7 @@ function eksporResetBackupExcel() {
 
   const prodTotalRow = prod.length ? `
     <tr class="total-row">
-      <td colspan="6">Total Stok Fisik</td>
+      <td colspan="6">Total Stok</td>
       <td class="t-num">${fmtNum(prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0))}</td>
       <td colspan="2"></td>
     </tr>
@@ -5968,7 +5968,7 @@ function eksporResetBackupPDF() {
 
   const prodTotalRow = prod.length ? `
     <tr class="pdf-total-row">
-      <td colspan="6">Total Stok Fisik</td>
+      <td colspan="6">Total Stok</td>
       <td class="t-num">${fmtNum(prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0))}</td>
       <td colspan="2"></td>
     </tr>
@@ -7391,6 +7391,26 @@ rapikanFormTransaksiProdukJadi();
   #trxListCard table tbody tr td:nth-child(10),
   #trxListCard table tbody tr td:nth-child(10).kaspi-left,
   #trxListCard table tbody tr td:nth-child(10).kaspi-right {
+    text-align: center !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+</style>
+<style>
+  #trxListCard td:last-child,
+  #trxListCard td:last-child .trx-action-row {
+    text-align: center !important;
+  }
+  #trxListCard .trx-action-row:not(:has(button)) {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+</style>
+<style>
+  #mutasiReportCard table tbody tr td:nth-child(4),
+  #mutasiReportCard table tbody tr td:nth-child(4).kaspi-left,
+  #mutasiReportCard table tbody tr td:nth-child(4).kaspi-right {
     text-align: center !important;
     padding-left: 10px !important;
     padding-right: 10px !important;
