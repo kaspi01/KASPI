@@ -3443,11 +3443,6 @@ async function masukAkunGoogleTersimpan() {
   const userRaw = localStorage.getItem('kaspi_google_user');
   if (!userRaw) return promptGoogleLink(false);
 
-  // Jika belum ada token aktif di sesi tab ini, wajib verifikasi ulang ke Google
-  if (!getGoogleSessionToken()) {
-    return promptGoogleLink(false);
-  }
-
   showKaspiLoading('Memuat Data Akun...');
   try {
     const user = JSON.parse(userRaw);
