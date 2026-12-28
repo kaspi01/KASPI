@@ -2908,6 +2908,9 @@
       </xml>
       <![endif]-->
       <style>
+        @page {
+          margin: 0.6in 0.5in;
+        }
         body, table, td, th {
           font-family: Calibri, Arial, sans-serif;
           font-size: 11pt;
@@ -2917,15 +2920,13 @@
           border-collapse: collapse;
         }
         td.left-spacer {
-          border: none !important;
-          background: none !important;
-          width: 18px !important;
-          padding: 0 !important;
+          border: none;
+          width: 18px;
+          padding: 0;
         }
         tr.table-gap td {
-          border: none !important;
-          background: none !important;
-          height: 18pt;
+          border: none;
+          height: 16pt;
           padding: 0;
         }
         .doc-title {
@@ -2937,27 +2938,26 @@
           padding: 8px 0 2px 0;
         }
         .sec-title, .sec {
-          border: none !important;
-          background: none !important;
-          text-align: center !important;
+          border: none;
+          text-align: center;
           font-size: 12pt;
           font-weight: bold;
           color: #1e3a8a;
-          padding: 16px 0 8px 0;
+          padding: 14px 0 8px 0;
         }
         th {
           background-color: #1e293b;
           color: #ffffff;
           font-weight: bold;
           border: 1px solid #1e293b;
-          padding: 9px 14px;
+          padding: 8px 12px;
           text-align: center;
           vertical-align: middle;
-          height: 28pt;
+          height: 26pt;
         }
         td {
           border: 1px solid #94a3b8;
-          padding: 7px 14px;
+          padding: 7px 12px;
           vertical-align: middle;
           height: 22pt;
         }
@@ -2969,10 +2969,14 @@
           background-color: #e2e8f0;
           border-top: 2px solid #475569;
           border-bottom: 2px solid #475569;
-          height: 25pt;
+          height: 24pt;
         }
-        .t-left { text-align: left; }
-        .t-center { text-align: center; }
+        .t-left {
+          text-align: left;
+        }
+        .t-center {
+          text-align: center;
+        }
         .t-num {
           text-align: right;
           mso-number-format: "\\#\\,\\#\\#0";
@@ -2981,7 +2985,7 @@
           mso-number-format: "\\@";
         }
         .t-text-center {
-          text-align: center !important;
+          text-align: center;
           mso-number-format: "\\@";
         }
         .empty-cell {
@@ -2991,7 +2995,7 @@
           padding: 14px;
         }
         .row-spacer {
-          height: 18px;
+          height: 16px;
         }
       </style>
     </head>
