@@ -2970,6 +2970,13 @@
         tr.zebra td {
           background-color: #f8fafc;
         }
+        tr.zebra td.left-spacer,
+        tr.total-row td.left-spacer,
+        tr.table-gap td {
+          background: transparent !important;
+          background-color: transparent !important;
+          border: none !important;
+        }
         .t-left { text-align: left; }
         .t-center { text-align: center; }
         .t-num {
@@ -5587,7 +5594,7 @@ function eksporStokPDF() {
     'Laporan Usaha KASPI',
     `
       <table>
-        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="2"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="2" class="sec">Ringkasan Utama</td></tr>
         <thead>
           <tr><th class="left-spacer"></th><th>Keterangan</th><th>Jumlah (Rp)</th></tr>
@@ -5603,7 +5610,7 @@ function eksporStokPDF() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
-        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="11"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="11" class="sec">Transaksi & Piutang</td></tr>
         <thead>
           <tr>
@@ -5854,7 +5861,7 @@ function eksporResetBackupExcel() {
     'Backup Data Lengkap KASPI',
     `
       <table>
-        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="2"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="2" class="sec">Ringkasan Utama</td></tr>
         <thead>
           <tr><th class="left-spacer"></th><th>Keterangan</th><th>Jumlah (Rp)</th></tr>
@@ -5870,7 +5877,7 @@ function eksporResetBackupExcel() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
-        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="11"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="11" class="sec">Transaksi & Piutang</td></tr>
         <thead>
           <tr>
@@ -5912,7 +5919,7 @@ function eksporResetBackupExcel() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
-        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="6"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="6" class="sec">Riwayat Cek Stok Fisik</td></tr>
         <thead>
           <tr>
@@ -5929,7 +5936,7 @@ function eksporResetBackupExcel() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
-        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="7"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="7" class="sec">Riwayat Keluar-Masuk Barang</td></tr>
         <thead>
           <tr>
@@ -5947,7 +5954,7 @@ function eksporResetBackupExcel() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
-        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="3"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="3" class="sec">Riwayat Aktivitas Sistem</td></tr>
         <thead>
           <tr>
