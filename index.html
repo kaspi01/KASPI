@@ -2885,7 +2885,7 @@
  function wrapSimpleExcel(title, bodyHtml, periodText, colSpan = 9) {
   const periodLabel = periodText !== undefined ? periodText : getActivePeriodLabel();
   const periodRow = periodLabel
-    ? `<tr><td class="left-spacer"></td><td colspan="${colSpan}" style="border:none; background:#ffffff; text-align:center; font-size:10pt; color:#475569; padding:2px 0 12px 0;">${escapeHtml(periodLabel)}</td></tr>`
+    ? `<tr><td colspan="${colSpan}" style="border:none; text-align:center; font-size:10pt; color:#475569; padding:2px 0 12px 0;">${escapeHtml(periodLabel)}</td></tr>`
     : '';
   return `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
@@ -2907,28 +2907,29 @@
         </x:ExcelWorkbook>
       </xml>
       <![endif]-->
-      <style>
+            <style>
         body, table, td, th {
           font-family: Calibri, Arial, sans-serif;
           font-size: 11pt;
           color: #0f172a;
-          background-color: #ffffff;
         }
         table {
           border-collapse: collapse;
         }
-        /* Reset penuh untuk kolom spacer di sebelah kiri agar tidak pernah ikut berwarna */
+        .report-table {
+          border: 1.5pt solid #1e293b;
+        }
         th.left-spacer,
         td.left-spacer {
           border: none !important;
-          background-color: #ffffff !important;
-          color: #ffffff !important;
+          background: transparent !important;
+          background-color: transparent !important;
+          color: transparent !important;
           width: 18px !important;
           padding: 0 !important;
         }
         .doc-title {
           border: none;
-          background-color: #ffffff;
           text-align: center;
           font-size: 15pt;
           font-weight: bold;
@@ -2936,22 +2937,21 @@
           padding: 8px 0 2px 0;
         }
         .sec-title, .sec {
-          border: none;
-          background-color: #ffffff;
-          text-align: center;
+          border: none !important;
+          background: transparent !important;
+          text-align: center !important;
           font-size: 12pt;
           font-weight: bold;
           color: #1e3a8a;
           padding: 16px 0 8px 0;
         }
         .table-gap td {
-          border: none;
-          background-color: #ffffff;
+          border: none !important;
+          background: transparent !important;
           height: 18pt;
           padding: 0;
         }
-        /* Hanya warnai TH yang BUKAN .left-spacer */
-        thead th:not(.left-spacer) {
+        th {
           background-color: #1e293b;
           color: #ffffff;
           font-weight: bold;
@@ -2961,23 +2961,14 @@
           vertical-align: middle;
           height: 28pt;
         }
-        /* Hanya beri border & warna pada TD data (bukan .left-spacer, bukan .sec-title, bukan .table-gap) */
-        tbody td:not(.left-spacer) {
+        td {
           border: 1px solid #94a3b8;
           padding: 7px 14px;
           vertical-align: middle;
           height: 22pt;
-          background-color: #ffffff;
         }
-        tbody tr.zebra td:not(.left-spacer) {
+        tr.zebra td {
           background-color: #f8fafc;
-        }
-        tbody tr.total-row td:not(.left-spacer) {
-          font-weight: bold;
-          background-color: #e2e8f0;
-          border-top: 2px solid #475569;
-          border-bottom: 2px solid #475569;
-          height: 25pt;
         }
         .t-left { text-align: left; }
         .t-center { text-align: center; }
@@ -2989,8 +2980,15 @@
           mso-number-format: "\\@";
         }
         .t-text-center {
-          text-align: center;
+          text-align: center !important;
           mso-number-format: "\\@";
+        }
+        .total-row td {
+          font-weight: bold;
+          background-color: #e2e8f0;
+          border-top: 2px solid #475569;
+          border-bottom: 2px solid #475569;
+          height: 25pt;
         }
         .empty-cell {
           text-align: center;
@@ -3000,7 +2998,6 @@
         }
         .row-spacer {
           height: 18px;
-          background-color: #ffffff;
         }
       </style>
     </head>
@@ -3010,7 +3007,7 @@
           <td class="left-spacer"></td>
           <td colspan="${colSpan}" class="doc-title">${escapeHtml(title)}</td>
         </tr>
-        ${periodRow}
+        ${periodRow ? `<tr><td class="left-spacer"></td><td colspan="${colSpan}" style="border:none; text-align:center; font-size:10pt; color:#475569; padding:2px 0 12px 0;">${escapeHtml(periodLabel)}</td></tr>` : ''}
       </table>
       ${bodyHtml}
     </body>
