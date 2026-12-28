@@ -5054,22 +5054,22 @@ function saveLocalState(st) {
     return `
       <tr>
         <td class="left-spacer"></td>
-        <td class="t-center${z}">${escapeHtml(formatDateID(d.tanggal))}</td>
-        <td class="t-num${z}">${Number(d.penjualan || 0)}</td>
-        <td class="t-num${z}">${Number(d.modal || 0)}</td>
-        <td class="t-num${z}">${Number(d.biayaOps || 0)}</td>
-        <td class="t-num${z}">${Number(d.labaBersih || 0)}</td>
+        <td align="center" class="t-center${z}">${escapeHtml(formatDateID(d.tanggal))}</td>
+        <td class="t-num${z}">${fmtNum(d.penjualan)}</td>
+        <td class="t-num${z}">${fmtNum(d.modal)}</td>
+        <td class="t-num${z}">${fmtNum(d.biayaOps)}</td>
+        <td class="t-num${z}">${fmtNum(d.labaBersih)}</td>
       </tr>
     `;
   }).join('');
   const totalRow = daily.length ? `
     <tr>
       <td class="left-spacer"></td>
-      <td class="t-center bg-total">TOTAL</td>
-      <td class="t-num bg-total">${daily.reduce((a, b) => a + Number(b.penjualan || 0), 0)}</td>
-      <td class="t-num bg-total">${daily.reduce((a, b) => a + Number(b.modal || 0), 0)}</td>
-      <td class="t-num bg-total">${daily.reduce((a, b) => a + Number(b.biayaOps || 0), 0)}</td>
-      <td class="t-num bg-total">${daily.reduce((a, b) => a + Number(b.labaBersih || 0), 0)}</td>
+      <td align="center" class="t-center bg-total" style="text-align:center;">TOTAL</td>
+      <td class="t-num bg-total">${fmtNum(daily.reduce((a, b) => a + Number(b.penjualan || 0), 0))}</td>
+      <td class="t-num bg-total">${fmtNum(daily.reduce((a, b) => a + Number(b.modal || 0), 0))}</td>
+      <td class="t-num bg-total">${fmtNum(daily.reduce((a, b) => a + Number(b.biayaOps || 0), 0))}</td>
+      <td class="t-num bg-total">${fmtNum(daily.reduce((a, b) => a + Number(b.labaBersih || 0), 0))}</td>
     </tr>
   ` : '';
   const htmlDoc = wrapSimpleExcel(
@@ -5086,12 +5086,12 @@ function saveLocalState(st) {
           </tr>
         </thead>
         <tbody>
-          <tr><td class="left-spacer"></td><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${Number(s.totalPenjualan || 0)}</td></tr>
-          <tr><td class="left-spacer"></td><td class="t-left bg-zebra">Modal Barang</td><td class="t-num bg-zebra">${Number(s.totalModal || 0)}</td></tr>
-          <tr><td class="left-spacer"></td><td class="t-left">Biaya Harian</td><td class="t-num">${Number(s.totalBiayaOps || 0)}</td></tr>
-          <tr><td class="left-spacer"></td><td class="t-left bg-zebra">Laba Bersih</td><td class="t-num bg-zebra">${Number(s.totalLabaBersih || 0)}</td></tr>
-          <tr><td class="left-spacer"></td><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-num">${Number(s.totalPiutangAktif || 0)}</td></tr>
-          <tr><td class="left-spacer"></td><td class="t-left bg-total">Uang Kas Tercatat</td><td class="t-num bg-total">${Number(s.estimasiKasBersih || 0)}</td></tr>
+          <tr><td class="left-spacer"></td><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${fmtNum(s.totalPenjualan)}</td></tr>
+          <tr><td class="left-spacer"></td><td class="t-left bg-zebra">Modal Barang</td><td class="t-num bg-zebra">${fmtNum(s.totalModal)}</td></tr>
+          <tr><td class="left-spacer"></td><td class="t-left">Biaya Harian</td><td class="t-num">${fmtNum(s.totalBiayaOps)}</td></tr>
+          <tr><td class="left-spacer"></td><td class="t-left bg-zebra">Laba Bersih</td><td class="t-num bg-zebra">${fmtNum(s.totalLabaBersih)}</td></tr>
+          <tr><td class="left-spacer"></td><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-num">${fmtNum(s.totalPiutangAktif)}</td></tr>
+          <tr><td class="left-spacer"></td><td class="t-left bg-total">Uang Kas Tercatat</td><td class="t-num bg-total">${fmtNum(s.estimasiKasBersih)}</td></tr>
         </tbody>
       </table>
       <table>
@@ -5186,35 +5186,36 @@ function saveLocalState(st) {
       <tr>
         <td class="left-spacer"></td>
         <td align="center" class="t-text-center${z}" style="text-align:center;">${escapeHtml(t.idTransaksi)}</td>
-        <td align="center" class="t-center${z}">${escapeHtml(formatDateID(t.tanggal))}</td>
+        <td align="center" class="t-center${z}" style="text-align:center;">${escapeHtml(formatDateID(t.tanggal))}</td>
         <td class="t-left${z}">${escapeHtml(t.pelanggan)}</td>
         <td align="center" class="t-text-center${z}" style="text-align:center;">${escapeHtml(t.noWa || '-')}</td>
         <td class="t-left${z}">${escapeHtml(t.namaBarang)}</td>
-        <td align="center" class="t-center${z}">${Number(t.qty || 0)}</td>
-        <td align="center" class="t-center${z}">${escapeHtml(t.metodeBayar || '-')}</td>
-        <td class="t-num${z}">${Number(t.totalPenjualan || 0)}</td>
-        <td class="t-num${z}">${Number(t.labaBersih || 0)}</td>
-        <td class="t-num${z}">${Number(t.sisaPiutang || 0)}</td>
-        <td align="center" class="t-center${z}">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
+        <td align="center" class="t-center${z}" style="text-align:center;">${fmtNum(t.qty)}</td>
+        <td align="center" class="t-center${z}" style="text-align:center;">${escapeHtml(t.metodeBayar || '-')}</td>
+        <td class="t-num${z}">${fmtNum(t.totalPenjualan)}</td>
+        <td class="t-num${z}">${fmtNum(t.labaBersih)}</td>
+        <td class="t-num${z}">${fmtNum(t.sisaPiutang)}</td>
+        <td align="center" class="t-center${z}" style="text-align:center;">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
       </tr>
     `;
   }).join('');
   const totalRow = trx.length ? `
     <tr>
       <td class="left-spacer"></td>
-      <td colspan="5" class="t-center bg-total">TOTAL</td>
-      <td class="t-center bg-total">${totalQty}</td>
-      <td class="t-center bg-total"></td>
-      <td class="t-num bg-total">${totalJual}</td>
-      <td class="t-num bg-total">${totalLaba}</td>
-      <td class="t-num bg-total">${totalPiutang}</td>
-      <td class="t-center bg-total"></td>
+      <td colspan="5" align="center" class="t-center bg-total" style="text-align:center;">TOTAL</td>
+      <td align="center" class="t-center bg-total" style="text-align:center;">${fmtNum(totalQty)}</td>
+      <td align="center" class="t-center bg-total"></td>
+      <td class="t-num bg-total">${fmtNum(totalJual)}</td>
+      <td class="t-num bg-total">${fmtNum(totalLaba)}</td>
+      <td class="t-num bg-total">${fmtNum(totalPiutang)}</td>
+      <td align="center" class="t-center bg-total"></td>
     </tr>
   ` : '';
   const htmlDoc = wrapSimpleExcel(
     'LAPORAN TRANSAKSI & PIUTANG',
     `
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="11"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="11" class="sec-title">Daftar Transaksi & Piutang</td></tr>
         <thead>
           <tr>
@@ -5316,22 +5317,22 @@ function eksporStokExcel() {
         <td class="left-spacer"></td>
         <td align="center" class="t-text-center${z}" style="text-align:center;">${escapeHtml(p.kodeBarang)}</td>
         <td class="t-left${z}">${escapeHtml(p.namaBarang)}</td>
-        <td align="center" class="t-center${z}">${escapeHtml(p.kategori || 'Umum')}</td>
-        <td align="center" class="t-center${z}">${escapeHtml(p.satuan || 'unit')}</td>
-        <td class="t-num${z}">${Number(p.hargaModal || 0)}</td>
-        <td class="t-num${z}">${Number(p.hargaJual || 0)}</td>
-        <td class="t-num${z}">${Number(p.stokSistem || 0)}</td>
-        <td class="t-num${z}">${Number(p.batasMinimum || 0)}</td>
-        <td align="center" class="t-center${z}">${escapeHtml(getStockStatus(p))}</td>
+        <td align="center" class="t-center${z}" style="text-align:center;">${escapeHtml(p.kategori || 'Umum')}</td>
+        <td align="center" class="t-center${z}" style="text-align:center;">${escapeHtml(p.satuan || 'unit')}</td>
+        <td class="t-num${z}">${fmtNum(p.hargaModal)}</td>
+        <td class="t-num${z}">${fmtNum(p.hargaJual)}</td>
+        <td class="t-num${z}">${fmtNum(p.stokSistem)}</td>
+        <td class="t-num${z}">${fmtNum(p.batasMinimum)}</td>
+        <td align="center" class="t-center${z}" style="text-align:center;">${escapeHtml(getStockStatus(p))}</td>
       </tr>
     `;
   }).join('');
   const prodTotalRow = prod.length ? `
     <tr>
       <td class="left-spacer"></td>
-      <td colspan="6" class="t-center bg-total">TOTAL STOK</td>
-      <td class="t-num bg-total">${totalStok}</td>
-      <td colspan="2" class="t-center bg-total"></td>
+      <td colspan="6" align="center" class="t-center bg-total" style="text-align:center;">TOTAL STOK</td>
+      <td class="t-num bg-total">${fmtNum(totalStok)}</td>
+      <td colspan="2" align="center" class="t-center bg-total"></td>
     </tr>
   ` : '';
   const opnameRows = opname.map((m, i) => {
@@ -5340,11 +5341,11 @@ function eksporStokExcel() {
     return `
       <tr>
         <td class="left-spacer"></td>
-        <td align="center" class="t-center${z}">${escapeHtml(formatDateTimeID(m.waktu))}</td>
+        <td align="center" class="t-center${z}" style="text-align:center;">${escapeHtml(formatDateTimeID(m.waktu))}</td>
         <td align="center" class="t-text-center${z}" style="text-align:center;">${escapeHtml(m.kodeBarang)}</td>
         <td class="t-left${z}">${escapeHtml(namaBrg)}</td>
-        <td class="t-num${z}">${Number(m.perubahan || 0)}</td>
-        <td class="t-num${z}">${Number(m.stokAkhir || 0)}</td>
+        <td class="t-num${z}">${fmtNum(m.perubahan)}</td>
+        <td class="t-num${z}">${fmtNum(m.stokAkhir)}</td>
         <td colspan="4" class="t-left${z}">${escapeHtml(m.keterangan)}</td>
       </tr>
     `;
@@ -5355,12 +5356,12 @@ function eksporStokExcel() {
     return `
       <tr>
         <td class="left-spacer"></td>
-        <td align="center" class="t-center${z}">${escapeHtml(formatDateTimeID(m.waktu))}</td>
+        <td align="center" class="t-center${z}" style="text-align:center;">${escapeHtml(formatDateTimeID(m.waktu))}</td>
         <td align="center" class="t-text-center${z}" style="text-align:center;">${escapeHtml(m.kodeBarang)}</td>
         <td class="t-left${z}">${escapeHtml(namaBrg)}</td>
-        <td align="center" class="t-center${z}">${escapeHtml(formatMutasiJenis(m.jenis))}</td>
-        <td class="t-num${z}">${Number(m.perubahan || 0)}</td>
-        <td class="t-num${z}">${Number(m.stokAkhir || 0)}</td>
+        <td align="center" class="t-center${z}" style="text-align:center;">${escapeHtml(formatMutasiJenis(m.jenis))}</td>
+        <td class="t-num${z}">${fmtNum(m.perubahan)}</td>
+        <td class="t-num${z}">${fmtNum(m.stokAkhir)}</td>
         <td colspan="3" class="t-left${z}">${escapeHtml(m.keterangan)}</td>
       </tr>
     `;
@@ -5427,6 +5428,7 @@ function eksporStokExcel() {
   triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
   showExportNotification('Laporan Excel (.xls)', notifDesc);
 }
+
 
 function eksporStokPDF() {
   const prod = getFilteredStockList();
@@ -5534,28 +5536,28 @@ function eksporStokPDF() {
     <tr>
       <td class="left-spacer"></td>
       <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(t.idTransaksi)}</td>
-      <td align="center" class="t-center">${escapeHtml(formatDateID(t.tanggal))}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(formatDateID(t.tanggal))}</td>
       <td class="t-left">${escapeHtml(t.pelanggan)}</td>
       <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(t.noWa || '-')}</td>
       <td class="t-left">${escapeHtml(t.namaBarang)}</td>
-      <td align="center" class="t-center">${fmtNum(t.qty)}</td>
-      <td align="center" class="t-center">${escapeHtml(t.metodeBayar || '-')}</td>
+      <td align="center" class="t-center" style="text-align:center;">${fmtNum(t.qty)}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(t.metodeBayar || '-')}</td>
       <td class="t-num">${fmtNum(t.totalPenjualan)}</td>
       <td class="t-num">${fmtNum(t.labaBersih)}</td>
       <td class="t-num">${fmtNum(t.sisaPiutang)}</td>
-      <td align="center" class="t-center">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
     </tr>
   `).join('');
   const trxTotalRow = trxAll.length ? `
     <tr>
       <td class="left-spacer"></td>
-      <td colspan="5" class="t-center bg-total">Total</td>
-      <td class="t-center bg-total">${fmtNum(validTrx.reduce((a, t) => a + Number(t.qty || 0), 0))}</td>
-      <td class="t-center bg-total"></td>
+      <td colspan="5" align="center" class="t-center bg-total" style="text-align:center;">Total</td>
+      <td align="center" class="t-center bg-total" style="text-align:center;">${fmtNum(validTrx.reduce((a, t) => a + Number(t.qty || 0), 0))}</td>
+      <td align="center" class="t-center bg-total" style="text-align:center;"></td>
       <td class="t-num bg-total">${fmtNum(validTrx.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0))}</td>
       <td class="t-num bg-total">${fmtNum(validTrx.reduce((a, t) => a + Number(t.labaBersih || 0), 0))}</td>
       <td class="t-num bg-total">${fmtNum(validTrx.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0))}</td>
-      <td class="t-center bg-total"></td>
+      <td align="center" class="t-center bg-total" style="text-align:center;"></td>
     </tr>
   ` : '';
   const prodRows = prod.map(p => `
@@ -5563,21 +5565,21 @@ function eksporStokPDF() {
       <td class="left-spacer"></td>
       <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(p.kodeBarang)}</td>
       <td class="t-left">${escapeHtml(p.namaBarang)}</td>
-      <td align="center" class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
-      <td align="center" class="t-center">${escapeHtml(p.satuan || 'unit')}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(p.kategori || 'Umum')}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(p.satuan || 'unit')}</td>
       <td class="t-num">${fmtNum(p.hargaModal)}</td>
       <td class="t-num">${fmtNum(p.hargaJual)}</td>
       <td class="t-num">${fmtNum(p.stokSistem)}</td>
       <td class="t-num">${fmtNum(p.batasMinimum)}</td>
-      <td align="center" class="t-center">${escapeHtml(getStockStatus(p))}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(getStockStatus(p))}</td>
     </tr>
   `).join('');
   const prodTotalRow = prod.length ? `
     <tr>
       <td class="left-spacer"></td>
-      <td colspan="6" class="t-center bg-total">Total Stok</td>
+      <td colspan="6" align="center" class="t-center bg-total" style="text-align:center;">Total Stok</td>
       <td class="t-num bg-total">${fmtNum(prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0))}</td>
-      <td colspan="2" class="t-center bg-total"></td>
+      <td colspan="2" align="center" class="t-center bg-total" style="text-align:center;"></td>
     </tr>
   ` : '';
   const htmlDoc = wrapSimpleExcel(
@@ -5647,6 +5649,7 @@ function eksporStokPDF() {
   triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
   showExportNotification('Laporan Usaha (.xls)', notifDesc);
 }
+
 
    function eksporBackupPDF() {
   const st = loadLocalState();
@@ -5757,28 +5760,28 @@ function eksporResetBackupExcel() {
     <tr>
       <td class="left-spacer"></td>
       <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(t.idTransaksi)}</td>
-      <td align="center" class="t-center">${escapeHtml(formatDateID(t.tanggal))}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(formatDateID(t.tanggal))}</td>
       <td class="t-left">${escapeHtml(t.pelanggan)}</td>
       <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(t.noWa || '-')}</td>
       <td class="t-left">${escapeHtml(t.namaBarang)}</td>
-      <td align="center" class="t-center">${fmtNum(t.qty)}</td>
-      <td align="center" class="t-center">${escapeHtml(t.metodeBayar || '-')}</td>
+      <td align="center" class="t-center" style="text-align:center;">${fmtNum(t.qty)}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(t.metodeBayar || '-')}</td>
       <td class="t-num">${fmtNum(t.totalPenjualan)}</td>
       <td class="t-num">${fmtNum(t.labaBersih)}</td>
       <td class="t-num">${fmtNum(t.sisaPiutang)}</td>
-      <td align="center" class="t-center">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
     </tr>
   `).join('');
   const trxTotalRow = trxAll.length ? `
     <tr>
       <td class="left-spacer"></td>
-      <td colspan="5" class="t-center bg-total">Total</td>
-      <td class="t-center bg-total">${fmtNum(validTrx.reduce((a, t) => a + Number(t.qty || 0), 0))}</td>
-      <td class="t-center bg-total"></td>
+      <td colspan="5" align="center" class="t-center bg-total" style="text-align:center;">Total</td>
+      <td align="center" class="t-center bg-total" style="text-align:center;">${fmtNum(validTrx.reduce((a, t) => a + Number(t.qty || 0), 0))}</td>
+      <td align="center" class="t-center bg-total" style="text-align:center;"></td>
       <td class="t-num bg-total">${fmtNum(validTrx.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0))}</td>
       <td class="t-num bg-total">${fmtNum(validTrx.reduce((a, t) => a + Number(t.labaBersih || 0), 0))}</td>
       <td class="t-num bg-total">${fmtNum(validTrx.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0))}</td>
-      <td class="t-center bg-total"></td>
+      <td align="center" class="t-center bg-total" style="text-align:center;"></td>
     </tr>
   ` : '';
   const prodRows = prod.map(p => `
@@ -5786,21 +5789,21 @@ function eksporResetBackupExcel() {
       <td class="left-spacer"></td>
       <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(p.kodeBarang)}</td>
       <td class="t-left">${escapeHtml(p.namaBarang)}</td>
-      <td align="center" class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
-      <td align="center" class="t-center">${escapeHtml(p.satuan || 'unit')}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(p.kategori || 'Umum')}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(p.satuan || 'unit')}</td>
       <td class="t-num">${fmtNum(p.hargaModal)}</td>
       <td class="t-num">${fmtNum(p.hargaJual)}</td>
       <td class="t-num">${fmtNum(p.stokSistem)}</td>
       <td class="t-num">${fmtNum(p.batasMinimum)}</td>
-      <td align="center" class="t-center">${escapeHtml(getStockStatus(p))}</td>
+      <td align="center" class="t-center" style="text-align:center;">${escapeHtml(getStockStatus(p))}</td>
     </tr>
   `).join('');
   const prodTotalRow = prod.length ? `
     <tr>
       <td class="left-spacer"></td>
-      <td colspan="6" class="t-center bg-total">Total Stok</td>
+      <td colspan="6" align="center" class="t-center bg-total" style="text-align:center;">Total Stok</td>
       <td class="t-num bg-total">${fmtNum(prod.reduce((a, p) => a + Number(p.stokSistem || 0), 0))}</td>
-      <td colspan="2" class="t-center bg-total"></td>
+      <td colspan="2" align="center" class="t-center bg-total" style="text-align:center;"></td>
     </tr>
   ` : '';
   const opnameRows = opname.map(m => {
@@ -5808,7 +5811,7 @@ function eksporResetBackupExcel() {
     return `
       <tr>
         <td class="left-spacer"></td>
-        <td align="center" class="t-center">${escapeHtml(formatDateTimeID(m.waktu))}</td>
+        <td align="center" class="t-center" style="text-align:center;">${escapeHtml(formatDateTimeID(m.waktu))}</td>
         <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(m.kodeBarang)}</td>
         <td class="t-left">${escapeHtml(namaBrg)}</td>
         <td class="t-num">${fmtNum(m.perubahan)}</td>
@@ -5822,10 +5825,10 @@ function eksporResetBackupExcel() {
     return `
       <tr>
         <td class="left-spacer"></td>
-        <td align="center" class="t-center">${escapeHtml(formatDateTimeID(m.waktu))}</td>
+        <td align="center" class="t-center" style="text-align:center;">${escapeHtml(formatDateTimeID(m.waktu))}</td>
         <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(m.kodeBarang)}</td>
         <td class="t-left">${escapeHtml(namaBrg)}</td>
-        <td align="center" class="t-center">${escapeHtml(formatMutasiJenis(m.jenis))}</td>
+        <td align="center" class="t-center" style="text-align:center;">${escapeHtml(formatMutasiJenis(m.jenis))}</td>
         <td class="t-num">${fmtNum(m.perubahan)}</td>
         <td class="t-num">${fmtNum(m.stokAkhir)}</td>
         <td class="t-left">${escapeHtml(m.keterangan)}</td>
@@ -5837,8 +5840,8 @@ function eksporResetBackupExcel() {
     return `
       <tr>
         <td class="left-spacer"></td>
-        <td class="t-center">${escapeHtml(formatDateTimeID(l.timestamp))}</td>
-        <td class="t-center">${escapeHtml(meta.label)}</td>
+        <td align="center" class="t-center" style="text-align:center;">${escapeHtml(formatDateTimeID(l.timestamp))}</td>
+        <td align="center" class="t-center" style="text-align:center;">${escapeHtml(meta.label)}</td>
         <td class="t-left">${escapeHtml(l.detail)}</td>
       </tr>
     `;
