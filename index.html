@@ -5404,7 +5404,6 @@ function eksporStokExcel() {
   showExportNotification('Laporan Excel (.xls)', notifDesc);
 }
 
-
 function eksporStokPDF() {
   const prod = getFilteredStockList();
   const allRecords = (latestData && latestData.mutasiList) || loadLocalState().mutasi || [];
@@ -5927,7 +5926,6 @@ function eksporResetBackupExcel() {
   triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
   showExportNotification('Backup Data (.xls)', notifDesc);
 }
-
 function eksporResetBackupPDF() {
   const st = loadLocalState();
   const s = (latestData && latestData.summary) || {};
