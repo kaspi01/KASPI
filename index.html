@@ -2968,6 +2968,11 @@
         .t-text {
           mso-number-format: "\\@";
         }
+        .t-text-center {
+          text-align: center !important;
+          mso-number-format: "\\@";
+        }
+
         .total-row td {
           font-weight: bold;
           background-color: #e2e8f0;
@@ -5166,22 +5171,23 @@ function saveLocalState(st) {
   const totalJual = validTrx.reduce((a, t) => a + Number(t.totalPenjualan || 0), 0);
   const totalLaba = validTrx.reduce((a, t) => a + Number(t.labaBersih || 0), 0);
   const totalPiutang = validTrx.reduce((a, t) => a + Number(t.sisaPiutang || 0), 0);
-  const rows = trx.map((t, i) => `
+    const rows = trx.map((t, i) => `
     <tr class="${i % 2 === 1 ? 'zebra' : ''}">
       <td class="left-spacer"></td>
-      <td class="t-center t-text">${escapeHtml(t.idTransaksi)}</td>
-      <td class="t-center">${escapeHtml(formatDateID(t.tanggal))}</td>
+      <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(t.idTransaksi)}</td>
+      <td align="center" class="t-center">${escapeHtml(formatDateID(t.tanggal))}</td>
       <td class="t-left">${escapeHtml(t.pelanggan)}</td>
-      <td class="t-center t-text">${escapeHtml(t.noWa || '-')}</td>
+      <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(t.noWa || '-')}</td>
       <td class="t-left">${escapeHtml(t.namaBarang)}</td>
-      <td class="t-center">${Number(t.qty || 0)}</td>
-      <td class="t-center">${escapeHtml(t.metodeBayar || '-')}</td>
+      <td align="center" class="t-center">${Number(t.qty || 0)}</td>
+      <td align="center" class="t-center">${escapeHtml(t.metodeBayar || '-')}</td>
       <td class="t-num">${Number(t.totalPenjualan || 0)}</td>
       <td class="t-num">${Number(t.labaBersih || 0)}</td>
       <td class="t-num">${Number(t.sisaPiutang || 0)}</td>
-      <td class="t-center">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
+      <td align="center" class="t-center">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
     </tr>
   `).join('');
+
   const totalRow = trx.length ? `
     <tr class="total-row">
       <td class="left-spacer"></td>
@@ -5293,20 +5299,21 @@ function eksporStokExcel() {
   const filename = `KASPI_Laporan_Stok_${todayISO()}.xls`;
   const notifDesc = 'Ringkasan kartu stok, riwayat cek stok fisik & keluar-masuk barang';
   const totalStok = prod.reduce((sum, p) => sum + Number(p.stokSistem || 0), 0);
-  const prodRows = prod.map((p, i) => `
+    const prodRows = prod.map((p, i) => `
     <tr class="${i % 2 === 1 ? 'zebra' : ''}">
       <td class="left-spacer"></td>
-      <td class="t-center t-text">${escapeHtml(p.kodeBarang)}</td>
+      <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(p.kodeBarang)}</td>
       <td class="t-left">${escapeHtml(p.namaBarang)}</td>
-      <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
-      <td class="t-center">${escapeHtml(p.satuan || 'unit')}</td>
+      <td align="center" class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
+      <td align="center" class="t-center">${escapeHtml(p.satuan || 'unit')}</td>
       <td class="t-num">${Number(p.hargaModal || 0)}</td>
       <td class="t-num">${Number(p.hargaJual || 0)}</td>
       <td class="t-num">${Number(p.stokSistem || 0)}</td>
       <td class="t-num">${Number(p.batasMinimum || 0)}</td>
-      <td class="t-center">${escapeHtml(getStockStatus(p))}</td>
+      <td align="center" class="t-center">${escapeHtml(getStockStatus(p))}</td>
     </tr>
   `).join('');
+
   const prodTotalRow = prod.length ? `
     <tr class="total-row">
       <td class="left-spacer"></td>
@@ -5315,13 +5322,13 @@ function eksporStokExcel() {
       <td colspan="2" class="t-center"></td>
     </tr>
   ` : '';
-  const opnameRows = opname.map((m, i) => {
+    const opnameRows = opname.map((m, i) => {
     const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, allProd);
     return `
       <tr class="${i % 2 === 1 ? 'zebra' : ''}">
         <td class="left-spacer"></td>
-        <td class="t-center">${escapeHtml(formatDateTimeID(m.waktu))}</td>
-        <td class="t-center t-text">${escapeHtml(m.kodeBarang)}</td>
+        <td align="center" class="t-center">${escapeHtml(formatDateTimeID(m.waktu))}</td>
+        <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(m.kodeBarang)}</td>
         <td class="t-left">${escapeHtml(namaBrg)}</td>
         <td class="t-num">${Number(m.perubahan || 0)}</td>
         <td class="t-num">${Number(m.stokAkhir || 0)}</td>
@@ -5329,21 +5336,23 @@ function eksporStokExcel() {
       </tr>
     `;
   }).join('');
-  const mutasiRows = mutasi.map((m, i) => {
+
+    const mutasiRows = mutasi.map((m, i) => {
     const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, allProd);
     return `
       <tr class="${i % 2 === 1 ? 'zebra' : ''}">
         <td class="left-spacer"></td>
-        <td class="t-center">${escapeHtml(formatDateTimeID(m.waktu))}</td>
-        <td class="t-center t-text">${escapeHtml(m.kodeBarang)}</td>
+        <td align="center" class="t-center">${escapeHtml(formatDateTimeID(m.waktu))}</td>
+        <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(m.kodeBarang)}</td>
         <td class="t-left">${escapeHtml(namaBrg)}</td>
-        <td class="t-center">${escapeHtml(formatMutasiJenis(m.jenis))}</td>
+        <td align="center" class="t-center">${escapeHtml(formatMutasiJenis(m.jenis))}</td>
         <td class="t-num">${Number(m.perubahan || 0)}</td>
         <td class="t-num">${Number(m.stokAkhir || 0)}</td>
         <td colspan="3" class="t-left">${escapeHtml(m.keterangan)}</td>
       </tr>
     `;
   }).join('');
+
   const htmlDoc = wrapSimpleExcel(
     'LAPORAN STOK BARANG KASPI',
     `
@@ -5506,22 +5515,23 @@ function eksporStokPDF() {
   const prod = st.produk || [];
   const filename = `KASPI_Laporan_Usaha_${todayISO()}.xls`;
   const notifDesc = 'Rekap ringkasan usaha, transaksi & piutang, serta stok barang';
-  const trxRows = trxAll.map(t => `
+    const trxRows = trxAll.map(t => `
     <tr>
       <td class="left-spacer"></td>
-      <td class="t-center t-text">${escapeHtml(t.idTransaksi)}</td>
-      <td class="t-center">${escapeHtml(formatDateID(t.tanggal))}</td>
+      <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(t.idTransaksi)}</td>
+      <td align="center" class="t-center">${escapeHtml(formatDateID(t.tanggal))}</td>
       <td class="t-left">${escapeHtml(t.pelanggan)}</td>
-      <td class="t-center t-text">${escapeHtml(t.noWa || '-')}</td>
+      <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(t.noWa || '-')}</td>
       <td class="t-left">${escapeHtml(t.namaBarang)}</td>
-      <td class="t-center">${fmtNum(t.qty)}</td>
-      <td class="t-center">${escapeHtml(t.metodeBayar || '-')}</td>
+      <td align="center" class="t-center">${fmtNum(t.qty)}</td>
+      <td align="center" class="t-center">${escapeHtml(t.metodeBayar || '-')}</td>
       <td class="t-num">${fmtNum(t.totalPenjualan)}</td>
       <td class="t-num">${fmtNum(t.labaBersih)}</td>
       <td class="t-num">${fmtNum(t.sisaPiutang)}</td>
-      <td class="t-center">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
+      <td align="center" class="t-center">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
     </tr>
   `).join('');
+
   const trxTotalRow = trxAll.length ? `
     <tr class="total-row">
       <td class="left-spacer"></td>
@@ -5534,20 +5544,21 @@ function eksporStokPDF() {
       <td class="t-center"></td>
     </tr>
   ` : '';
-  const prodRows = prod.map(p => `
+    const prodRows = prod.map(p => `
     <tr>
       <td class="left-spacer"></td>
-      <td class="t-center t-text">${escapeHtml(p.kodeBarang)}</td>
+      <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(p.kodeBarang)}</td>
       <td class="t-left">${escapeHtml(p.namaBarang)}</td>
-      <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
-      <td class="t-center">${escapeHtml(p.satuan || 'unit')}</td>
+      <td align="center" class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
+      <td align="center" class="t-center">${escapeHtml(p.satuan || 'unit')}</td>
       <td class="t-num">${fmtNum(p.hargaModal)}</td>
       <td class="t-num">${fmtNum(p.hargaJual)}</td>
       <td class="t-num">${fmtNum(p.stokSistem)}</td>
       <td class="t-num">${fmtNum(p.batasMinimum)}</td>
-      <td class="t-center">${escapeHtml(getStockStatus(p))}</td>
+      <td align="center" class="t-center">${escapeHtml(getStockStatus(p))}</td>
     </tr>
   `).join('');
+
   const prodTotalRow = prod.length ? `
     <tr class="total-row">
       <td class="left-spacer"></td>
@@ -5726,22 +5737,23 @@ function eksporResetBackupExcel() {
   const logs = st.logs || [];
   const filename = `KASPI_Backup_Data_${todayISO()}.xls`;
   const notifDesc = 'Backup lengkap ringkasan usaha, transaksi, stok, opname, mutasi & aktivitas sistem';
-  const trxRows = trxAll.map(t => `
+    const trxRows = trxAll.map(t => `
     <tr>
       <td class="left-spacer"></td>
-      <td class="t-center t-text">${escapeHtml(t.idTransaksi)}</td>
-      <td class="t-center">${escapeHtml(formatDateID(t.tanggal))}</td>
+      <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(t.idTransaksi)}</td>
+      <td align="center" class="t-center">${escapeHtml(formatDateID(t.tanggal))}</td>
       <td class="t-left">${escapeHtml(t.pelanggan)}</td>
-      <td class="t-center t-text">${escapeHtml(t.noWa || '-')}</td>
+      <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(t.noWa || '-')}</td>
       <td class="t-left">${escapeHtml(t.namaBarang)}</td>
-      <td class="t-center">${fmtNum(t.qty)}</td>
-      <td class="t-center">${escapeHtml(t.metodeBayar || '-')}</td>
+      <td align="center" class="t-center">${fmtNum(t.qty)}</td>
+      <td align="center" class="t-center">${escapeHtml(t.metodeBayar || '-')}</td>
       <td class="t-num">${fmtNum(t.totalPenjualan)}</td>
       <td class="t-num">${fmtNum(t.labaBersih)}</td>
       <td class="t-num">${fmtNum(t.sisaPiutang)}</td>
-      <td class="t-center">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
+      <td align="center" class="t-center">${escapeHtml(t.dibatalkan ? 'Dibatalkan' : t.statusPiutang)}</td>
     </tr>
   `).join('');
+
   const trxTotalRow = trxAll.length ? `
     <tr class="total-row">
       <td class="left-spacer"></td>
@@ -5754,20 +5766,21 @@ function eksporResetBackupExcel() {
       <td class="t-center"></td>
     </tr>
   ` : '';
-  const prodRows = prod.map(p => `
+    const prodRows = prod.map(p => `
     <tr>
       <td class="left-spacer"></td>
-      <td class="t-center t-text">${escapeHtml(p.kodeBarang)}</td>
+      <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(p.kodeBarang)}</td>
       <td class="t-left">${escapeHtml(p.namaBarang)}</td>
-      <td class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
-      <td class="t-center">${escapeHtml(p.satuan || 'unit')}</td>
+      <td align="center" class="t-center">${escapeHtml(p.kategori || 'Umum')}</td>
+      <td align="center" class="t-center">${escapeHtml(p.satuan || 'unit')}</td>
       <td class="t-num">${fmtNum(p.hargaModal)}</td>
       <td class="t-num">${fmtNum(p.hargaJual)}</td>
       <td class="t-num">${fmtNum(p.stokSistem)}</td>
       <td class="t-num">${fmtNum(p.batasMinimum)}</td>
-      <td class="t-center">${escapeHtml(getStockStatus(p))}</td>
+      <td align="center" class="t-center">${escapeHtml(getStockStatus(p))}</td>
     </tr>
   `).join('');
+
   const prodTotalRow = prod.length ? `
     <tr class="total-row">
       <td class="left-spacer"></td>
@@ -5776,13 +5789,13 @@ function eksporResetBackupExcel() {
       <td colspan="2" class="t-center"></td>
     </tr>
   ` : '';
-  const opnameRows = opname.map(m => {
+    const opnameRows = opname.map(m => {
     const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, prod);
     return `
       <tr>
         <td class="left-spacer"></td>
-        <td class="t-center">${escapeHtml(formatDateTimeID(m.waktu))}</td>
-        <td class="t-center t-text">${escapeHtml(m.kodeBarang)}</td>
+        <td align="center" class="t-center">${escapeHtml(formatDateTimeID(m.waktu))}</td>
+        <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(m.kodeBarang)}</td>
         <td class="t-left">${escapeHtml(namaBrg)}</td>
         <td class="t-num">${fmtNum(m.perubahan)}</td>
         <td class="t-num">${fmtNum(m.stokAkhir)}</td>
@@ -5790,21 +5803,23 @@ function eksporResetBackupExcel() {
       </tr>
     `;
   }).join('');
-  const mutasiRows = mutasi.map(m => {
+
+    const mutasiRows = mutasi.map(m => {
     const namaBrg = m.namaBarang || resolveProductName(m.kodeBarang, prod);
     return `
       <tr>
         <td class="left-spacer"></td>
-        <td class="t-center">${escapeHtml(formatDateTimeID(m.waktu))}</td>
-        <td class="t-center t-text">${escapeHtml(m.kodeBarang)}</td>
+        <td align="center" class="t-center">${escapeHtml(formatDateTimeID(m.waktu))}</td>
+        <td align="center" class="t-text-center" style="text-align:center;">${escapeHtml(m.kodeBarang)}</td>
         <td class="t-left">${escapeHtml(namaBrg)}</td>
-        <td class="t-center">${escapeHtml(formatMutasiJenis(m.jenis))}</td>
+        <td align="center" class="t-center">${escapeHtml(formatMutasiJenis(m.jenis))}</td>
         <td class="t-num">${fmtNum(m.perubahan)}</td>
         <td class="t-num">${fmtNum(m.stokAkhir)}</td>
         <td class="t-left">${escapeHtml(m.keterangan)}</td>
       </tr>
     `;
   }).join('');
+
   const logRows = logs.map(l => {
     const meta = ACTION_META[normalizeActionKey(l.aksi)] || { label: String(l.aksi || 'Aktivitas') };
     return `
