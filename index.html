@@ -2887,10 +2887,11 @@
   const periodRow = periodLabel
     ? `<tr><td class="left-spacer"></td><td colspan="${colSpan}" style="border:none; text-align:center; font-size:10pt; color:#475569; padding:2px 0 12px 0;">${escapeHtml(periodLabel)}</td></tr>`
     : '';
+  const nsXhtml = 'http://w3.org';
   return `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
           xmlns:x="urn:schemas-microsoft-com:office:excel"
-          xmlns="http://w3.org">
+          xmlns="${nsXhtml}">
     <head>
       <meta charset="UTF-8">
       <!--[if gte mso 9]>
@@ -2908,9 +2909,6 @@
       </xml>
       <![endif]-->
       <style>
-        @page {
-          margin: 0.6in 0.5in;
-        }
         body, table, td, th {
           font-family: Calibri, Arial, sans-serif;
           font-size: 11pt;
@@ -2971,12 +2969,8 @@
           border-bottom: 2px solid #475569;
           height: 24pt;
         }
-        .t-left {
-          text-align: left;
-        }
-        .t-center {
-          text-align: center;
-        }
+        .t-left { text-align: left; }
+        .t-center { text-align: center; }
         .t-num {
           text-align: right;
           mso-number-format: "\\#\\,\\#\\#0";
@@ -3012,6 +3006,7 @@
     </html>
   `;
 }
+
 
     function showExportNotification(label, desc) {
       const box = document.getElementById('exportNotification');
