@@ -2919,15 +2919,19 @@
         .report-table {
           border: 1.5pt solid #1e293b;
         }
-        th.left-spacer,
-        td.left-spacer {
+                td.left-spacer {
           border: none !important;
-          background: transparent !important;
-          background-color: transparent !important;
-          color: transparent !important;
+          background-color: #ffffff !important;
           width: 18px !important;
           padding: 0 !important;
         }
+        tr.zebra td.left-spacer,
+        tr.total-row td.left-spacer,
+        tr.table-gap td {
+          border: none !important;
+          background-color: #ffffff !important;
+        }
+
         .doc-title {
           border: none;
           text-align: center;
@@ -5091,7 +5095,7 @@ function saveLocalState(st) {
         <tr><td class="left-spacer"></td><td colspan="2" class="sec-title">A. Ringkasan Utama</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th style="width:260px;">Keterangan</th>
             <th style="width:180px;">Jumlah (Rp)</th>
           </tr>
@@ -5110,7 +5114,7 @@ function saveLocalState(st) {
         <tr><td class="left-spacer"></td><td colspan="5" class="sec-title">B. Rekap Harian</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th style="width:130px;">Tanggal</th>
             <th style="width:160px;">Uang Masuk (Rp)</th>
             <th style="width:160px;">Modal (Rp)</th>
@@ -5227,7 +5231,7 @@ function saveLocalState(st) {
         <tr><td class="left-spacer"></td><td colspan="11" class="sec-title">Daftar Transaksi & Piutang</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th style="width:110px;">ID</th>
             <th style="width:110px;">Tanggal</th>
             <th style="width:180px;">Pelanggan</th>
@@ -5381,7 +5385,7 @@ function eksporStokExcel() {
         <tr><td class="left-spacer"></td><td colspan="9" class="sec-title">A. Stok Barang</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th style="width:110px;">Kode</th>
             <th style="width:220px;">Nama Barang</th>
             <th style="width:130px;">Kategori</th>
@@ -5400,7 +5404,7 @@ function eksporStokExcel() {
         <tr><td class="left-spacer"></td><td colspan="9" class="sec-title">B. Riwayat Cek Stok Fisik</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th style="width:140px;">Waktu</th>
             <th style="width:110px;">Kode Barang</th>
             <th style="width:220px;">Nama Barang</th>
@@ -5416,7 +5420,7 @@ function eksporStokExcel() {
         <tr><td class="left-spacer"></td><td colspan="9" class="sec-title">C. Riwayat Keluar-Masuk Barang</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th style="width:140px;">Waktu</th>
             <th style="width:110px;">Kode Barang</th>
             <th style="width:220px;">Nama Barang</th>
@@ -5614,7 +5618,7 @@ function eksporStokPDF() {
         <tr><td class="left-spacer"></td><td colspan="11" class="sec">Transaksi & Piutang</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th>ID</th>
             <th>Tanggal</th>
             <th>Pelanggan</th>
@@ -5636,7 +5640,7 @@ function eksporStokPDF() {
         <tr><td class="left-spacer"></td><td colspan="9" class="sec">Stok Barang</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th>Kode</th>
             <th>Nama Barang</th>
             <th>Kategori</th>
@@ -5881,7 +5885,7 @@ function eksporResetBackupExcel() {
         <tr><td class="left-spacer"></td><td colspan="11" class="sec">Transaksi & Piutang</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th>ID</th>
             <th>Tanggal</th>
             <th>Pelanggan</th>
@@ -5903,7 +5907,7 @@ function eksporResetBackupExcel() {
         <tr><td class="left-spacer"></td><td colspan="9" class="sec">Stok Barang</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th>Kode</th>
             <th>Nama Barang</th>
             <th>Kategori</th>
@@ -5923,7 +5927,7 @@ function eksporResetBackupExcel() {
         <tr><td class="left-spacer"></td><td colspan="6" class="sec">Riwayat Cek Stok Fisik</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th>Waktu</th>
             <th>Kode Barang</th>
             <th>Nama Barang</th>
@@ -5940,7 +5944,7 @@ function eksporResetBackupExcel() {
         <tr><td class="left-spacer"></td><td colspan="7" class="sec">Riwayat Keluar-Masuk Barang</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th>Waktu</th>
             <th>Kode Barang</th>
             <th>Nama Barang</th>
@@ -5958,7 +5962,7 @@ function eksporResetBackupExcel() {
         <tr><td class="left-spacer"></td><td colspan="3" class="sec">Riwayat Aktivitas Sistem</td></tr>
         <thead>
           <tr>
-            <th class="left-spacer"></th>
+            <td class="left-spacer"></td>
             <th>Waktu</th>
             <th>Aktivitas</th>
             <th>Detail</th>
