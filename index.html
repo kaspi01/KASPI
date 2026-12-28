@@ -2907,7 +2907,7 @@
         </x:ExcelWorkbook>
       </xml>
       <![endif]-->
-      <style>
+            <style>
         body, table, td, th {
           font-family: Calibri, Arial, sans-serif;
           font-size: 11pt;
@@ -2919,10 +2919,14 @@
         .report-table {
           border: 1.5pt solid #1e293b;
         }
-        .left-spacer {
+        th.left-spacer,
+        td.left-spacer {
           border: none !important;
           background: transparent !important;
+          background-color: transparent !important;
+          color: transparent !important;
           width: 18px !important;
+          padding: 0 !important;
         }
         .doc-title {
           border: none;
@@ -2933,12 +2937,19 @@
           padding: 8px 0 2px 0;
         }
         .sec-title, .sec {
-          border: none;
-          text-align: left;
+          border: none !important;
+          background: transparent !important;
+          text-align: center !important;
           font-size: 12pt;
           font-weight: bold;
           color: #1e3a8a;
-          padding: 16px 0 6px 0;
+          padding: 16px 0 8px 0;
+        }
+        .table-gap td {
+          border: none !important;
+          background: transparent !important;
+          height: 18pt;
+          padding: 0;
         }
         th {
           background-color: #1e293b;
@@ -2972,7 +2983,6 @@
           text-align: center !important;
           mso-number-format: "\\@";
         }
-
         .total-row td {
           font-weight: bold;
           background-color: #e2e8f0;
@@ -2987,7 +2997,7 @@
           padding: 14px;
         }
         .row-spacer {
-          height: 12px;
+          height: 18px;
         }
       </style>
     </head>
@@ -5046,9 +5056,9 @@ function saveLocalState(st) {
     .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
   const filename = `KASPI_Laporan_Keuangan_${todayISO()}.xls`;
   const notifDesc = 'Ringkasan arus kas, laba bersih, piutang & rekap harian';
-
   const dailyRows = daily.map((d, i) => `
     <tr class="${i % 2 === 1 ? 'zebra' : ''}">
+      <td class="left-spacer"></td>
       <td class="t-center">${escapeHtml(formatDateID(d.tanggal))}</td>
       <td class="t-num">${Number(d.penjualan || 0)}</td>
       <td class="t-num">${Number(d.modal || 0)}</td>
@@ -5056,9 +5066,9 @@ function saveLocalState(st) {
       <td class="t-num">${Number(d.labaBersih || 0)}</td>
     </tr>
   `).join('');
-
   const totalRow = daily.length ? `
     <tr class="total-row">
+      <td class="left-spacer"></td>
       <td class="t-center">TOTAL</td>
       <td class="t-num">${daily.reduce((a, b) => a + Number(b.penjualan || 0), 0)}</td>
       <td class="t-num">${daily.reduce((a, b) => a + Number(b.modal || 0), 0)}</td>
@@ -5066,32 +5076,34 @@ function saveLocalState(st) {
       <td class="t-num">${daily.reduce((a, b) => a + Number(b.labaBersih || 0), 0)}</td>
     </tr>
   ` : '';
-
   const htmlDoc = wrapSimpleExcel(
     'LAPORAN KEUANGAN KASPI',
     `
       <table>
-        <tr><td colspan="2" class="sec-title">A. Ringkasan Utama</td></tr>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="2"></td></tr>
+        <tr><td class="left-spacer"></td><td colspan="2" class="sec-title">A. Ringkasan Utama</td></tr>
         <thead>
           <tr>
+            <th class="left-spacer"></th>
             <th style="width:260px;">Keterangan</th>
             <th style="width:180px;">Jumlah (Rp)</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${Number(s.totalPenjualan || 0)}</td></tr>
-          <tr class="zebra"><td class="t-left">Modal Barang</td><td class="t-num">${Number(s.totalModal || 0)}</td></tr>
-          <tr><td class="t-left">Biaya Harian</td><td class="t-num">${Number(s.totalBiayaOps || 0)}</td></tr>
-          <tr class="zebra"><td class="t-left">Laba Bersih</td><td class="t-num">${Number(s.totalLabaBersih || 0)}</td></tr>
-          <tr><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-num">${Number(s.totalPiutangAktif || 0)}</td></tr>
-          <tr class="total-row"><td class="t-left">Uang Kas Tercatat</td><td class="t-num">${Number(s.estimasiKasBersih || 0)}</td></tr>
+          <tr><td class="left-spacer"></td><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${Number(s.totalPenjualan || 0)}</td></tr>
+          <tr class="zebra"><td class="left-spacer"></td><td class="t-left">Modal Barang</td><td class="t-num">${Number(s.totalModal || 0)}</td></tr>
+          <tr><td class="left-spacer"></td><td class="t-left">Biaya Harian</td><td class="t-num">${Number(s.totalBiayaOps || 0)}</td></tr>
+          <tr class="zebra"><td class="left-spacer"></td><td class="t-left">Laba Bersih</td><td class="t-num">${Number(s.totalLabaBersih || 0)}</td></tr>
+          <tr><td class="left-spacer"></td><td class="t-left">Belum Dibayar (Piutang)</td><td class="t-num">${Number(s.totalPiutangAktif || 0)}</td></tr>
+          <tr class="total-row"><td class="left-spacer"></td><td class="t-left">Uang Kas Tercatat</td><td class="t-num">${Number(s.estimasiKasBersih || 0)}</td></tr>
         </tbody>
       </table>
-
       <table>
-        <tr><td colspan="5" class="sec-title">B. Rekap Harian</td></tr>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="5"></td></tr>
+        <tr><td class="left-spacer"></td><td colspan="5" class="sec-title">B. Rekap Harian</td></tr>
         <thead>
           <tr>
+            <th class="left-spacer"></th>
             <th style="width:130px;">Tanggal</th>
             <th style="width:160px;">Uang Masuk (Rp)</th>
             <th style="width:160px;">Modal (Rp)</th>
@@ -5099,7 +5111,7 @@ function saveLocalState(st) {
             <th style="width:160px;">Laba Bersih (Rp)</th>
           </tr>
         </thead>
-        <tbody>${dailyRows || '<tr><td colspan="5" class="empty-cell">Tidak ada data pada periode ini</td></tr>'}${totalRow}</tbody>
+        <tbody>${dailyRows || '<tr><td class="left-spacer"></td><td colspan="5" class="empty-cell">Tidak ada data pada periode ini</td></tr>'}${totalRow}</tbody>
       </table>
     `,
     getActivePeriodLabel(),
@@ -5108,6 +5120,7 @@ function saveLocalState(st) {
   triggerDownload(htmlDoc, filename, 'application/vnd.ms-excel;charset=utf-8;');
   showExportNotification('Laporan Excel (.xls)', notifDesc);
 }
+
     function eksporRingkasanPDF() {
       const s = (latestData && latestData.summary) || {};
       const daily = [...((latestData && latestData.dailyCashflow) || [])]
@@ -5357,6 +5370,7 @@ function eksporStokExcel() {
     'LAPORAN STOK BARANG KASPI',
     `
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="9" class="sec-title">A. Stok Barang</td></tr>
         <thead>
           <tr>
@@ -5375,6 +5389,7 @@ function eksporStokExcel() {
         <tbody>${prodRows || '<tr><td class="left-spacer"></td><td colspan="9" class="empty-cell">Belum ada data barang</td></tr>'}${prodTotalRow}</tbody>
       </table>
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="9" class="sec-title">B. Riwayat Cek Stok Fisik</td></tr>
         <thead>
           <tr>
@@ -5390,6 +5405,7 @@ function eksporStokExcel() {
         <tbody>${opnameRows || '<tr><td class="left-spacer"></td><td colspan="9" class="empty-cell">Belum ada riwayat cek stok fisik</td></tr>'}</tbody>
       </table>
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="9" class="sec-title">C. Riwayat Keluar-Masuk Barang</td></tr>
         <thead>
           <tr>
@@ -5571,6 +5587,7 @@ function eksporStokPDF() {
     'Laporan Usaha KASPI',
     `
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="2" class="sec">Ringkasan Utama</td></tr>
         <thead>
           <tr><th class="left-spacer"></th><th>Keterangan</th><th>Jumlah (Rp)</th></tr>
@@ -5586,6 +5603,7 @@ function eksporStokPDF() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="11" class="sec">Transaksi & Piutang</td></tr>
         <thead>
           <tr>
@@ -5607,6 +5625,7 @@ function eksporStokPDF() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="9" class="sec">Stok Barang</td></tr>
         <thead>
           <tr>
@@ -5835,6 +5854,7 @@ function eksporResetBackupExcel() {
     'Backup Data Lengkap KASPI',
     `
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="2" class="sec">Ringkasan Utama</td></tr>
         <thead>
           <tr><th class="left-spacer"></th><th>Keterangan</th><th>Jumlah (Rp)</th></tr>
@@ -5850,6 +5870,7 @@ function eksporResetBackupExcel() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="11" class="sec">Transaksi & Piutang</td></tr>
         <thead>
           <tr>
@@ -5871,6 +5892,7 @@ function eksporResetBackupExcel() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="9" class="sec">Stok Barang</td></tr>
         <thead>
           <tr>
@@ -5890,6 +5912,7 @@ function eksporResetBackupExcel() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="6" class="sec">Riwayat Cek Stok Fisik</td></tr>
         <thead>
           <tr>
@@ -5906,6 +5929,7 @@ function eksporResetBackupExcel() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="7" class="sec">Riwayat Keluar-Masuk Barang</td></tr>
         <thead>
           <tr>
@@ -5923,6 +5947,7 @@ function eksporResetBackupExcel() {
       </table>
       <div class="row-spacer">&nbsp;</div>
       <table>
+        <tr class="table-gap"><td class="left-spacer"></td><td colspan="9"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="3" class="sec">Riwayat Aktivitas Sistem</td></tr>
         <thead>
           <tr>
