@@ -2919,9 +2919,10 @@
         .report-table {
           border: 1.5pt solid #1e293b;
         }
-                td.left-spacer {
+        td.left-spacer {
           border: none !important;
-          background-color: #ffffff !important;
+          background: none !important;
+          background-color: transparent !important;
           width: 18px !important;
           padding: 0 !important;
         }
@@ -2929,8 +2930,10 @@
         tr.total-row td.left-spacer,
         tr.table-gap td {
           border: none !important;
-          background-color: #ffffff !important;
+          background: none !important;
+          background-color: transparent !important;
         }
+
 
         .doc-title {
           border: none;
@@ -5601,7 +5604,7 @@ function eksporStokPDF() {
         <tr class="table-gap"><td class="left-spacer"></td><td colspan="2"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="2" class="sec">Ringkasan Utama</td></tr>
         <thead>
-          <tr><th class="left-spacer"></th><th>Keterangan</th><th>Jumlah (Rp)</th></tr>
+          <tr><td class="left-spacer"></td><th>Keterangan</th><th>Jumlah (Rp)</th></tr>
         </thead>
         <tbody>
           <tr><td class="left-spacer"></td><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${fmtNum(s.totalPenjualan)}</td></tr>
@@ -5868,7 +5871,7 @@ function eksporResetBackupExcel() {
         <tr class="table-gap"><td class="left-spacer"></td><td colspan="2"></td></tr>
         <tr><td class="left-spacer"></td><td colspan="2" class="sec">Ringkasan Utama</td></tr>
         <thead>
-          <tr><th class="left-spacer"></th><th>Keterangan</th><th>Jumlah (Rp)</th></tr>
+          <tr><td class="left-spacer"></td><th>Keterangan</th><th>Jumlah (Rp)</th></tr>
         </thead>
         <tbody>
           <tr><td class="left-spacer"></td><td class="t-left">Uang Masuk Penjualan</td><td class="t-num">${fmtNum(s.totalPenjualan)}</td></tr>
