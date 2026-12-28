@@ -2885,13 +2885,12 @@
  function wrapSimpleExcel(title, bodyHtml, periodText, colSpan = 9) {
   const periodLabel = periodText !== undefined ? periodText : getActivePeriodLabel();
   const periodRow = periodLabel
-    ? `<tr><td class="left-spacer"></td><td colspan="${colSpan}" style="border:none; text-align:center; font-size:10pt; color:#475569; padding:2px 0 12px 0;">${escapeHtml(periodLabel)}</td></tr>`
+    ? `<tr><td colspan="${colSpan}" style="border:none; text-align:center; font-size:10pt; color:#475569; padding:2px 0 12px 0;">${escapeHtml(periodLabel)}</td></tr>`
     : '';
-  const nsXhtml = 'http://w3.org';
   return `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
           xmlns:x="urn:schemas-microsoft-com:office:excel"
-          xmlns="${nsXhtml}">
+          xmlns="http://www.w3.org/TR/REC-html40">
     <head>
       <meta charset="UTF-8">
       <!--[if gte mso 9]>
@@ -2909,23 +2908,18 @@
       </xml>
       <![endif]-->
       <style>
-        body, table, td, th {
+        @page {
+          margin: 0.5in 0.4in;
+        }
+        body {
           font-family: Calibri, Arial, sans-serif;
           font-size: 11pt;
           color: #0f172a;
         }
         table {
           border-collapse: collapse;
-        }
-        td.left-spacer {
-          border: none;
-          width: 18px;
-          padding: 0;
-        }
-        tr.table-gap td {
-          border: none;
-          height: 16pt;
-          padding: 0;
+          table-layout: auto;
+          margin-bottom: 18px;
         }
         .doc-title {
           border: none;
@@ -2937,27 +2931,29 @@
         }
         .sec-title, .sec {
           border: none;
-          text-align: center;
+          text-align: left;
           font-size: 12pt;
           font-weight: bold;
           color: #1e3a8a;
-          padding: 14px 0 8px 0;
+          padding: 12px 4px 6px 4px;
         }
         th {
           background-color: #1e293b;
           color: #ffffff;
           font-weight: bold;
           border: 1px solid #1e293b;
-          padding: 8px 12px;
+          padding: 7px 10px;
           text-align: center;
           vertical-align: middle;
-          height: 26pt;
+          height: 24pt;
+          white-space: nowrap;
         }
         td {
           border: 1px solid #94a3b8;
-          padding: 7px 12px;
+          padding: 6px 10px;
           vertical-align: middle;
-          height: 22pt;
+          height: 20pt;
+          white-space: nowrap;
         }
         td.bg-zebra {
           background-color: #f8fafc;
@@ -2967,36 +2963,34 @@
           background-color: #e2e8f0;
           border-top: 2px solid #475569;
           border-bottom: 2px solid #475569;
-          height: 24pt;
+          height: 22pt;
         }
         .t-left { text-align: left; }
         .t-center { text-align: center; }
         .t-num {
           text-align: right;
-          mso-number-format: "\\#\\,\\#\\#0";
-        }
-        .t-text {
-          mso-number-format: "\\@";
+          mso-number-format: "#,##0";
         }
         .t-text-center {
           text-align: center;
-          mso-number-format: "\\@";
+          mso-number-format: "@";
         }
         .empty-cell {
           text-align: center;
           color: #64748b;
           font-style: italic;
-          padding: 14px;
+          padding: 12px;
         }
-        .row-spacer {
-          height: 16px;
+        tr.spacer-row td {
+          border: none !important;
+          height: 14pt;
+          padding: 0;
         }
       </style>
     </head>
     <body>
       <table>
         <tr>
-          <td class="left-spacer"></td>
           <td colspan="${colSpan}" class="doc-title">${escapeHtml(title)}</td>
         </tr>
         ${periodRow}
@@ -3006,7 +3000,6 @@
     </html>
   `;
 }
-
 
     function showExportNotification(label, desc) {
       const box = document.getElementById('exportNotification');
