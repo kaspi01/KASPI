@@ -2671,7 +2671,15 @@
       const pad = n => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
-    function todayISO() {
+        function formatLogTimestampFromDate(dateIsoStr) {
+      const cleanDate = String(dateIsoStr || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return nowFormatted();
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${cleanDate} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+      function todayISO() {
       const d = new Date();
       const pad = n => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -7313,14 +7321,14 @@ var prodUpd = st.produk.find(function (p) { return p.kodeBarang.toLowerCase() ==
 if (prodUpd) {
 prodUpd.stokSistem = Number(prodUpd.stokSistem || 0) - Number(it.qty || 0);
 st.mutasi.unshift({
-mutasiId: 'MUT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-waktu: nowFormatted(),
-kodeBarang: prodUpd.kodeBarang,
-namaBarang: prodUpd.namaBarang,
-jenis: 'PENJUALAN',
-perubahan: -Number(it.qty || 0),
-stokAkhir: prodUpd.stokSistem,
-keterangan: 'Transaksi ' + idTrx + ' (' + pelanggan + ')'
+  mutasiId: 'MUT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+  waktu: formatLogTimestampFromDate(tgl), // Sebelumnya: nowFormatted()
+  kodeBarang: prodUpd.kodeBarang,
+  namaBarang: prodUpd.namaBarang,
+  jenis: 'PENJUALAN',
+  perubahan: -Number(it.qty || 0),
+  stokAkhir: prodUpd.stokSistem,
+  keterangan: 'Transaksi ' + idTrx + ' (' + pelanggan + ')'
 });
 }
 });
@@ -7356,6 +7364,9 @@ statusPiutang: statusPiutang,
 dibatalkan: false
 });
 appendLocalLog(st, 'TRANSAKSI', 'Simpan ' + idTrx + ' - ' + pelanggan + ' (' + itemsToSave.length + ' item, Total ' + fmt(totalPenjualan) + ')');
+if (st.logs && st.logs[0]) {
+  st.logs[0].timestamp = formatLogTimestampFromDate(tgl);
+}
 saveLocalState(st);
 kosongkanKeranjangMebel();
 ['trxTanggal', 'trxTanggalText', 'trxPelanggan', 'trxWa', 'trxAlamat', 'trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan', 'trxDp', 'trxTempo', 'trxTempoText'].forEach(function (id) {
@@ -7476,7 +7487,10 @@ window.simpanEditTransaksi = function (idTrx) {
       }
     }
 
-    appendLocalLog(st, 'TRANSAKSI', 'Edit detail transaksi ' + idTrx + ' (' + pelangganBaru + ')');
+              appendLocalLog(st, 'TRANSAKSI', `Impor ${idTrx} - ${item.pelanggan} (${prod.namaBarang} x${fmtNum(item.qty)})`);
+          if (st.logs && st.logs[0]) {
+            st.logs[0].timestamp = formatLogTimestampFromDate(item.tanggal);
+          }
     saveLocalState(st);
     loadDashboard();
   });
