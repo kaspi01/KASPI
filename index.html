@@ -3109,36 +3109,38 @@ function masukSebagaiTamu() {
   }, 380);
 }
 
-function exitToEntryGate() {
+async function exitToEntryGate() {
   clearTimeout(window._kaspiCloudTimer);
+  // Pastikan data terakhir tersimpan ke Cloud jika sedang login Google
+  if (localStorage.getItem('kaspi_active_mode') === 'google') {
+    showKaspiLoading('Menyimpan Data...');
+    try {
+      await simpanDataKeGoogleSheets();
+    } catch (e) {}
+    hideKaspiLoading();
+  }
   _simpanLokalAsli.call(localStorage, 'kaspi_active_mode', 'guest');
   sessionStorage.removeItem('kaspi_session_active');
   sessionStorage.removeItem('kaspi_google_token');
   sessionStorage.removeItem('kaspi_active_page');
-  // CATATAN: Jangan hapus 'kaspi_google_user' agar akun tetap tersimpan
-
   document.documentElement.classList.remove('kaspi-has-session');
   document.documentElement.removeAttribute('data-init-page');
-
   if (typeof toggleSidebar === 'function') toggleSidebar(false);
   const sb = document.getElementById('sidebar');
   const bd = document.getElementById('sidebarBackdrop');
   if (sb) sb.classList.remove('open');
   if (bd) bd.classList.remove('open');
-
   if (typeof closeModal === 'function') closeModal();
   const overlay = document.getElementById('kaspiLoadingOverlay');
   if (overlay) {
     overlay.classList.remove('show', 'hiding');
     overlay.style.display = 'none';
   }
-
   latestData = null;
   const shell = document.getElementById('appShell');
   const gate = document.getElementById('entryGate');
   if (shell) shell.classList.remove('active');
   if (gate) gate.style.display = 'flex';
-
   if (typeof syncEntryGateUI === 'function') syncEntryGateUI();
 }
 // TAMBAHKAN KEMBALI FUNGSI YANG TERHAPUS INI:
@@ -3669,7 +3671,35 @@ function saveLocalState(st) {
     window._kaspiCloudTimer = setTimeout(simpanDataKeGoogleSheets, 1200);
   }
 }
-    function appendLocalLog(st, aksi, detail) {
+window.addEventListener('beforeunload', function () {
+  if (localStorage.getItem('kaspi_active_mode') === 'google') {
+    const userRaw = localStorage.getItem('kaspi_google_user');
+    if (!userRaw || !GAS_CLOUD_URL.startsWith('http')) return;
+    try {
+      const user = JSON.parse(userRaw);
+      const activeGoogleKey = getActiveDataStorageKey();
+      const rawLocal = localStorage.getItem(activeGoogleKey);
+      if (!rawLocal) return;
+      const cleanState = pruneStateForLongTerm(JSON.parse(rawLocal));
+      const payload = JSON.stringify({
+        action: 'saveCloud',
+        email: user.email,
+        token: getGoogleSessionToken(),
+        chunks: {
+          META: JSON.stringify({ version: 8, storageKey: activeGoogleKey, updatedAt: nowFormatted() }),
+          PRODUK: JSON.stringify(cleanState.produk),
+          TRANSAKSI: JSON.stringify(cleanState.transaksi),
+          MUTASI: JSON.stringify(cleanState.mutasi),
+          LOGS: JSON.stringify(cleanState.logs)
+        }
+      });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(GAS_CLOUD_URL, new Blob([payload], { type: 'text/plain;charset=utf-8' }));
+      }
+    } catch (e) {}
+  }
+});    
+function appendLocalLog(st, aksi, detail) {
       st.logs.unshift({
         timestamp: nowFormatted(),
         aksi,
