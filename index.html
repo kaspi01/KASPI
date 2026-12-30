@@ -2155,7 +2155,7 @@
               </div>
             </div>
           </div>
-          <div class="two-col">
+                    <div class="two-col">
             <div class="card">
               <div class="card-head" style="margin-bottom:8px;">
                 <div>
@@ -2165,6 +2165,16 @@
                 <button id="btnResetProdForm" type="button" class="btn btn-light btn-sm hidden-section" onclick="resetProductForm()">+ Produk Baru</button>
               </div>
               <div class="form-grid">
+                <div class="field-group">
+                  <label class="field-label" for="prodTanggalText">Tanggal Input / Masuk</label>
+                  <div class="date-dmy-box">
+                    <input id="prodTanggalText" class="date-dmy-type-input" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" aria-label="Tanggal Input Produk" oninput="onTypedDateInput(this, 'prodTanggal')" onblur="finalizeTypedDateInput(this, 'prodTanggal')" />
+                    <span class="date-picker-btn" title="Pilih dari kalender">
+                      📅
+                      <input id="prodTanggal" type="date" tabindex="-1" aria-hidden="true" onchange="onCalendarPickerChange(this, 'prodTanggalText')" />
+                    </span>
+                  </div>
+                </div>
                 <div class="field-group">
                   <label class="field-label" for="prodKode">Kode Barang (Otomatis)</label>
                   <input id="prodKode" class="locked-field" readonly tabindex="-1" aria-readonly="true" placeholder="Terisi otomatis" />
@@ -2186,9 +2196,9 @@
                 <div class="field-group">
                   <label class="field-label" for="prodSatuan">Satuan</label>
                   <select id="prodSatuan">
-  <option value="unit">unit</option>
-  <option value="set">set</option>
-</select>
+                    <option value="unit">unit</option>
+                    <option value="set">set</option>
+                  </select>
                 </div>
                 <div class="field-group">
                   <label class="field-label" for="prodModal">Harga Modal (Rp)</label>
@@ -2231,6 +2241,16 @@
                 <span class="card-sub">Stok sistem & selisih dihitung otomatis</span>
               </div>
               <div class="form-grid">
+                <div class="field-group">
+                  <label class="field-label" for="opnTanggalText">Tanggal Cek Fisik</label>
+                  <div class="date-dmy-box">
+                    <input id="opnTanggalText" class="date-dmy-type-input" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" aria-label="Tanggal Cek Fisik" oninput="onTypedDateInput(this, 'opnTanggal')" onblur="finalizeTypedDateInput(this, 'opnTanggal')" />
+                    <span class="date-picker-btn" title="Pilih dari kalender">
+                      📅
+                      <input id="opnTanggal" type="date" tabindex="-1" aria-hidden="true" onchange="onCalendarPickerChange(this, 'opnTanggalText')" />
+                    </span>
+                  </div>
+                </div>
                 <div class="field-group">
                   <label class="field-label" for="opnKode">Pilih / Cari Barang</label>
                   <div class="input-with-clear">
@@ -4463,7 +4483,7 @@ function appendLocalLog(st, aksi, detail) {
     }
     function resetProductForm() {
       editingProductCode = '';
-      ['prodKode', 'prodNama', 'prodKategori', 'prodModal', 'prodJual', 'prodStok', 'prodMin'].forEach(id => {
+      ['prodTanggal', 'prodTanggalText', 'prodKode', 'prodNama', 'prodKategori', 'prodModal', 'prodJual', 'prodStok', 'prodMin'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
@@ -4471,78 +4491,90 @@ function appendLocalLog(st, aksi, detail) {
       document.getElementById('prodKode').classList.remove('locked-field');
       document.getElementById('prodSatuan').value = 'unit';
       syncAllClearButtons();
+      syncAllDateDisplays();
       updateProductStockClarification();
     }
     function simpanProduk() {
-  const kodeBarang = (editingProductCode || document.getElementById('prodKode').value).trim();
-  const namaBarang = document.getElementById('prodNama').value.trim();
-  if (!kodeBarang || !namaBarang) {
-    alert('Kode barang dan nama barang wajib diisi.');
-    return;
-  }
-
-  runWithInputLoading('Menyimpan Produk...', () => {
-    const kategori = document.getElementById('prodKategori').value.trim() || 'Umum';
-    const satuan = document.getElementById('prodSatuan').value;
-    const hargaModal = Math.max(0, Number(document.getElementById('prodModal').value || 0));
-    const hargaJual = Math.max(0, Number(document.getElementById('prodJual').value || 0));
-    const stokInputRaw = document.getElementById('prodStok').value;
-    const batasMinimum = Math.max(0, Number(document.getElementById('prodMin').value || 0));
-    const st = loadLocalState();
-    const existing = st.produk.find(p => p.kodeBarang.toLowerCase() === kodeBarang.toLowerCase());
-    if (existing) {
-      const stokLama = Number(existing.stokSistem || 0);
-      const stokBaru = stokInputRaw === '' ? stokLama : Math.max(0, Number(stokInputRaw));
-      const diffStok = stokBaru - stokLama;
-      existing.namaBarang = namaBarang;
-      existing.kategori = kategori;
-      existing.satuan = satuan;
-      existing.hargaModal = hargaModal;
-      existing.hargaJual = hargaJual;
-      existing.stokSistem = stokBaru;
-      existing.batasMinimum = batasMinimum;
-      if (diffStok !== 0) {
-        st.mutasi.unshift({
-          mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          waktu: nowFormatted(),
-          kodeBarang: existing.kodeBarang,
-          namaBarang: existing.namaBarang,
-          jenis: 'KOREKSI_STOK',
-          perubahan: diffStok,
-          stokAkhir: stokBaru,
-          keterangan: `Koreksi stok produk ${namaBarang} (${fmtNum(stokLama)} → ${fmtNum(stokBaru)})`
-        });
+      const tglProduk = ((document.getElementById('prodTanggal') || {}).value || '').trim();
+      const kodeBarang = (editingProductCode || document.getElementById('prodKode').value).trim();
+      const namaBarang = document.getElementById('prodNama').value.trim();
+      if (!tglProduk) {
+        alert('Pilih atau ketik tanggal input barang terlebih dahulu.');
+        return;
       }
-      appendLocalLog(st, 'PRODUK', `Update produk ${existing.kodeBarang} (${namaBarang}), stok ${fmtNum(stokLama)} → ${fmtNum(stokBaru)}`);
-    } else {
-      const stokAwal = Math.max(0, Number(stokInputRaw || 0));
-      st.produk.push({
-        kodeBarang,
-        namaBarang,
-        kategori,
-        satuan,
-        hargaModal,
-        hargaJual,
-        stokSistem: stokAwal,
-        batasMinimum
+      if (!kodeBarang || !namaBarang) {
+        alert('Kode barang dan nama barang wajib diisi.');
+        return;
+      }
+      const waktuProduk = formatLogTimestampFromDate(tglProduk);
+      runWithInputLoading('Menyimpan Produk...', () => {
+        const kategori = document.getElementById('prodKategori').value.trim() || 'Umum';
+        const satuan = document.getElementById('prodSatuan').value;
+        const hargaModal = Math.max(0, Number(document.getElementById('prodModal').value || 0));
+        const hargaJual = Math.max(0, Number(document.getElementById('prodJual').value || 0));
+        const stokInputRaw = document.getElementById('prodStok').value;
+        const batasMinimum = Math.max(0, Number(document.getElementById('prodMin').value || 0));
+        const st = loadLocalState();
+        const existing = st.produk.find(p => p.kodeBarang.toLowerCase() === kodeBarang.toLowerCase());
+        if (existing) {
+          const stokLama = Number(existing.stokSistem || 0);
+          const stokBaru = stokInputRaw === '' ? stokLama : Math.max(0, Number(stokInputRaw));
+          const diffStok = stokBaru - stokLama;
+          existing.namaBarang = namaBarang;
+          existing.kategori = kategori;
+          existing.satuan = satuan;
+          existing.hargaModal = hargaModal;
+          existing.hargaJual = hargaJual;
+          existing.stokSistem = stokBaru;
+          existing.batasMinimum = batasMinimum;
+          if (diffStok !== 0) {
+            st.mutasi.unshift({
+              mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              waktu: waktuProduk,
+              kodeBarang: existing.kodeBarang,
+              namaBarang: existing.namaBarang,
+              jenis: 'KOREKSI_STOK',
+              perubahan: diffStok,
+              stokAkhir: stokBaru,
+              keterangan: `Koreksi stok produk ${namaBarang} (${fmtNum(stokLama)} → ${fmtNum(stokBaru)})`
+            });
+          }
+          appendLocalLog(st, 'PRODUK', `Update produk ${existing.kodeBarang} (${namaBarang}), stok ${fmtNum(stokLama)} → ${fmtNum(stokBaru)}`);
+          if (st.logs && st.logs[0]) {
+            st.logs[0].timestamp = waktuProduk;
+          }
+        } else {
+          const stokAwal = Math.max(0, Number(stokInputRaw || 0));
+          st.produk.push({
+            kodeBarang,
+            namaBarang,
+            kategori,
+            satuan,
+            hargaModal,
+            hargaJual,
+            stokSistem: stokAwal,
+            batasMinimum
+          });
+          st.mutasi.unshift({
+            mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            waktu: waktuProduk,
+            kodeBarang,
+            namaBarang,
+            jenis: 'STOK_AWAL',
+            perubahan: stokAwal,
+            stokAkhir: stokAwal,
+            keterangan: `Stok awal produk baru ${namaBarang}`
+          });
+          appendLocalLog(st, 'PRODUK', `Tambah produk ${kodeBarang} (${namaBarang}) dengan stok awal ${fmtNum(stokAwal)}`);
+          if (st.logs && st.logs[0]) {
+            st.logs[0].timestamp = waktuProduk;
+          }
+        }
+        saveLocalState(st);
+        resetProductForm();
+        loadDashboard();
       });
-      st.mutasi.unshift({
-        mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        waktu: nowFormatted(),
-        kodeBarang,
-        namaBarang,
-        jenis: 'STOK_AWAL',
-        perubahan: stokAwal,
-        stokAkhir: stokAwal,
-        keterangan: `Stok awal produk baru ${namaBarang}`
-      });
-      appendLocalLog(st, 'PRODUK', `Tambah produk ${kodeBarang} (${namaBarang}) dengan stok awal ${fmtNum(stokAwal)}`);
     }
-    saveLocalState(st);
-    resetProductForm();
-    loadDashboard();
-  });
-}
     function fillEditProduct(kode) {
       const p = getRegisteredProducts().find(x => x.kodeBarang === kode);
       if (!p) return;
@@ -4559,7 +4591,7 @@ function appendLocalLog(st, aksi, detail) {
       updateProductStockClarification();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-     function deleteProductAction(kode) {
+    function deleteProductAction(kode) {
       const p = getRegisteredProducts().find(x => x.kodeBarang === kode);
       const label = p ? `${p.kodeBarang} (${p.namaBarang})` : kode;
       if (!confirm(`Hapus produk ${label} dari Kartu Stok?`)) return;
@@ -4614,53 +4646,62 @@ function appendLocalLog(st, aksi, detail) {
       document.getElementById('opnSelisihText').textContent = `Selisih: ${sign}${fmtNum(selisih)} ${prod.satuan || 'pcs'}`;
     }
     function simpanOpname() {
-  const codeInput = (document.getElementById('opnKodeTerpilih').value || document.getElementById('opnKode').value || '').trim();
-  const fisikRaw = document.getElementById('opnFisik').value;
-  const ket = document.getElementById('opnKet').value.trim() || 'Stock opname fisik';
-  if (!codeInput || fisikRaw === '') {
-    alert('Pilih barang dan masukkan stok fisik aktual.');
-    return;
-  }
-
-  runWithInputLoading('Mencatat Opname...', () => {
-    const stokFisik = Math.max(0, Number(fisikRaw));
-    const st = loadLocalState();
-    const prod = st.produk.find(p =>
-      p.kodeBarang.toLowerCase() === codeInput.toLowerCase() ||
-      p.namaBarang.toLowerCase() === codeInput.toLowerCase() ||
-      `${p.namaBarang} (${p.kodeBarang})`.toLowerCase() === codeInput.toLowerCase()
-    );
-    if (!prod) {
-      alert('Produk tidak ditemukan.');
-      return;
-    }
-    const stokSistemLama = Number(prod.stokSistem || 0);
-    const selisih = stokFisik - stokSistemLama;
-    if (Math.abs(selisih) >= 10) {
-      const ok = confirm(`Selisih stok ${selisih > 0 ? '+' : ''}${fmtNum(selisih)} ${prod.satuan || 'pcs'} (${fmtNum(stokSistemLama)} → ${fmtNum(stokFisik)}). Lanjutkan?`);
-      if (!ok) return;
-    }
-    prod.stokSistem = stokFisik;
-    st.mutasi.unshift({
-      mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      waktu: nowFormatted(),
-      kodeBarang: prod.kodeBarang,
-      namaBarang: prod.namaBarang,
-      jenis: 'OPNAME',
-      perubahan: selisih,
-      stokAkhir: stokFisik,
-      keterangan: `${ket} (${fmtNum(stokSistemLama)} → ${fmtNum(stokFisik)})`
-    });
-    appendLocalLog(st, 'OPNAME', `Opname ${prod.kodeBarang} (${prod.namaBarang}): fisik ${fmtNum(stokFisik)}, selisih ${selisih > 0 ? '+' : ''}${fmtNum(selisih)}`);
-    saveLocalState(st);
-    ['opnKode', 'opnKodeTerpilih', 'opnFisik', 'opnKet'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = '';
-    });
-    syncAllClearButtons();
-    updateOpnameDiffPreview();
-    loadDashboard();
-  });
+      const tglOpname = ((document.getElementById('opnTanggal') || {}).value || '').trim();
+      const codeInput = (document.getElementById('opnKodeTerpilih').value || document.getElementById('opnKode').value || '').trim();
+      const fisikRaw = document.getElementById('opnFisik').value;
+      const ket = document.getElementById('opnKet').value.trim() || 'Stock opname fisik';
+      if (!tglOpname) {
+        alert('Pilih atau ketik tanggal cek fisik terlebih dahulu.');
+        return;
+      }
+      if (!codeInput || fisikRaw === '') {
+        alert('Pilih barang dan masukkan stok fisik aktual.');
+        return;
+      }
+      const waktuOpname = formatLogTimestampFromDate(tglOpname);
+      runWithInputLoading('Mencatat Opname...', () => {
+        const stokFisik = Math.max(0, Number(fisikRaw));
+        const st = loadLocalState();
+        const prod = st.produk.find(p =>
+          p.kodeBarang.toLowerCase() === codeInput.toLowerCase() ||
+          p.namaBarang.toLowerCase() === codeInput.toLowerCase() ||
+          `${p.namaBarang} (${p.kodeBarang})`.toLowerCase() === codeInput.toLowerCase()
+        );
+        if (!prod) {
+          alert('Produk tidak ditemukan.');
+          return;
+        }
+        const stokSistemLama = Number(prod.stokSistem || 0);
+        const selisih = stokFisik - stokSistemLama;
+        if (Math.abs(selisih) >= 10) {
+          const ok = confirm(`Selisih stok ${selisih > 0 ? '+' : ''}${fmtNum(selisih)} ${prod.satuan || 'pcs'} (${fmtNum(stokSistemLama)} → ${fmtNum(stokFisik)}). Lanjutkan?`);
+          if (!ok) return;
+        }
+        prod.stokSistem = stokFisik;
+        st.mutasi.unshift({
+          mutasiId: `MUT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          waktu: waktuOpname,
+          kodeBarang: prod.kodeBarang,
+          namaBarang: prod.namaBarang,
+          jenis: 'OPNAME',
+          perubahan: selisih,
+          stokAkhir: stokFisik,
+          keterangan: `${ket} (${fmtNum(stokSistemLama)} → ${fmtNum(stokFisik)})`
+        });
+        appendLocalLog(st, 'OPNAME', `Opname ${prod.kodeBarang} (${prod.namaBarang}): fisik ${fmtNum(stokFisik)}, selisih ${selisih > 0 ? '+' : ''}${fmtNum(selisih)}`);
+        if (st.logs && st.logs[0]) {
+          st.logs[0].timestamp = waktuOpname;
+        }
+        saveLocalState(st);
+['opnTanggal', 'opnTanggalText', 'opnKode', 'opnKodeTerpilih', 'opnFisik', 'opnKet'].forEach(id => {
+const el = document.getElementById(id);
+if (el) el.value = '';
+});
+syncAllClearButtons();
+syncAllDateDisplays();
+updateOpnameDiffPreview();
+loadDashboard();
+});
 }
     function deleteOpnameHistoryAction(mutasiId) {
       const st = loadLocalState();
