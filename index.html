@@ -5051,7 +5051,6 @@ function saveLocalState(st) {
       /* ==================== IMPOR TRANSAKSI PENJUALAN (CSV) ==================== */
     function downloadTrxImportTemplate() {
       const header = 'tanggal,pelanggan,noWa,alamatKirim,kodeBarang,qty,metodeBayar,dp,jatuhTempo,statusKirim';
-      const contoh = '2026-12-30,Budi Santoso,081234567890,Jl. Merdeka No. 12 Bandung,LJP-101,1,Piutang,500000,2027-01-15,Dikirim';
       const csv = [header, contoh].join('\n');
       const filename = `KASPI_Template_Transaksi_${todayISO()}.csv`;
       triggerDownload(csv, filename, 'text/csv;charset=utf-8;');
@@ -7357,6 +7356,102 @@ appendLocalLog(st, 'CICILAN', 'Pelunasan cepat ' + fmt(sisa) + ' untuk ' + idTrx
 saveLocalState(st);
 loadDashboard();
 };
+window.openEditTransaksiModal = function (idTrx) {
+  var st = loadLocalState();
+  var trx = (st.transaksi || []).find(function (t) { return t.idTransaksi === idTrx; });
+  if (!trx || trx.dibatalkan) return;
+
+  var isBiaya = String(trx.pelanggan || '').toLowerCase().startsWith('biaya:');
+  var statusKirimVal = (trx.statusKirim === 'Dikirim' || trx.statusKirim === 'Siap Kirim') ? 'Dikirim' : 'Selesai / Diambil';
+
+  document.getElementById('modalContent').innerHTML =
+    '<h3 class="card-title" style="margin-bottom:8px;">Edit Transaksi (' + escapeHtml(trx.idTransaksi) + ')</h3>' +
+    '<div class="field-group" style="margin-bottom:8px;">' +
+      '<label class="field-label" for="editTrxTanggalText">Tanggal Transaksi</label>' +
+      '<div class="date-dmy-box" style="width:100%;">' +
+        '<input id="editTrxTanggalText" class="date-dmy-type-input" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" value="' + escapeHtml(formatDateID(trx.tanggal)) + '" oninput="onTypedDateInput(this, \'editTrxTanggal\')" onblur="finalizeTypedDateInput(this, \'editTrxTanggal\')" />' +
+        '<span class="date-picker-btn" title="Pilih dari kalender">📅' +
+          '<input id="editTrxTanggal" type="date" tabindex="-1" aria-hidden="true" value="' + escapeHtml(String(trx.tanggal || '').slice(0, 10)) + '" onchange="onCalendarPickerChange(this, \'editTrxTanggalText\')" />' +
+        '</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="field-group" style="margin-bottom:8px;">' +
+      '<label class="field-label" for="editTrxPelanggan">' + (isBiaya ? 'Keterangan Biaya' : 'Nama Pelanggan') + '</label>' +
+      '<input id="editTrxPelanggan" value="' + escapeHtml(trx.pelanggan || '') + '" />' +
+    '</div>' +
+    (isBiaya ? '' :
+      '<div class="field-group" style="margin-bottom:8px;">' +
+        '<label class="field-label" for="editTrxWa">Nomor WhatsApp</label>' +
+        '<input id="editTrxWa" type="tel" value="' + escapeHtml(trx.noWa || '') + '" placeholder="Contoh: 081234567890" />' +
+      '</div>' +
+      '<div class="field-group" style="margin-bottom:8px;">' +
+        '<label class="field-label" for="editTrxAlamat">Alamat Pengiriman</label>' +
+        '<input id="editTrxAlamat" value="' + escapeHtml(trx.alamatKirim || '') + '" placeholder="Alamat lengkap pengiriman" />' +
+      '</div>' +
+      '<div class="field-group" style="margin-bottom:8px;">' +
+        '<label class="field-label" for="editTrxStatusKirim">Status Pengiriman</label>' +
+        '<select id="editTrxStatusKirim">' +
+          '<option value="Selesai / Diambil"' + (statusKirimVal === 'Selesai / Diambil' ? ' selected' : '') + '>Selesai / Diambil</option>' +
+          '<option value="Dikirim"' + (statusKirimVal === 'Dikirim' ? ' selected' : '') + '>Dikirim</option>' +
+        '</select>' +
+      '</div>' +
+      '<div class="field-group" style="margin-bottom:12px;">' +
+        '<label class="field-label" for="editTrxTempoText">Jatuh Tempo (Opsional)</label>' +
+        '<div class="date-dmy-box" style="width:100%;">' +
+          '<input id="editTrxTempoText" class="date-dmy-type-input" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" value="' + (trx.jatuhTempo ? escapeHtml(formatDateID(trx.jatuhTempo)) : '') + '" oninput="onTypedDateInput(this, \'editTrxTempo\')" onblur="finalizeTypedDateInput(this, \'editTrxTempo\')" />' +
+          '<span class="date-picker-btn" title="Pilih dari kalender">📅' +
+            '<input id="editTrxTempo" type="date" tabindex="-1" aria-hidden="true" value="' + escapeHtml(String(trx.jatuhTempo || '').slice(0, 10)) + '" onchange="onCalendarPickerChange(this, \'editTrxTempoText\')" />' +
+          '</span>' +
+        '</div>' +
+      '</div>'
+    ) +
+    '<div style="display:flex;justify-content:flex-end;gap:7px;">' +
+      '<button type="button" class="btn btn-light" onclick="closeModal()">Batal</button>' +
+      '<button type="button" class="btn btn-primary" onclick="simpanEditTransaksi(\'' + escapeHtml(trx.idTransaksi) + '\')">Simpan Perubahan</button>' +
+    '</div>';
+
+  openModal();
+};
+
+window.simpanEditTransaksi = function (idTrx) {
+  var tglBaru = ((document.getElementById('editTrxTanggal') || {}).value || '').trim();
+  var pelangganBaru = ((document.getElementById('editTrxPelanggan') || {}).value || '').trim();
+
+  if (!tglBaru || !pelangganBaru) {
+    alert('Tanggal transaksi dan nama pelanggan tidak boleh kosong.');
+    return;
+  }
+
+  closeModal();
+  runWithInputLoading('Memperbarui Transaksi...', function () {
+    var st = loadLocalState();
+    var trx = (st.transaksi || []).find(function (t) { return t.idTransaksi === idTrx; });
+    if (!trx || trx.dibatalkan) return;
+
+    trx.tanggal = tglBaru;
+    trx.pelanggan = pelangganBaru;
+
+    var waEl = document.getElementById('editTrxWa');
+    var alamatEl = document.getElementById('editTrxAlamat');
+    var kirimEl = document.getElementById('editTrxStatusKirim');
+    var tempoEl = document.getElementById('editTrxTempo');
+
+    if (waEl) trx.noWa = waEl.value.trim();
+    if (alamatEl) trx.alamatKirim = alamatEl.value.trim();
+    if (kirimEl) trx.statusKirim = kirimEl.value;
+    if (tempoEl) {
+      trx.jatuhTempo = tempoEl.value.trim();
+      if (Number(trx.sisaPiutang || 0) > 0) {
+        trx.statusPiutang = (trx.jatuhTempo && trx.jatuhTempo <= todayISO()) ? 'Jatuh Tempo' : 'Belum Lunas';
+      }
+    }
+
+    appendLocalLog(st, 'TRANSAKSI', 'Edit detail transaksi ' + idTrx + ' (' + pelangganBaru + ')');
+    saveLocalState(st);
+    loadDashboard();
+  });
+};
+
 var _prevRenderDash = window.renderDashboard;
 window.renderDashboard = function (res) {
 var shipFilter = (document.getElementById('shipStatusFilter') || {}).value || 'ALL';
@@ -7389,6 +7484,15 @@ btnLunas.className = 'btn btn-success btn-sm btn-lunas-cepat';
 btnLunas.textContent = '✓ Lunas';
 btnLunas.onclick = function () { lunasiPiutangCepat(t.idTransaksi); };
 actionBox.prepend(btnLunas);
+}
+// Tambahkan tombol Edit untuk transaksi aktif
+if (!t.dibatalkan && !actionBox.querySelector('.btn-edit-trx')) {
+  var btnEdit = document.createElement('button');
+  btnEdit.type = 'button';
+  btnEdit.className = 'btn btn-light btn-sm btn-edit-trx';
+  btnEdit.textContent = 'Edit';
+  btnEdit.onclick = function () { openEditTransaksiModal(t.idTransaksi); };
+  actionBox.prepend(btnEdit);
 }
 actionBox.className = 'trx-action-row';
 actionBox.removeAttribute('style');
