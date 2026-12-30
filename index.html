@@ -1942,12 +1942,22 @@
           <div class="page-head">
             <h1>Transaksi & Piutang</h1>
           </div>
-          <div class="card">
+                    <div class="card">
             <div class="card-head" style="margin-bottom:8px;">
               <h3 class="card-title">Input Transaksi Penjualan</h3>
-              <span class="card-sub">Tanggal transaksi terisi otomatis saat disimpan</span>
+              <span class="card-sub">Pilih tanggal transaksi sesuai nota</span>
             </div>
             <div class="form-grid">
+              <div class="field-group">
+                <label class="field-label" for="trxTanggalText">Tanggal Transaksi</label>
+                <div class="date-dmy-box">
+                  <input id="trxTanggalText" class="date-dmy-type-input" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" aria-label="Tanggal Transaksi" oninput="onTypedDateInput(this, 'trxTanggal')" onblur="finalizeTypedDateInput(this, 'trxTanggal')" />
+                  <span class="date-picker-btn" title="Pilih dari kalender">
+                    📅
+                    <input id="trxTanggal" type="date" tabindex="-1" aria-hidden="true" onchange="onCalendarPickerChange(this, 'trxTanggalText')" />
+                  </span>
+                </div>
+              </div>
               <div class="field-group">
                 <label class="field-label" for="trxPelanggan">Nama Pelanggan</label>
                 <div class="input-with-clear">
@@ -6789,10 +6799,11 @@ if (document.readyState === 'loading') {
     var g1 = document.getElementById('gridStep1');
     var g2 = document.getElementById('gridStep2');
     var g3 = document.getElementById('gridStep3');
-    function moveEl(el, target) { if (el && target) target.appendChild(el); }
-
+        function moveEl(el, target) { if (el && target) target.appendChild(el); }
+    moveEl(document.getElementById('trxTanggal') && document.getElementById('trxTanggal').closest('.field-group'), g1);
     moveEl(document.getElementById('trxPelanggan') && document.getElementById('trxPelanggan').closest('.field-group'), g1);
     moveEl(document.getElementById('trxWa') && document.getElementById('trxWa').closest('.field-group'), g1);
+
 
     if (!document.getElementById('trxAlamat')) {
       var alamatDiv = document.createElement('div');
@@ -6986,6 +6997,11 @@ dpInput.dispatchEvent(new Event('input'));
 }
 };
 window.simpanTransaksi = function () {
+var tglInput = ((document.getElementById('trxTanggal') || {}).value || '').trim();
+if (!tglInput) {
+  alert('Pilih atau ketik tanggal transaksi terlebih dahulu.');
+  return;
+}
 var pelanggan = (document.getElementById('trxPelanggan').value || '').trim();
 var noWa = (document.getElementById('trxWa').value || '').trim();
 var alamatKirim = ((document.getElementById('trxAlamat') || {}).value || '').trim();
@@ -7038,7 +7054,7 @@ else if (tempo && tempo <= todayISO()) statusPiutang = 'Jatuh Tempo';
 else statusPiutang = 'Belum Lunas';
 }
 var idTrx = 'TRX-' + String(Date.now()).slice(-6);
-var tgl = todayISO();
+var tgl = tglInput;
 itemsToSave.forEach(function (it) {
 var prodUpd = st.produk.find(function (p) { return p.kodeBarang.toLowerCase() === it.kodeBarang.toLowerCase(); });
 if (prodUpd) {
@@ -7089,7 +7105,7 @@ dibatalkan: false
 appendLocalLog(st, 'TRANSAKSI', 'Simpan ' + idTrx + ' - ' + pelanggan + ' (' + itemsToSave.length + ' item, Total ' + fmt(totalPenjualan) + ')');
 saveLocalState(st);
 kosongkanKeranjangMebel();
-['trxPelanggan', 'trxWa', 'trxAlamat', 'trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan', 'trxDp', 'trxTempo', 'trxTempoText'].forEach(function (id) {
+['trxTanggal', 'trxTanggalText', 'trxPelanggan', 'trxWa', 'trxAlamat', 'trxProdukPicker', 'trxKode', 'trxQty', 'trxHargaSatuan', 'trxDp', 'trxTempo', 'trxTempoText'].forEach(function (id) {
 var el = document.getElementById(id);
 if (el) {
 el.value = '';
