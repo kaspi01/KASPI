@@ -1938,14 +1938,21 @@
           </div>
         </section>
         <!-- HALAMAN 2: TRANSAKSI & PIUTANG -->
+                <!-- HALAMAN 2: TRANSAKSI & PIUTANG -->
         <section id="page-transaksi" class="page">
           <div class="page-head">
             <h1>Transaksi & Piutang</h1>
           </div>
-                    <div class="card">
+          <div class="card">
             <div class="card-head" style="margin-bottom:8px;">
-              <h3 class="card-title">Input Transaksi Penjualan</h3>
-              <span class="card-sub">Pilih tanggal transaksi sesuai nota</span>
+              <div>
+                <h3 class="card-title">Input Transaksi Penjualan</h3>
+                <span class="card-sub">Pilih tanggal transaksi sesuai nota atau impor banyak sekaligus</span>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" class="btn btn-light btn-sm" onclick="downloadTrxImportTemplate()">📄 Template Impor</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openTrxImportModal()">📥 Impor Transaksi</button>
+              </div>
             </div>
             <div class="form-grid">
               <div class="field-group">
@@ -5041,7 +5048,224 @@ function saveLocalState(st) {
         loadDashboard();
       }, 500);
     }
-    function triggerDownload(content, filename, mimeType) {
+      /* ==================== IMPOR TRANSAKSI PENJUALAN (CSV) ==================== */
+    function downloadTrxImportTemplate() {
+      const header = 'tanggal,pelanggan,noWa,alamatKirim,kodeBarang,qty,metodeBayar,dp,jatuhTempo,statusKirim';
+      const contoh = '2026-12-30,Budi Santoso,081234567890,Jl. Merdeka No. 12 Bandung,LJP-101,1,Piutang,500000,2027-01-15,Dikirim';
+      const csv = [header, contoh].join('\n');
+      const filename = `KASPI_Template_Transaksi_${todayISO()}.csv`;
+      triggerDownload(csv, filename, 'text/csv;charset=utf-8;');
+      showExportNotification('Template Transaksi', 'File CSV siap diisi data transaksi penjualan');
+    }
+
+    function openTrxImportModal() {
+      document.getElementById('modalContent').innerHTML = `
+        <h3 class="card-title" style="margin-bottom:8px;">Impor Transaksi Penjualan (CSV)</h3>
+        <p class="card-sub" style="margin:0 0 8px;">
+          Pastikan <b>kodeBarang</b> sudah terdaftar di Stok &amp; Cek Barang. Format tanggal: <b>YYYY-MM-DD</b> atau <b>DD/MM/YYYY</b>.
+        </p>
+        <div class="field-group" style="margin-bottom:8px;">
+          <label class="field-label" for="trxCsvFileInput">Pilih File CSV</label>
+          <input id="trxCsvFileInput" type="file" accept=".csv,text/csv" onchange="handleTrxCsvFileUpload(event)" />
+        </div>
+        <div class="field-group" style="margin-bottom:8px;">
+          <label class="field-label" for="trxCsvRawPaste">Tempel Baris CSV</label>
+          <div class="input-with-clear">
+            <textarea id="trxCsvRawPaste" rows="4" placeholder="tanggal,pelanggan,noWa,alamatKirim,kodeBarang,qty,metodeBayar,dp,jatuhTempo,statusKirim" oninput="onClearableInput(this, previewImportTrxCsv)"></textarea>
+            <button type="button" class="clear-inline-btn" title="Hapus" aria-label="Hapus teks CSV" onclick="clearFieldAndRun('trxCsvRawPaste', previewImportTrxCsv)">×</button>
+          </div>
+        </div>
+        <div class="field-group" style="margin-bottom:10px;">
+          <label class="field-label" for="trxImportStockMode">Pengaturan Stok Barang</label>
+          <select id="trxImportStockMode" onchange="previewImportTrxCsv()">
+            <option value="deduct">Potong stok barang di sistem (Transaksi Baru)</option>
+            <option value="skip_stock">Jangan potong stok (Arsip nota lama)</option>
+          </select>
+        </div>
+        <div id="trxImportPreviewBox" class="preview-box" style="display:block;">Siap memproses data CSV transaksi.</div>
+        <div style="display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-light" onclick="closeModal()">Batal</button>
+          <button type="button" class="btn btn-primary" onclick="executeImportTrxCsv()">Proses Impor</button>
+        </div>
+      `;
+      openModal();
+      syncAllClearButtons();
+    }
+
+    function handleTrxCsvFileUpload(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const pasteEl = document.getElementById('trxCsvRawPaste');
+        pasteEl.value = String(e.target.result || '');
+        syncClearButtonState(pasteEl);
+        previewImportTrxCsv();
+      };
+      reader.readAsText(file);
+    }
+
+    function normalizeImportedDate(rawDate) {
+      const s = String(rawDate || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const dmy = parseDmyToIso(s);
+      return dmy || '';
+    }
+
+    function parseTrxImportRows(rawText) {
+      const st = loadLocalState();
+      const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const valid = [];
+      const errors = [];
+
+      lines.forEach((line, idx) => {
+        const parts = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+        if (idx === 0 && parts[0].toLowerCase() === 'tanggal') return;
+
+        const [rawTgl, pelanggan, noWa, alamatKirim, kodeBarang, rawQty, rawMetode, rawDp, rawTempo, rawStatusKirim] = parts;
+        const tanggal = normalizeImportedDate(rawTgl);
+        const qty = Math.floor(Number(rawQty || 0));
+        const prod = st.produk.find(p => p.kodeBarang.toLowerCase() === String(kodeBarang || '').toLowerCase());
+
+        if (!tanggal || !pelanggan || !prod || isNaN(qty) || qty < 1) {
+          errors.push(`Baris ${idx + 1}`);
+          return;
+        }
+
+        const metodeLower = String(rawMetode || '').toLowerCase();
+        let metodeBayar = 'Tunai';
+        if (metodeLower.includes('transfer')) metodeBayar = 'Transfer';
+        else if (metodeLower.includes('piutang') || metodeLower.includes('tempo')) metodeBayar = 'Piutang';
+
+        const jatuhTempo = normalizeImportedDate(rawTempo);
+        const statusKirim = String(rawStatusKirim || '').toLowerCase().includes('kirim')
+          ? 'Dikirim'
+          : 'Selesai / Diambil';
+
+        valid.push({
+          tanggal,
+          pelanggan,
+          noWa: noWa || '',
+          alamatKirim: alamatKirim || '',
+          prod,
+          qty,
+          metodeBayar,
+          dp: Math.max(0, Number(rawDp || 0)),
+          jatuhTempo,
+          statusKirim
+        });
+      });
+
+      return { valid, errors };
+    }
+
+    function previewImportTrxCsv() {
+      const raw = document.getElementById('trxCsvRawPaste').value;
+      const res = parseTrxImportRows(raw);
+      document.getElementById('trxImportPreviewBox').innerHTML =
+        `<div><b>Valid:</b> ${fmtNum(res.valid.length)} transaksi | <b>Tidak valid / kode tidak ditemukan:</b> ${fmtNum(res.errors.length)}</div>`;
+    }
+
+    function executeImportTrxCsv() {
+      const raw = document.getElementById('trxCsvRawPaste').value;
+      const stockMode = document.getElementById('trxImportStockMode').value;
+      const parsed = parseTrxImportRows(raw);
+
+      if (!parsed.valid.length) {
+        alert('Tidak ada baris transaksi valid. Pastikan format tanggal dan kode barang sudah sesuai.');
+        return;
+      }
+
+      runWithInputLoading('Mengimpor Transaksi...', () => {
+        const st = loadLocalState();
+        let importedCount = 0;
+
+        parsed.valid.forEach((item, idx) => {
+          const prod = st.produk.find(p => p.kodeBarang.toLowerCase() === item.prod.kodeBarang.toLowerCase());
+          if (!prod) return;
+
+          const hargaSatuan = Number(prod.hargaJual || 0);
+          const subtotal = item.qty * hargaSatuan;
+          const totalModal = item.qty * Number(prod.hargaModal || 0);
+          const totalPenjualan = subtotal;
+          const labaBersih = subtotal - totalModal;
+
+          let dp = item.metodeBayar === 'Piutang' ? Math.min(item.dp, totalPenjualan) : totalPenjualan;
+          let sisaPiutang = item.metodeBayar === 'Piutang' ? Math.max(0, totalPenjualan - dp) : 0;
+          let statusPiutang = 'Lunas';
+
+          if (item.metodeBayar === 'Piutang' && sisaPiutang > 0) {
+            statusPiutang = (item.jatuhTempo && item.jatuhTempo <= todayISO()) ? 'Jatuh Tempo' : 'Belum Lunas';
+          }
+
+          const idTrx = 'TRX-' + String(Date.now() + idx).slice(-6);
+
+          if (stockMode === 'deduct') {
+            prod.stokSistem = Math.max(0, Number(prod.stokSistem || 0) - item.qty);
+            st.mutasi.unshift({
+              mutasiId: `MUT-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+              waktu: nowFormatted(),
+              kodeBarang: prod.kodeBarang,
+              namaBarang: prod.namaBarang,
+              jenis: 'PENJUALAN',
+              perubahan: -item.qty,
+              stokAkhir: prod.stokSistem,
+              keterangan: `Impor transaksi ${idTrx} (${item.pelanggan})`
+            });
+          }
+
+          st.transaksi.unshift({
+            idTransaksi: idTrx,
+            tanggal: item.tanggal,
+            pelanggan: item.pelanggan,
+            noWa: item.noWa,
+            alamatKirim: item.alamatKirim,
+            kodeBarang: prod.kodeBarang,
+            namaBarang: prod.namaBarang,
+            satuan: prod.satuan || 'unit',
+            qty: item.qty,
+            hargaSatuan,
+            items: [{
+              kodeBarang: prod.kodeBarang,
+              namaBarang: prod.namaBarang,
+              satuan: prod.satuan || 'unit',
+              hargaModal: Number(prod.hargaModal || 0),
+              qty: item.qty,
+              hargaSatuan,
+              subtotal
+            }],
+            subtotal,
+            ongkir: 0,
+            statusKirim: item.statusKirim,
+            diskonPajak: 0,
+            biayaOperasional: 0,
+            metodeBayar: item.metodeBayar,
+            dp,
+            cicilanHistory: dp > 0 ? [{
+              tanggal: item.tanggal,
+              waktu: nowFormatted(),
+              nominal: dp,
+              catatan: item.metodeBayar === 'Piutang' ? 'DP Awal (Impor)' : 'Lunas (Impor)'
+            }] : [],
+            totalPenjualan,
+            labaBersih,
+            sisaPiutang,
+            jatuhTempo: item.jatuhTempo,
+            statusPiutang,
+            dibatalkan: false
+          });
+
+          importedCount++;
+        });
+
+        appendLocalLog(st, 'TRANSAKSI', `Impor CSV: ${fmtNum(importedCount)} transaksi penjualan ditambahkan`);
+        saveLocalState(st);
+        closeModal();
+        loadDashboard();
+        alert(`Berhasil mengimpor ${fmtNum(importedCount)} transaksi.`);
+      }, 500);
+    }
+  function triggerDownload(content, filename, mimeType) {
       const blob = new Blob(['\uFEFF' + content], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
