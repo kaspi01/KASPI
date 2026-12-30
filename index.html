@@ -1943,7 +1943,7 @@
           <div class="page-head">
             <h1>Transaksi & Piutang</h1>
           </div>
-          <div class="card">
+                    <div class="card">
             <div class="card-head" style="margin-bottom:8px;">
               <div>
                 <h3 class="card-title">Input Transaksi Penjualan</h3>
@@ -7846,5 +7846,23 @@ rapikanFormTransaksiProdukJadi();
     padding-right: 10px !important;
   }
 </style>
+<script>
+  function downloadTrxImportTemplate() {
+    var header = 'tanggal,pelanggan,noWa,alamatKirim,kodeBarang,qty,metodeBayar,dp,jatuhTempo,statusKirim';
+    var filename = 'KASPI_Template_Transaksi_' + todayISO() + '.csv';
+    var blob = new Blob(['\uFEFF' + header], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    if (typeof showExportNotification === 'function') {
+      showExportNotification('Template Transaksi', 'File CSV kosong siap diisi data transaksi');
+    }
+  }
+</script>
 </body>
 </html>
